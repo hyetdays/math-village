@@ -353,7 +353,7 @@ MV.buildVillage = opt => {
       k.add(cyl(.09, .11, 1.3, 8), '#8a5a3c', { x: sx, y: .65, z: sz - .06 }); k.add(rbox(1.75, 1.05, .14, .07), '#a9714b', { x: sx, y: 1.45, z: sz }); put.push({ x: sx, z: sz, r: .3 });
       const word = (a, b) => (g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; g.fillText(a, w / 2, 58, w - 20); g.font = `27px ${MV.TITLE}`; g.fillStyle = '#c0604a'; g.fillText(b, w / 2, 112); };
       const tx = signs[p.id] ||= MV.canvasTex(256, 144, word(`공터 ${p.id}`, '집 지을 자리')); G.add(MV.panel(tx, 1.55, .87, { x: sx, y: 1.45, z: sz + .08 }));
-      see2.push({ x: sx, z: sz + .9, r: 1.5, act: 'plot', get plot() { return (town - 1) * MV.PER + p.id; } }); lots[p.id] = { p, fence, mine, tx, word, home: null, sig: '' };
+      see2.push({ x: sx, z: sz + .9, r: 1.5, act: 'plot', get plot() { return (town - 1) * MV.PER + p.id; } }); see2.push({ x: p.x - 1.75, z: p.z + p.d / 2 + .5, r: 1.4, act: 'mail', get plot() { return (town - 1) * MV.PER + p.id; } }); lots[p.id] = { p, fence, mine, tx, word, home: null, sig: '' };
     });
     if (!look) {   // 1번 섬: 주판, 분수대, 정다면체 나무, 해바라기, 연필과 자로 만든 문
     /* 커다란 주판: 3141592 */

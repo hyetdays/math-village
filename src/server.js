@@ -6,7 +6,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale } from './rules.js';
 
-const MAX_PEOPLE = 100, MAX_BOX = 30;
+const MAX_PEOPLE = 100, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
 
 /* 다른 사람에게 보일 내 모습. 정해진 항목만 받습니다. */
 const FIELD = {
@@ -38,7 +38,10 @@ export class Village extends DurableObject {
     /* gv: 선물로 나간 점수 - 선물로 들어온 점수. 지갑 = pt - 집과 소품에 쓴 점수 - gv 이므로, 선물을 주고받아도 점수가 새거나 생기지 않습니다. */
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'gv')) this.sql.exec('ALTER TABLE players ADD COLUMN gv INTEGER NOT NULL DEFAULT 0');
     this.sql.exec('CREATE TABLE IF NOT EXISTS gifts (k INTEGER PRIMARY KEY AUTOINCREMENT, dest TEXT NOT NULL, src TEXT NOT NULL, n TEXT NOT NULL, item TEXT NOT NULL, msg TEXT NOT NULL, t INTEGER NOT NULL)'); this.sql.exec('CREATE INDEX IF NOT EXISTS gifts_dest ON gifts (dest)');
-    this.moves = new Map(); this.gifts = new Map();
+    /* 방명록. dest: 집주인, src: 쓴 사람, st: 도장. bs: 집주인이 마지막으로 읽은 글 번호 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS notes (k INTEGER PRIMARY KEY AUTOINCREMENT, dest TEXT NOT NULL, src TEXT NOT NULL, n TEXT NOT NULL, a TEXT NOT NULL, msg TEXT NOT NULL, st INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL)'); this.sql.exec('CREATE INDEX IF NOT EXISTS notes_dest ON notes (dest, k)');
+    if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'bs')) this.sql.exec('ALTER TABLE players ADD COLUMN bs INTEGER NOT NULL DEFAULT 0');
+    this.moves = new Map(); this.gifts = new Map(); this.pens = new Map();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   async fetch() {
@@ -61,12 +64,18 @@ export class Village extends DurableObject {
   all(m, not) { const s = JSON.stringify(m); for (const w of this.ctx.getWebSockets()) { if (w === not) continue; const a = this.at(w); if (a?.id) this.send(w, s); } }
   peers(not) { const l = []; for (const w of this.ctx.getWebSockets()) { if (w === not) continue; const a = this.at(w); if (a?.p) l.push({ k: a.k, by: a.id, d: a.p }); } return l; }
   box(id) { return this.sql.exec('SELECT k, src, n, item, msg FROM gifts WHERE dest = ? ORDER BY k', id).toArray(); }
+  /* 방명록 한 쪽과 아직 안 읽은 글의 수 */
+  notes(dest, before) {
+    const l = this.sql.exec('SELECT o.k, o.src, COALESCE(p.n, o.n) AS n, COALESCE(p.a, o.a) AS a, o.msg, o.st, o.t FROM notes o LEFT JOIN players p ON p.id = o.src WHERE o.dest = ? AND o.k < ? ORDER BY o.k DESC LIMIT ?', dest, before || 1e15, NOTES + 1).toArray();
+    return { l: l.slice(0, NOTES).map(r => ({ ...r, a: JSON.parse(r.a) })), more: l.length > NOTES, all: this.sql.exec('SELECT COUNT(*) AS c FROM notes WHERE dest = ?', dest).one().c };
+  }
+  unread(id) { return this.sql.exec('SELECT COUNT(*) AS c FROM notes WHERE dest = ? AND src != ? AND k > COALESCE((SELECT bs FROM players WHERE id = ?), 0)', id, id, id).one().c; }
   /* 한 사람이 창을 여러 개 열었어도 모두에게 */
   mine(id, f) { for (const w of this.ctx.getWebSockets()) { const b = this.at(w); if (b?.id === id) f(w, b); } }
   plots(not) { return this.sql.exec("SELECT json_extract(home, '$.plot') AS p FROM players WHERE home IS NOT NULL AND id != ?", not || '').toArray().map(r => r.p).filter(p => p > 0); }
   /* TEST_MONTH는 내 컴퓨터에서 시험할 때만 씁니다 */
   month(now) { return +this.env.TEST_MONTH || monthOf(now); }
-  me(ws, a, r) { this.send(ws, { t: 'me', now: Date.now(), gv: r?.gv || 0, box: this.box(a.id), ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
+  me(ws, a, r) { this.send(ws, { t: 'me', now: Date.now(), gv: r?.gv || 0, box: this.box(a.id), un: this.unread(a.id), ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 8000) return;
@@ -131,9 +140,27 @@ export class Village extends DurableObject {
       this.sql.exec('DELETE FROM gifts WHERE k = ?', int(m.k, 0, 1e12)); if (p) { h.own[g.item] = (h.own[g.item] || 0) + 1; h.v = now; r.gv -= p; this.sql.exec('UPDATE players SET home = ?, gv = ?, t = ? WHERE id = ?', JSON.stringify(h), r.gv, now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); }
       this.mine(a.id, (w2, b) => this.me(w2, b, r)); this.send(ws, { t: 'got', item: g.item }); return;
     }
+    /* 방명록 읽기. 내 방명록을 열면 읽은 것으로 적어 둡니다. */
+    if (m.t === 'notes') {
+      const to = String(m.to), before = int(m.b, 0, 1e15), q = this.row(to); if (!q?.home) return; this.send(ws, { t: 'notes', to, b: before, ...this.notes(to, before) });
+      if (to === a.id && !before && this.unread(to)) { this.sql.exec('UPDATE players SET bs = (SELECT COALESCE(MAX(k), 0) FROM notes WHERE dest = ?) WHERE id = ?', to, to); this.mine(to, w2 => this.send(w2, { t: 'noted', un: 0 })); } return;
+    }
+    /* 방명록 쓰기: 집이 있는 사람에게, 몰아서 3개, 그다음은 20초에 하나씩. 자기 방명록에는 답글을 남길 수 있습니다. */
+    if (m.t === 'write') {
+      const r = this.row(a.id), to = String(m.to), q = this.row(to), msg = text(m.msg, 80).trim(), no = why => this.send(ws, { t: 'nonote', why }); if (!r) return; if (!q?.home?.plot) return no('who'); if (!msg) return no('empty');
+      const w = this.pens.get(a.id) || { n: 3, t: now }; w.n = Math.min(3, w.n + (now - w.t) / 20000); w.t = now; this.pens.set(a.id, w); if (w.n < 1) return no('soon');
+      if (to !== a.id && this.sql.exec('SELECT COUNT(*) AS c FROM notes WHERE dest = ? AND src = ? AND t > ?', to, a.id, now - 864e5).one().c >= NOTE_DAY) return no('day');
+      w.n--; this.sql.exec('INSERT INTO notes (dest, src, n, a, msg, st, t) VALUES (?, ?, ?, ?, ?, ?, ?)', to, a.id, r.n, JSON.stringify(r.a), msg, int(m.st, 0, 5), now); this.sql.exec('DELETE FROM notes WHERE dest = ? AND k <= (SELECT k FROM notes WHERE dest = ? ORDER BY k DESC LIMIT 1 OFFSET ?)', to, to, MAX_NOTE);
+      this.send(ws, { t: 'notes', to, b: 0, ok: 1, ...this.notes(to) }); if (to !== a.id) { const un = this.unread(to); this.mine(to, w2 => this.send(w2, { t: 'noted', un, n: r.n })); } return;
+    }
+    /* 방명록 글 지우기: 쓴 사람, 집주인, 관리자만 */
+    if (m.t === 'erase') {
+      const k = int(m.k, 0, 1e15), g = this.sql.exec('SELECT dest, src FROM notes WHERE k = ?', k).toArray()[0]; if (!g || (g.src !== a.id && g.dest !== a.id && !a.adm)) return;
+      this.sql.exec('DELETE FROM notes WHERE k = ?', k); this.send(ws, { t: 'erased', k, to: g.dest }); const un = this.unread(g.dest); this.mine(g.dest, w2 => this.send(w2, { t: 'noted', un })); return;
+    }
     /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */
     if (m.t === 'admin') { const c = this.env.ADMIN_CODE, f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; if (c && c.length >= 8 && f.n < 10 && m.code === c) { a.adm = 1; this.keep(ws, a); } this.me(ws, a, this.row(a.id)); if (!a.adm) { f.n++; this.send(ws, { t: 'noadm' }); } return; }
-    if (m.t === 'del' && a.adm) { const id = String(m.id); this.sql.exec('DELETE FROM players WHERE id = ?', id); this.sql.exec('DELETE FROM gifts WHERE dest = ?', id); this.all({ t: 'gone', id }); for (const w of this.ctx.getWebSockets()) if (w !== ws && this.at(w)?.id === id) w.close(4003, 'removed'); }
+    if (m.t === 'del' && a.adm) { const id = String(m.id); this.sql.exec('DELETE FROM players WHERE id = ?', id); this.sql.exec('DELETE FROM gifts WHERE dest = ?', id); this.sql.exec('DELETE FROM notes WHERE dest = ? OR src = ?', id, id); this.all({ t: 'gone', id }); for (const w of this.ctx.getWebSockets()) if (w !== ws && this.at(w)?.id === id) w.close(4003, 'removed'); }
   }
   /* 바뀐 항목만 골라 넣고, 실제로 바뀐 것을 돌려줍니다 */
   patch(p, d) {

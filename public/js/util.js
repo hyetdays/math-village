@@ -158,9 +158,9 @@ MV.collide = (p, R, solids) => {
 /* ---------- 소리 ---------- */
 let ac, muted = false;
 try { muted = localStorage.getItem('mv-mute') === '1'; } catch {}
-MV.muted = () => muted;
+MV.muted = () => muted; MV.audio = () => ac;
 MV.setMuted = v => { muted = v; try { localStorage.setItem('mv-mute', v ? '1' : '0'); } catch {} };
-MV.wakeAudio = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch {} };
+MV.wakeAudio = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch {} };
 const tone = (f, t, d, v = .12, type = 'triangle') => {
   const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t;
   o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .012); g.gain.exponentialRampToValueAtTime(.0008, s + d);

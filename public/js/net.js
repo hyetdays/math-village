@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '8', fresh = v => {
+const VER = '9', fresh = v => {
   if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
 };
@@ -54,6 +54,9 @@ net.gift = (to, item, bag, msg) => {
   net.why = ''; const p = MV.item(item).p; if (!up) { net.why = OFF; return false; } if (bag ? MV.stock(me.home, item) < 1 : net.cash() < p) { net.why = '점수가 모자라요'; return false; }
   if (bag) { const own = { ...me.home.own }; if (!--own[item]) delete own[item]; me.home = { ...me.home, own }; } me.gv += p; keep(); settle(); tell({ t: 'gift', to, item, bag: bag ? 1 : 0, msg }); return true;
 };
+/* 방명록 읽기(before가 있으면 그 앞의 글들), 쓰기, 지우기. 결과는 onNote로 옵니다. */
+net.notes = (to, before) => up && tell({ t: 'notes', to, b: before || 0 }); net.write = (to, msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'write', to, msg, st }); }; net.erase = k => tell({ t: 'erase', k }); net.un = 0;
+const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: String(o.msg ?? '').slice(0, 80), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });
 net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } tell({ t: 'open', k }); return true; };
 const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: String(g.msg ?? '').slice(0, 30) }));
 
@@ -73,7 +76,7 @@ const hear = {
     fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다
     const first = !up; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); setState('on'); net.onReady?.(m); }
-    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : '');
+    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); cb.onNote?.('un', {});
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -82,6 +85,7 @@ const hear = {
   house: m => { const h = MV.cleanHome(m.h); if (!h) return; houses.set(m.id, { n: cleanName(m.n), h }); if (m.id === net.id) { me.home = h; keep(); } settle(); },
   no: m => { me.home = MV.cleanHome(m.h); keep(); settle(); cb.onRefused?.(m.why); },
   moved: m => cb.onMoved?.(m.plot), box: m => { me.box = boxOf(m.box); cb.onBox?.('new'); }, gave: m => cb.onGift?.('gave', m), got: m => cb.onGift?.('got', m),
+  notes: m => cb.onNote?.('list', { ...m, l: m.l.map(noteOf) }), noted: m => { net.un = m.un; cb.onNote?.('new', m); }, erased: m => cb.onNote?.('gone', m), nonote: m => cb.onNote?.('no', m),
   nogift: m => { me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   full: () => { full = true; }, noadm: () => net.onNoAdmin?.(),

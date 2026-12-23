@@ -43,13 +43,14 @@
     <button id="b-people" class="tool" aria-label="함께 있는 사람"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.5 20c.6-4.4 3.6-6.4 7.5-6.4s6.9 2 7.5 6.4z"/><path d="M16 4.3a4 4 0 0 1 0 7.4M18.3 14.2c2.5.8 3.9 2.7 4.2 5.8h-3"/></svg><span id="count">1</span></button>
     <button id="b-map" class="tool" aria-label="섬 지도 보기"><svg viewBox="0 0 24 24"><path d="M9 4.5L3 7v13l6-2.5 6 2.5 6-2.5v-13L15 7z" fill="none"/><path d="M9 4.5v13M15 7v13" fill="none"/></svg></button>
     <button id="b-gift" class="tool" hidden><svg viewBox="0 0 24 24"><path d="M3.5 11h17v9.5h-17zM2.5 7h19v4h-19z"/><path d="M12 7v13.5M12 7C9 7 6.5 5.8 7 3.8 7.6 1.8 11 2.8 12 7c1-4.2 4.4-5.2 5-3.2.5 2-2 3.2-5 3.2" fill="none"/></svg><span id="gift-n"></span></button>
-    <button id="b-sound" class="tool" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none"/><path class="off" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
+    <button id="b-note" class="tool" hidden><svg viewBox="0 0 24 24"><path d="M5 3.5h9.5l4.5 4.5v12.5H5z"/><path d="M8.5 11h7M8.5 15h4.5" fill="none"/></svg><span id="note-n"></span></button>
+    <button id="b-sound" class="tool" aria-label="소리 설정"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none"/><path class="off" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
     <button id="b-look" class="tool" aria-label="캐릭터 바꾸기"><svg viewBox="0 0 24 24"><path d="M8 3l4 2.5L16 3l6 4-2.5 4.5L17.5 10.5V21h-11V10.5L4.5 11.5 2 7z"/></svg></button>
     <button id="b-share" class="tool" aria-label="친구에게 링크 보내기"><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8" fill="none"/></svg></button>
   </div>
   <button id="mine" aria-label="순위 보기"><span id="m-name"></span><b id="m-pt">0점</b><span id="m-rank"></span><span id="m-cash"></span></button>
   <div id="turn" role="group" aria-label="화면 돌리기"><button id="b-left" class="tool" aria-label="화면 왼쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M6.5 8.5A7.5 7.5 0 1 1 4.6 14" fill="none"/><path d="M5.5 3.5v5.5H11z"/></svg></button><button id="b-front" class="tool" hidden>정면</button><button id="b-right" class="tool" aria-label="화면 오른쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M17.5 8.5A7.5 7.5 0 1 0 19.4 14" fill="none"/><path d="M18.5 3.5v5.5H13z"/></svg></button><button id="b-sky" class="tool" aria-label="섬 전체 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h-6v6M14.5 3.5h6v6M9.5 20.5h-6v-6M14.5 20.5h6v-6" fill="none"/><circle cx="12" cy="12" r="2.6"/></svg></button></div>
-  <button id="act" hidden><kbd>E</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11h17v9.5h-17zM2.5 7h19v4h-19z"/><path d="M12 7v13.5M12 7C9 7 6.5 5.8 7 3.8 7.6 1.8 11 2.8 12 7c1-4.2 4.4-5.2 5-3.2.5 2-2 3.2-5 3.2"/></svg><span></span></button>
+  <button id="act" hidden><kbd>E</kbd><svg class="n" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9.5l4.5 4.5v12.5H5z"/><path d="M8.5 11h7M8.5 15h4.5"/></svg><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11h17v9.5h-17zM2.5 7h19v4h-19z"/><path d="M12 7v13.5M12 7C9 7 6.5 5.8 7 3.8 7.6 1.8 11 2.8 12 7c1-4.2 4.4-5.2 5-3.2.5 2-2 3.2-5 3.2"/></svg><span></span></button>
   <button id="b-say" class="tool" aria-label="말하기"><svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.7 2 11.3c0 2.6 1.5 5 3.8 6.5L5 22l4.6-2.7c.8.2 1.6.2 2.4.2 5.5 0 10-3.7 10-8.2S17.5 3 12 3z"/></svg></button>
   <button id="b-deco" class="main" hidden>꾸미기</button>
   <button id="b-book" class="tool" aria-label="개념 책 펼치기" hidden><svg viewBox="0 0 24 24"><path d="M12 6C9.5 4 6 3.6 2.5 4v14.5c3.5-.4 7 0 9.5 2 2.5-2 6-2.4 9.5-2V4C18 3.6 14.5 4 12 6z"/><path d="M12 6v14.5" fill="none"/></svg></button>
@@ -61,6 +62,12 @@
 
 <!-- 말풍선 창 -->
 <section id="npc" class="sheet" role="dialog" aria-modal="true" aria-labelledby="npc-n" hidden><b id="npc-n"></b><p id="npc-t"></p><div class="btns" id="npc-b"></div></section>
+
+<!-- 소리 -->
+<section id="snd" class="cover" role="dialog" aria-modal="true" aria-labelledby="snd-h" hidden><div class="ticket"><header><div><h2 id="snd-h">소리</h2></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div class="sr"><button id="snd-m" type="button" role="switch" aria-checked="true"><b>음악</b><span></span></button><label for="snd-v">음악 크기</label><input id="snd-v" type="range" min="5" max="100" step="5"></div>
+  <div class="sr"><button id="snd-f" type="button" role="switch" aria-checked="true"><b>효과음</b><span></span></button></div>
+  <p id="snd-p" class="tip"><span id="snd-n"></span>마을 음악은 모두 이 게임을 위해 새로 만든 곡이에요.</p></div></section>
 
 <!-- 메뉴판, 순위 -->
 <section id="menu" class="cover" role="dialog" aria-modal="true" aria-labelledby="menu-h" hidden><div class="board"><h2 id="menu-h">메뉴판</h2><button class="x" aria-label="닫기">닫기</button><p>음료를 고르면 그 학년의 문제가 나와요. 맞히면 적힌 점수가 쌓여요</p><div id="items"></div></div></section>
@@ -92,6 +99,9 @@
 <section id="gift" class="cover" role="dialog" aria-modal="true" aria-labelledby="gf-h" hidden><div class="ticket"><header><div><h2 id="gf-h"></h2><span id="gf-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <div id="gf-pick"><div id="gf-tabs" class="chips"></div><div id="gf-list" class="goods"></div></div>
   <form id="gf-send" hidden><img id="gf-pic" alt=""><b id="gf-n"></b><p id="gf-p"></p><label for="gf-msg">함께 보낼 한마디 (안 써도 돼요)</label><input id="gf-msg" maxlength="30" autocomplete="off" placeholder="예: 문제 같이 풀어 줘서 고마워"><div id="gf-say" class="chips"><button type="button">고마워!</button><button type="button">집들이 선물이야</button><button type="button">생일 축하해!</button></div><div class="btns"><button id="gf-go" class="main"></button><button id="gf-back" type="button" class="plain">다른 걸로 고르기</button></div></form></div></section>
+<section id="guest" class="cover" role="dialog" aria-modal="true" aria-labelledby="gb-h" hidden><div class="ticket"><header><div><h2 id="gb-h"></h2><span id="gb-s" role="status"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <form id="gb-form"><label for="gb-in" id="gb-l"></label><textarea id="gb-in" maxlength="80" rows="2" enterkeyhint="send" placeholder="예: 책상이 멋져요!"></textarea><span id="gb-c"></span><div id="gb-say" class="chips"></div><div class="pen"><div id="gb-st" role="group" aria-label="도장 고르기"></div><button id="gb-go" class="main">남기기</button></div></form>
+  <ul id="gb"></ul><button id="gb-m" type="button" class="plain" hidden>지난 글 더 보기</button></div></section>
 <section id="box" class="cover" role="dialog" aria-modal="true" aria-labelledby="bx-h" hidden><div class="ticket"><header><div><h2 id="bx-h">선물함</h2><span id="bx-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="bx"></ul><p id="bx-tip" class="tip"></p></div></section>
 <section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="pp"></ul></div></section>
 
@@ -116,5 +126,7 @@
 <script src="/js/main.js"></script>
 <script src="/js/server-ui.js"></script>
 <script src="/js/gift.js"></script>
+<script src="/js/guest.js"></script>
+<script src="/js/bgm.js"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
 export const onSale = (id, m) => { const s = Object.hasOwn(SALE, id) && SALE[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 40;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '8';
+export const VERSION = '9';
 /* 섬 하나에 공터 8곳. 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, PLOTS = PER * ISLES;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
@@ -20,7 +20,8 @@ export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 'v' ||
 
 export const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, int = (v, a, b) => Math.floor(num(v, a, b, a));
 const BAD = /시\s*발|씨\s*발|ㅅㅂ|병\s*신|ㅂㅅ|개\s*새\s*끼|좆|지\s*랄|fuck|shit|bitch/gi;
-export const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').replace(BAD, '♥♥').trim().slice(0, n);
+const PHONE = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g;   // 전화번호는 가립니다
+export const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').replace(BAD, '♥♥').replace(PHONE, '(번호 가림)').trim().slice(0, n);
 export const nameOf = s => text(s, 10) || '이름 없는 친구';
 export const lookOf = a => [6, 9, 8, 8, 6].map((n, i) => int(Array.isArray(a) ? a[i] : 0, 0, n - 1));
 
