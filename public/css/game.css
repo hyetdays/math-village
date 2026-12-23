@@ -54,7 +54,8 @@ body:not(.title) #logo,body:not(.title) #maker{display:none}
 #act{position:absolute;left:50%;bottom:calc(var(--d) + 4px);translate:-50% 0;background:var(--sun);color:#3a2a08;font:400 21px/1 var(--t);border-radius:30px;min-height:58px;padding:0 26px;display:flex;align-items:center;gap:11px;box-shadow:0 5px 0 #dd9f1f,0 10px 22px rgba(10,50,66,.2);white-space:nowrap}
 #act:active{transform:translateY(3px);box-shadow:0 2px 0 #dd9f1f}
 kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9px}
-@media(hover:none){kbd{display:none}}
+@media(hover:none){kbd{display:none}}.touch kbd{display:none}
+#act svg{display:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#act.gift svg{display:block}
 #b-say{position:absolute;right:var(--r);bottom:var(--d);height:58px;width:58px;border-radius:29px}#b-say svg{width:29px;height:29px}
 #stick{position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;background:rgba(255,253,244,.34);border:3px solid rgba(255,253,244,.75);pointer-events:none!important}
 #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--paper);box-shadow:0 3px 10px rgba(10,50,66,.3)}
@@ -111,7 +112,7 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 /* 문제지 */
 .ticket{position:relative;width:min(720px,100%);background:var(--paper);border-radius:28px;padding:22px clamp(18px,4vw,34px) 26px;box-shadow:0 20px 50px rgba(0,0,0,.34);animation:rise .24s ease-out}
 .ticket header{display:flex;gap:14px;align-items:center;padding-right:84px}
-.ticket header h2{font-size:29px}.ticket header span{color:var(--soft);font-size:16px}
+.ticket header{word-break:keep-all;overflow-wrap:anywhere}.ticket header h2{font-size:29px}.ticket header span{color:var(--soft);font-size:16px}
 #q-cup svg{width:56px;display:block}
 #q-body{margin-top:16px;border-top:3px dotted var(--line);padding-top:16px}
 #q-unit{display:inline-block;background:#d9efe6;border-radius:14px;padding:2px 13px;font-size:15px}

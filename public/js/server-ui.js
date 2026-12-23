@@ -2,7 +2,7 @@
 (() => {
 const MV = window.MV, { net, ui } = MV, $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const copy = async (t, done) => { try { await navigator.clipboard.writeText(t); ui.toast(done); } catch { ui.toast(t, 9000); } };
-$('b-share').onclick = async () => { const url = location.origin + '/'; if (navigator.share && matchMedia('(hover:none)').matches) { try { await navigator.share({ title: '수학 마을', text: '수학 마을에서 같이 놀자!', url }); } catch {} } else copy(url, '링크를 복사했어요. 친구에게 보내 주세요'); document.activeElement?.blur?.(); };
+$('b-share').onclick = async () => { const url = location.origin + '/'; if (navigator.share && MV.touch) { try { await navigator.share({ title: '수학 마을', text: '수학 마을에서 같이 놀자!', url }); } catch {} } else copy(url, '링크를 복사했어요. 친구에게 보내 주세요'); document.activeElement?.blur?.(); };
 
 /* 캐릭터 만들기 창 아래의 이어하기 코드 */
 const show = () => { $('cd-me').textContent = net.code(); }; show();

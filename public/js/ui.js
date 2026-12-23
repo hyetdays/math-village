@@ -139,7 +139,7 @@ const mapInfo = () => {
   const { net, game } = MV, box = $('il-i'), here = hereNow(), out = MV.outside(game.zoneId()), I = MV.isle(seeIsle), o = pick && pick !== 'c' ? net.homes.get(pick) : null, mine = net.me.home?.plot, c = crowdOf(), t = el('div'), b = el('div', 'go'); box.textContent = '';
   const say = (h, p) => t.append(el('b', '', h), el('span', '', p)), btn = (x, f, k = 'main') => { const n = el('button', k, x); n.type = 'button'; n.onclick = f; b.append(n); return n; }, sail = (n, p) => () => { ui.close(); game.sail(n, p); };
   if (pick === 'c') { say('수학 카페', c.c ? `지금 ${c.c}명이 안에 있어요` : '지금은 안에 아무도 없어요'); btn('카페 앞으로 가기', sail(seeIsle, 'c')); }
-  else if (o) { say(o.me ? '내 집' : `${o.n}네 집`, MV.HOMES[o.h.k].n); btn('집 앞으로 가기', sail(seeIsle, pick)); if (!o.me && MV.giftTo) btn('선물하기', () => MV.giftTo(o.id, o.n), 'plain'); }
+  else if (o) { say(o.me ? '내 집' : `${o.n}네 집`, MV.HOMES[o.h.k].n); btn('집 앞으로 가기', sail(seeIsle, pick)); if (!o.me && MV.giftTo) btn('선물 주기', () => MV.giftTo(o.id, o.n), 'plain'); }
   else if (pick) { say(`공터 ${pick}`, mine ? '비어 있는 자리예요. 이사 올 수도 있어요' : '비어 있는 자리예요. 여기에 집을 지을 수 있어요'); btn('이 자리로 가기', sail(seeIsle, pick)); }
   else if (seeIsle === here) { say('지금 여기에 있어요', '집이나 공터를 누르면 바로 갈 수 있어요'); if (out) btn('하늘에서 보기', () => { ui.close(); game.sky(); }, 'plain'); }
   else { say(I.n, c[seeIsle] ? `지금 ${c[seeIsle]}명이 있어요` : '지금은 아무도 없어요'); btn('이 섬으로 가기', sail(seeIsle)); }
@@ -167,7 +167,7 @@ addEventListener('resize', () => { if (open === 'isles') drawMap(); });
 /* ---------- 말하기 ---------- */
 const QUICK = [['안녕!', 'wave'], ['같이 풀자!', 'jump'], ['정답!', 'jump'], ['음…', 'think'], ['힌트 줘!', 'think'], ['최고야!', 'jump'], ['고마워!', 'wave'], ['잘 가!', 'wave']];
 QUICK.forEach(([t, e]) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { MV.game.speak(t, e); ui.sayPanel(false); }; $('quick').append(b); });
-ui.sayPanel = v => { const s = $('say'); s.hidden = v === undefined ? !s.hidden : !v; if (!s.hidden && matchMedia('(hover:hover)').matches) $('talk').focus(); else if (s.hidden) document.activeElement?.blur?.(); };
+ui.sayPanel = v => { const s = $('say'); s.hidden = v === undefined ? !s.hidden : !v; if (!s.hidden && !MV.touch) $('talk').focus(); else if (s.hidden) document.activeElement?.blur?.(); };
 $('b-say').onclick = () => ui.sayPanel(); $('say').onsubmit = e => { e.preventDefault(); const t = $('talk').value.trim(); if (t) MV.game.speak(t, null); $('talk').value = ''; ui.sayPanel(false); };
 
 const snd = () => { document.body.classList.toggle('mute', MV.muted()); $('b-sound').setAttribute('aria-label', MV.muted() ? '소리 켜기' : '소리 끄기'); };

@@ -136,6 +136,8 @@ MV.chalkBg = (g, w, h, seed = 3) => {
 
 /* ---------- 충돌 ----------
  * 상자 {x0,x1,z0,z1} 또는 원 {x,z,r} 밖으로 밀어냅니다. */
+/* 손가락으로 하는 기기인가. 펜이 있는 휴대폰은 마우스가 있다고 답하기도 해서 기기 이름도 봅니다. */
+MV.touch = matchMedia('(hover:none)').matches || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)); document.body?.classList.toggle('touch', MV.touch);
 MV.collide = (p, R, solids) => {
   for (const s of solids) {
     if (s.off) continue;
