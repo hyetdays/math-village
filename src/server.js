@@ -4,13 +4,13 @@
  * 로그인은 없습니다. 기기마다 만들어지는 "이어하기 코드"가 열쇠이고, 남에게는 그 코드로 만든 id만 보입니다. */
 import { DurableObject } from 'cloudflare:workers';
 
-import { POINTS, num, int, text, nameOf, lookOf, cleanHome, spent } from './rules.js';
+import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, goodZone, openIsles } from './rules.js';
 
 const MAX_PEOPLE = 100;
 
 /* 다른 사람에게 보일 내 모습. 정해진 항목만 받습니다. */
 const FIELD = {
-  s: v => /^(v|c|h[1-8])$/.test(v) ? v : 'v', x: v => num(v, -60, 60), z: v => num(v, -60, 60), r: v => num(v, -100, 100), m: v => num(v, 0, 10), sit: v => num(v, 0, 1),
+  s: v => goodZone(v) ? v : 'v', x: v => num(v, -60, 60), z: v => num(v, -60, 60), r: v => num(v, -100, 100), m: v => num(v, 0, 10), sit: v => num(v, 0, 1),
   cup: v => v in POINTS ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0,
   say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think'].includes(v.e) ? v.e : null } : null,
 };
@@ -56,7 +56,7 @@ export class Village extends DurableObject {
   send(ws, m) { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch {} }
   all(m, not) { const s = JSON.stringify(m); for (const w of this.ctx.getWebSockets()) { if (w === not) continue; const a = this.at(w); if (a?.id) this.send(w, s); } }
   peers(not) { const l = []; for (const w of this.ctx.getWebSockets()) { if (w === not) continue; const a = this.at(w); if (a?.p) l.push({ k: a.k, by: a.id, d: a.p }); } return l; }
-  me(ws, a, r) { this.send(ws, { t: 'me', id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
+  me(ws, a, r) { this.send(ws, { t: 'me', ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 8000) return;
@@ -91,7 +91,10 @@ export class Village extends DurableObject {
       const r = this.row(a.id), h = cleanHome(m.h); if (!r || !h) return; const o = r.home, no = why => this.send(ws, { t: 'no', why, h: o });
       if (o) { if (h.k < o.k) h.k = o.k; for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else h.t = now;
       if (!h.plot) return no('plot'); if (spent(h) > r.pt) return no('poor');
-      if (!o?.plot && this.sql.exec("SELECT id FROM players WHERE home IS NOT NULL AND json_extract(home, '$.plot') = ? AND id != ?", h.plot, a.id).toArray().length) return no('taken');
+      if (!o?.plot) {
+        const used = this.sql.exec("SELECT json_extract(home, '$.plot') AS p FROM players WHERE home IS NOT NULL AND id != ?", a.id).toArray().map(r => r.p).filter(p => p > 0);
+        if (used.includes(h.plot)) return no('taken'); if (h.plot > openIsles(used) * PER) return no('plot');
+      }
       h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); return;
     }
     /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */

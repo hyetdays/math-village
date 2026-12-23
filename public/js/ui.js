@@ -111,11 +111,24 @@ addEventListener('keydown', e => { if (open !== 'book') return; if (e.key === 'A
 /* ---------- 함께 있는 사람 ---------- */
 ui.people = list => { $('count').textContent = list.length + 1; if (open === 'people') fillPeople(list); };
 const fillPeople = list => {
-  const u = $('pp'); u.textContent = ''; const add = (n, look, s, me, id) => { const li = el('li'), i = el('i'); i.style.background = MV.LOOK.fur[look.fur]; li.append(i, el('b', '', me ? `${n} (나)` : n), el('span', '', s === 'c' ? '수학 카페' : s[0] === 'h' ? `${MV.net.homes.get(+s.slice(1))?.n ?? '친구'}네 집` : '마을')); li.children[1].style.fontWeight = 400; MV.rowExtra?.(li, id); u.append(li); };
+  const u = $('pp'); u.textContent = ''; const add = (n, look, s, me, id) => { const li = el('li'), i = el('i'); i.style.background = MV.LOOK.fur[look.fur]; li.append(i, el('b', '', me ? `${n} (나)` : n), el('span', '', s === 'c' ? '수학 카페' : MV.outside(s) ? MV.isle(MV.outside(s)).n : s[0] === 'h' ? `${MV.net.homes.get(+s.slice(1))?.n ?? '친구'}네 집` : '마을')); li.children[1].style.fontWeight = 400; MV.rowExtra?.(li, id); u.append(li); };
   add(MV.net.me.n, MV.net.me.look, MV.game.zoneId(), true); list.forEach(p => add(p.d.n, p.d.look, p.d.s, false, p.by));
   $('pp-s').textContent = MV.net.state === 'on' ? `지금 ${list.length + 1}명이 마을에 있어요` : MV.net.state === 'solo' ? '지금은 혼자 둘러보는 중이에요. 초대받은 계정으로 로그인하면 함께 있을 수 있어요' : '다른 사람들과 연결하는 중이에요';
 };
 $('b-people').onclick = () => { fillPeople(MV.net.peers); show('people'); };
+
+/* ---------- 섬 지도 ---------- */
+ui.isles = () => { show('isles'); ui.isleList(); };
+ui.isleList = () => {
+  if (open !== 'isles') return; const { net, game } = MV, u = $('il'), n = MV.openIsles(net.homes.keys()), here = MV.outside(game.zoneId()) || game.village.town, mine = net.me.home?.plot, crowd = {}; u.textContent = '';
+  [...net.peers.map(p => p.d.s), game.zoneId()].forEach(s => { const i = MV.outside(s) || (s[0] === 'h' ? MV.isleOf(+s.slice(1)) : 0); if (i) crowd[i] = (crowd[i] || 0) + 1; });
+  for (let i = 1; i <= n; i++) {
+    const I = MV.isle(i), who = []; for (let j = 1; j <= MV.PER; j++) { const o = net.homes.get((i - 1) * MV.PER + j); if (o) who.push(o.me ? '내 집' : `${o.n}네`); } const left = MV.PER - who.length;
+    const li = el('li'), b = el('button'), dot = el('i'), t = el('div'); b.type = 'button'; dot.style.background = I.c; t.append(el('b', '', I.n), el('span', '', `${left ? `빈 공터 ${left}곳` : '공터가 다 찼어요'}${crowd[i] ? `, 지금 ${crowd[i]}명` : ''}`), el('small', '', who.join(', ') || '아직 집이 없어요')); b.append(dot, t, el('em', '', i === here ? '지금 여기' : '가기'));
+    b.disabled = i === here; b.onclick = () => { ui.close(); game.sail(i); }; li.append(b); u.append(li);
+  }
+  const free = n * MV.PER - net.homes.size; $('il-s').textContent = `섬 ${n}개, 빈 공터 ${free}곳`; $('il-home').hidden = !mine; $('il-home').onclick = () => { ui.close(); game.sail(MV.isleOf(mine), true); };
+};
 
 /* ---------- 말하기 ---------- */
 const QUICK = [['안녕!', 'wave'], ['같이 풀자!', 'jump'], ['정답!', 'jump'], ['음…', 'think'], ['힌트 줘!', 'think'], ['최고야!', 'jump'], ['고마워!', 'wave'], ['잘 가!', 'wave']];

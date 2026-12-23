@@ -7,10 +7,13 @@ const MV = window.MV, num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').trim().slice(0, 10) || '이름 없는 친구'; MV.cleanName = cleanName;
 const LK = ['sp', 'fur', 'top', 'sym', 'acc'], packLook = l => LK.map(k => l[k]), openLook = a => { const l = MV.cleanLook(Object.fromEntries(LK.map((k, i) => [k, Array.isArray(a) ? a[i] : 0]))); if (l.sp > 5) l.sp = 0; return l; };
 const cleanPeer = p => ({
-  n: cleanName(p.n), look: openLook(p.a), s: /^(c|h[1-8])$/.test(p.s) ? p.s : 'v', x: num(p.x, -60, 60), z: num(p.z, -60, 60), r: num(p.r, -100, 100), m: num(p.m, 0, 10), sit: p.sit ? num(p.sit, 0, 1) : 0,
+  n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -60, 60), z: num(p.z, -60, 60), r: num(p.r, -100, 100), m: num(p.m, 0, 10), sit: p.sit ? num(p.sit, 0, 1) : 0,
   cup: MV.MENU.some(m => m.id === p.cup) ? p.cup : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1,
   say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: String(p.say.t ?? '').slice(0, 40), e: ['wave', 'jump', 'think'].includes(p.say.e) ? p.say.e : null } : null,
 });
+
+/* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
+const VER = '2', fresh = v => { if (!v || v === VER) return; try { if (sessionStorage.getItem('mv-ver') === v) return; sessionStorage.setItem('mv-ver', v); } catch { return; } cb.onNews?.(); setTimeout(() => location.reload(), 2500); };
 
 /* ---------- 이 기기에 남기는 것 ---------- */
 const KEY = 'math-village-me', ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', GOOD = /^[0-9A-HJKMNP-TV-Z]{10}$/;
@@ -54,6 +57,7 @@ const acked = () => { if (!me.pend.length) { clearTimeout(sentT); sent = 0; } el
 const hear = {
   all: m => { scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv }])); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); meet(m.peers); },
   me: m => {
+    fresh(m.ver);
     const first = !up; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length;
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); setState('on'); net.onReady?.(m); }
     keep(); ranks(); settle(); acked();

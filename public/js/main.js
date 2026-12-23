@@ -10,7 +10,7 @@ const cam = new T.PerspectiveCamera(36, 1, .3, 400), opt = { shadow: touch || sm
 const village = MV.buildVillage(opt); let cafe = null; const zones = { get v() { return village; }, get c() { return cafe ||= makeCafe(); } };
 /* 집 안은 처음 들어갈 때 만들고, 주인이 고치면 바로 따라 바뀝니다. */
 const rooms = {}, room = id => { const p = +id.slice(1), o = net.homes.get(p); if (!o) return null; const z = rooms[id] ||= MV.buildHome(p, opt), sig = [o.id, o.n, o.h.v].join(); if (z.sig !== sig) { z.sig = sig; z.set(o, o.h); z.light(hour()); } return z; };
-const zoneOf = id => id === 'v' ? village : id === 'c' ? zones.c : /^h[1-8]$/.test(id) ? room(id) : null;
+const zoneOf = id => MV.outside(id) ? village : id === 'c' ? zones.c : MV.goodZone(id) ? room(id) : null;
 const makeCafe = () => { const z = MV.buildCafeIn(opt); z.setRank(net.rows); z.light(hour()); return z; };
 
 /* 시각: 기기의 실제 시각을 따릅니다 */
@@ -92,11 +92,11 @@ const tap = (x, y) => {
 /* ---------- 앉기, 말 걸기 ---------- */
 const taken = s => [...others.values()].some(o => o.zid === me.zone.id && o.d.sit && Math.hypot(o.d.x - s.x, o.d.z - s.z) < .5);
 const sit = s => { me.seat = s; me.x = s.x; me.z = s.z; me.ry = s.ry; me.goal = null; }; const stand = () => { const s = me.seat; me.seat = null; me.x = s.ox; me.z = s.oz; };
-let near = null; const RUN = { books: () => ui.books(), menu: () => ui.menu(boardRect('menu')), rank: () => ui.rank(boardRect('rank')), boss: () => ui.talk('부엉 점장', '어서 와요! 메뉴판에서 음료를 고르면 그 학년의 문제가 나와요. 맞히면 음료 한 잔과 점수를 드려요. 고학년 음료일수록 점수가 커요. 점수를 모아 5위 안에 들면 오른쪽 칠판에 이름이 올라가고, 모은 점수로 공터에 집도 지을 수 있어요.', [['메뉴판 보기', () => ui.menu(boardRect('menu'))], ['순위 보기', () => ui.rank(boardRect('rank')), 'plain']]) };
+let near = null; const RUN = { map: () => ui.isles(), books: () => ui.books(), menu: () => ui.menu(boardRect('menu')), rank: () => ui.rank(boardRect('rank')), boss: () => ui.talk('부엉 점장', '어서 와요! 메뉴판에서 음료를 고르면 그 학년의 문제가 나와요. 맞히면 음료 한 잔과 점수를 드려요. 고학년 음료일수록 점수가 커요. 점수를 모아 5위 안에 들면 오른쪽 칠판에 이름이 올라가고, 모은 점수로 공터에 집도 지을 수 있어요.', [['메뉴판 보기', () => ui.menu(boardRect('menu'))], ['순위 보기', () => ui.rank(boardRect('rank')), 'plain']]) };
 /* 공터 표지판: 빈 땅이면 집 짓기, 내 집이면 고치기, 남의 집이면 문패 */
 const atPlot = id => {
   const o = net.homes.get(id), h = net.me.home; if (!o && !(h && h.plot)) return { label: '이 자리에 집 짓기', run: () => ui.build(id) }; if (o?.me) return { label: '내 집 고치기', run: () => ui.build(id) };
-  return o ? { label: '문패 보기', run: () => ui.talk(`${o.n}네 집`, '문으로 들어가면 집 안을 구경할 수 있어요.') } : { label: '표지판 읽기', run: () => ui.talk(`공터 ${id}`, '아직 비어 있는 땅이에요. 집은 한 사람이 한 채씩 지을 수 있어요.') };
+  return o ? { label: '문패 보기', run: () => h?.plot ? ui.talk(`${o.n}네 집`, '문으로 들어가면 집 안을 구경할 수 있어요.') : ui.talk(`${o.n}네 집`, '문으로 들어가면 집 안을 구경할 수 있어요. 집을 지을 빈 공터는 섬 지도에서 찾을 수 있어요.', [['섬 지도 보기', () => ui.isles()]]) } : { label: '표지판 읽기', run: () => ui.talk(`공터 ${id}`, '아직 비어 있는 땅이에요. 집은 한 사람이 한 채씩 지을 수 있어요.') };
 };
 const findNear = () => {
   if (MV.deco.on) return null; if (me.seat) return { label: '일어나기', run: stand }; let best = null, bd = 1;
@@ -109,15 +109,20 @@ const doAct = () => { if (near && !ui.busy()) { near.run(); near = undefined; } 
 const takeBook = id => { me.book = id; ui.carrying(id); near = undefined; };
 
 /* ---------- 문 드나들기 ---------- */
-let moving = false; const go = (id, at) => {
+/* 'v'는 "바깥"입니다: 집에서 나오면 그 집이 있는 섬, 카페에서 나오면 들어갈 때 있던 섬으로 나옵니다. isle을 주면 그 섬으로 갑니다. */
+let moving = false; const go = (id, at, isle) => {
   if (moving) return; const to = zoneOf(id), from = me.zone; if (!to) return; moving = true; MV.deco.close(); if (id === 'v' && me.book) { takeBook(null); ui.toast('책은 책장에 꽂아 두었어요'); } me.goal = null; keys.clear(); $('wipe').classList.add('on'); MV.sfx('door');
-  setTimeout(() => { const z = to, p = at || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; z.scene.add(me.avatar.root); snap = true; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
+  setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; z.scene.add(me.avatar.root); snap = true; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
 };
 
+/* 섬 사이를 오가기. home이면 내 집 앞에 내립니다. */
+const sail = (n, home) => { if (moving || (n === village.town && me.zone === village && !home)) return; if (me.seat) stand(); go('v', () => (home && village.front(net.me.home?.plot)) || village.dock, n); setTimeout(() => ui.toast(home ? '내 집 앞이에요' : `${MV.isle(n).n}에 도착했어요`, 3500), 650); };
+
 /* ---------- 집 ---------- */
-let greeted = false; const mineHere = () => { const o = me.zone.plot && net.homes.get(me.zone.plot), m = !!o?.me; $('b-deco').hidden = !m; if (m && !greeted && !o.h.put.length) { greeted = true; setTimeout(() => ui.toast('꾸미기를 누르면 모은 점수로 소품을 살 수 있어요', 5000), 700); } };
+let fullTold = 0; const fullHere = () => { if (mode !== 'play' || me.zone !== village || net.me.home?.plot || net.cash() < MV.HOMES[0].p || fullTold === village.town) return; for (let i = 1; i <= MV.PER; i++) if (!net.homes.has((village.town - 1) * MV.PER + i)) return; fullTold = village.town; setTimeout(() => ui.toast('이 섬은 집이 다 찼어요. 광장 앞 섬 지도에서 빈 공터가 있는 섬으로 가 보세요', 7000), 900); };
+let greeted = false; const mineHere = () => { const o = me.zone.plot && net.homes.get(me.zone.plot), m = !!o?.me; $('b-deco').hidden = !m; fullHere(); if (m && !greeted && !o.h.put.length) { greeted = true; setTimeout(() => ui.toast('꾸미기를 누르면 모은 점수로 소품을 살 수 있어요', 5000), 700); } };
 let popAt = 0; const build = (h, fresh) => { popAt = fresh; const ok = net.setHome(h); popAt = 0; if (ok && fresh) me.avatar.emote('jump'); return ok; };
-const onHomes = m => { village.setHomes(m, popAt); if (me.zone.plot && mode === 'play') { const z = room(me.zone.id); if (!z) go('v', village.spawn); else { $('where').textContent = z.name; mineHere(); } } near = undefined; ui.money(); };
+const onHomes = m => { village.setHomes(m, popAt); ui.isleList?.(); fullHere(); if (me.zone.plot && mode === 'play') { const z = room(me.zone.id); if (!z) go('v'); else { $('where').textContent = z.name; mineHere(); } } near = undefined; ui.money(); };
 
 /* ---------- 말하기, 보상 ---------- */
 let sayN = 0, sayT; const speak = (t, e) => { me.tag.say(t); if (e) me.avatar.emote(e); net.send({ say: { id: `${Date.now().toString(36)}${sayN++}`, t: t.slice(0, 40), e } }); clearTimeout(sayT); sayT = setTimeout(() => { me.tag.say(''); net.send({ say: null }); }, 6000); };
@@ -191,13 +196,13 @@ const first = net.me.look || MV.randomLook(); me.avatar = new MV.Avatar(first); 
 ui.maker(first, l => { me.avatar.set(l); me.avatar.emote('jump'); });
 const enter = at => {
   net.profile($('nick').value || net.me.n || '친구', ui.look); me.tag.b.textContent = net.me.n; mode = 'play'; document.body.classList.remove('title'); document.activeElement?.blur?.(); me.goal = null;
-  let p = at || (me.back || village.spawn); const z0 = p.zone && zoneOf(p.zone); if (p.zone && !z0) p = village.spawn; if (z0) { me.zone = z0; z0.scene.add(me.avatar.root); } mineHere(); $('where').textContent = me.zone.name; me.x = p.x; me.z = p.z; me.ry = p.ry; me.back = null; snap = !!at; near = undefined; net.enter({ ...pos(), cup: me.cup || null }); ui.setRank(net.rows); ui.people(net.peers);
+  let p = at || (me.back || village.spawn); const z0 = p.zone && zoneOf(p.zone); if (p.zone && !z0) p = village.spawn; if (z0) { if (z0 === village) z0.setTown(MV.outside(p.zone)); me.zone = z0; z0.scene.add(me.avatar.root); } mineHere(); $('where').textContent = me.zone.name; me.x = p.x; me.z = p.z; me.ry = p.ry; me.back = null; snap = !!at; near = undefined; net.enter({ ...pos(), cup: me.cup || null }); ui.setRank(net.rows); ui.people(net.peers);
 };
 $('maker').onsubmit = e => { e.preventDefault(); const n = $('nick'); if (!n.value.trim()) { n.focus(); n.placeholder = '이름을 먼저 적어 주세요'; return; } MV.wakeAudio(); MV.sfx('door'); const again = !!me.back; enter(); if (!again) setTimeout(() => ui.toast(touch ? '화면을 끌면 걷고, 두 손가락으로 돌리면 화면이 돌아가요. 가운데 카페로 들어가 보세요!' : '방향키나 WASD로 걷고, Q와 R로 화면을 돌려요. 가운데 카페로 들어가 보세요!', 6500), 500); };
 $('b-look').onclick = () => { if (moving) return; MV.deco.close(); turnTo(0); me.back = { zone: me.zone.id, x: me.x, z: me.z, ry: me.ry }; if (me.seat) { me.back.x = me.seat.ox; me.back.z = me.seat.oz; me.seat = null; } me.zone = village; village.scene.add(me.avatar.root); me.x = 0; me.z = 12.9; me.ry = 0; me.v = 0; mode = 'title'; snap = true; $('act').hidden = true; $('enter').textContent = '마을로 돌아가기'; document.body.classList.add('title'); };
 
-MV.game = { turnTo, turnStep, yaw: () => yaw, reward, speak, build, zoneOf, village, takeBook, book: () => me.book, zoneId: () => me.zone.id, step, me, paused: false, go, zones, others, enter, setHour: h => { fakeHour = h; lightT = 99; }, gl, cam };
-const handlers = { onPeers, onHomes, onRefused: why => { MV.deco.close(); ui.toast(why === 'taken' ? '방금 다른 친구가 이 자리에 집을 지었어요. 다른 공터를 골라 주세요' : why === 'poor' ? '점수가 모자라요' : '집을 저장하지 못했어요. 다시 해 주세요', 6000); }, onLost: () => ui.toast('이 자리에 다른 집이 먼저 지어졌어요. 쓴 점수는 그대로예요. 다른 공터 표지판에서 옮겨 지어 주세요', 8000), onRank: rows => { ui.setRank(rows); cafe?.setRank(rows); }, onState: s => { if (net.server && mode === 'play') ui.toast(s === 'on' ? '서버와 다시 연결됐어요' : s === 'full' ? '지금은 마을이 꽉 찼어요. 자리가 나면 연결할게요' : '연결이 끊겼어요. 다시 잇는 중이에요', 4000); if (s === 'solo' && mode === 'play') ui.toast('지금은 혼자 둘러보는 중이에요', 4000); }, onRejoin: () => net.enter({ ...pos(), cup: me.cup || null }), onProfile: m => { if (mode === 'title') { $('nick').value = m.n; ui.look = { ...m.look }; ui.maker(m.look, l => { me.avatar.set(l); me.avatar.emote('jump'); }); me.avatar.set(m.look); } } };
+MV.game = { sail, turnTo, turnStep, yaw: () => yaw, reward, speak, build, zoneOf, village, takeBook, book: () => me.book, zoneId: () => me.zone.id, step, me, paused: false, go, zones, others, enter, setHour: h => { fakeHour = h; lightT = 99; }, gl, cam };
+const handlers = { onPeers, onHomes, onNews: () => ui.toast('게임이 새로워졌어요! 잠깐 새로고침할게요', 4000), onRefused: why => { MV.deco.close(); ui.toast(why === 'taken' ? '방금 다른 친구가 이 자리에 집을 지었어요. 다른 공터를 골라 주세요' : why === 'poor' ? '점수가 모자라요' : '집을 저장하지 못했어요. 다시 해 주세요', 6000); }, onLost: () => ui.toast('이 자리에 다른 집이 먼저 지어졌어요. 쓴 점수는 그대로예요. 다른 공터 표지판에서 옮겨 지어 주세요', 8000), onRank: rows => { ui.setRank(rows); cafe?.setRank(rows); }, onState: s => { if (net.server && mode === 'play') ui.toast(s === 'on' ? '서버와 다시 연결됐어요' : s === 'full' ? '지금은 마을이 꽉 찼어요. 자리가 나면 연결할게요' : '연결이 끊겼어요. 다시 잇는 중이에요', 4000); if (s === 'solo' && mode === 'play') ui.toast('지금은 혼자 둘러보는 중이에요', 4000); }, onRejoin: () => net.enter({ ...pos(), cup: me.cup || null }), onProfile: m => { if (mode === 'title') { $('nick').value = m.n; ui.look = { ...m.look }; ui.maker(m.look, l => { me.avatar.set(l); me.avatar.emote('jump'); }); me.avatar.set(m.look); } } };
 net.start(handlers);
 
 resize(); let last = performance.now(), slow = 0, cnt = 0;
