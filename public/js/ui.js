@@ -118,7 +118,7 @@ addEventListener('keydown', e => { if (open !== 'book') return; if (e.key === 'A
 /* ---------- 함께 있는 사람 ---------- */
 ui.people = list => { $('count').textContent = list.length + 1; if (open === 'people') fillPeople(list); };
 const fillPeople = list => {
-  const u = $('pp'); u.textContent = ''; const add = (n, look, s, me, id) => { const li = el('li'), i = el('i'); i.style.background = MV.LOOK.fur[look.fur]; li.append(i, el('b', '', me ? `${n} (나)` : n), el('span', '', s === 'c' ? '수학 카페' : MV.outside(s) ? MV.isle(MV.outside(s)).n : s[0] === 'h' ? `${MV.net.homes.get(+s.slice(1))?.n ?? '친구'}네 집` : '마을')); li.children[1].style.fontWeight = 400; MV.rowExtra?.(li, id); u.append(li); };
+  const u = $('pp'); u.textContent = ''; const add = (n, look, s, me, id) => { const li = el('li'), i = el('i'); i.style.background = MV.LOOK.fur[look.fur]; li.append(i, el('b', '', me ? `${n} (나)` : n), el('span', '', s === 'c' ? '수학 카페' : MV.outside(s) ? MV.isle(MV.outside(s)).n : s[0] === 'h' ? `${MV.net.homes.get(+s.slice(1))?.n ?? '친구'}네 집` : '마을')); li.children[1].style.fontWeight = 400; if (!me) MV.giftBtn?.(li, id, n); MV.rowExtra?.(li, id); u.append(li); };
   add(MV.net.me.n, MV.net.me.look, MV.game.zoneId(), true); list.forEach(p => add(p.d.n, p.d.look, p.d.s, false, p.by));
   $('pp-s').textContent = MV.net.state === 'on' ? `지금 ${list.length + 1}명이 마을에 있어요` : MV.net.state === 'solo' ? '지금은 혼자 둘러보는 중이에요. 초대받은 계정으로 로그인하면 함께 있을 수 있어요' : '다른 사람들과 연결하는 중이에요';
 };

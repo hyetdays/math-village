@@ -42,6 +42,7 @@
   <div id="tools">
     <button id="b-people" class="tool" aria-label="함께 있는 사람"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.5 20c.6-4.4 3.6-6.4 7.5-6.4s6.9 2 7.5 6.4z"/><path d="M16 4.3a4 4 0 0 1 0 7.4M18.3 14.2c2.5.8 3.9 2.7 4.2 5.8h-3"/></svg><span id="count">1</span></button>
     <button id="b-map" class="tool" aria-label="섬 지도 보기"><svg viewBox="0 0 24 24"><path d="M9 4.5L3 7v13l6-2.5 6 2.5 6-2.5v-13L15 7z" fill="none"/><path d="M9 4.5v13M15 7v13" fill="none"/></svg></button>
+    <button id="b-gift" class="tool" hidden><svg viewBox="0 0 24 24"><path d="M3.5 11h17v9.5h-17zM2.5 7h19v4h-19z"/><path d="M12 7v13.5M12 7C9 7 6.5 5.8 7 3.8 7.6 1.8 11 2.8 12 7c1-4.2 4.4-5.2 5-3.2.5 2-2 3.2-5 3.2" fill="none"/></svg><span id="gift-n"></span></button>
     <button id="b-sound" class="tool" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none"/><path class="off" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
     <button id="b-look" class="tool" aria-label="캐릭터 바꾸기"><svg viewBox="0 0 24 24"><path d="M8 3l4 2.5L16 3l6 4-2.5 4.5L17.5 10.5V21h-11V10.5L4.5 11.5 2 7z"/></svg></button>
     <button id="b-share" class="tool" aria-label="친구에게 링크 보내기"><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8" fill="none"/></svg></button>
@@ -68,7 +69,7 @@
 <!-- 집 짓기 -->
 <section id="build" class="cover" role="dialog" aria-modal="true" aria-labelledby="bd-h" hidden><div class="ticket"><header><div><h2 id="bd-h"></h2><span id="bd-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <div class="plan"><img id="bd-pic" alt="지어질 집의 모습"><div><div id="bd-types"></div><div class="paint"><div><h3>벽 색</h3><div id="bd-wall" class="dots"></div></div><div><h3>지붕 색</h3><div id="bd-roof" class="dots"></div></div></div></div></div>
-  <button id="bd-go" class="main"></button></div></section>
+  <button id="bd-go" class="main"></button><p id="bd-tip" class="tip" hidden>이사하고 싶으면 빈 공터의 표지판 앞에서 ‘여기로 이사하기’를 눌러요. 집과 소품이 그대로 옮겨지고 점수는 들지 않아요.</p></div></section>
 
 <!-- 집 꾸미기 -->
 <aside id="deco" aria-labelledby="dc-h" hidden><header><h2 id="dc-h">꾸미기</h2><span id="dc-cash"></span><button id="dc-x">닫기</button></header><div id="dc-tabs" class="chips"></div><div id="dc-list"></div></aside>
@@ -88,6 +89,10 @@
 <section id="book" class="cover" role="dialog" aria-modal="true" aria-labelledby="bk-name" hidden><div class="tome"><header><button id="bk-case" type="button">책장으로</button><button id="bk-toc" type="button">차례</button><b id="bk-name"></b><button class="x" aria-label="닫기">닫기</button></header><div id="bk-pages" class="pages"></div><nav><button id="bk-prev" type="button">이전</button><span id="bk-no" aria-live="polite"></span><button id="bk-next" type="button" data-first="1">다음</button></nav></div></section>
 <section id="isles" class="cover" role="dialog" aria-modal="true" aria-labelledby="il-h" hidden><div class="ticket"><header><div><h2 id="il-h">섬 지도</h2><span id="il-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><button id="il-home" class="main" hidden>내 집으로 가기</button><ul id="il"></ul><p class="tip">빈 공터가 얼마 남지 않으면 새 섬이 저절로 열려요. 카페는 어느 섬에서 들어가도 모두 같은 곳에서 만나요.</p></div></section>
 <section id="codes" class="cover" role="dialog" aria-modal="true" aria-labelledby="cd-h" hidden><div class="ticket"><header><div><h2 id="cd-h">다른 코드로 이어하기</h2></div><button class="x" aria-label="닫기">닫기</button></header><form id="cd-form"><label for="cd-in">전에 쓰던 기기에 적힌 코드를 넣으면 그 캐릭터의 점수와 집을 이어서 할 수 있어요.</label><input id="cd-in" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="ABCDE-FGHJK"><p id="cd-msg" role="status"></p><button class="main">이어하기</button></form></div></section>
+<section id="gift" class="cover" role="dialog" aria-modal="true" aria-labelledby="gf-h" hidden><div class="ticket"><header><div><h2 id="gf-h"></h2><span id="gf-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div id="gf-pick"><div id="gf-tabs" class="chips"></div><div id="gf-list" class="goods"></div></div>
+  <form id="gf-send" hidden><img id="gf-pic" alt=""><b id="gf-n"></b><p id="gf-p"></p><label for="gf-msg">함께 보낼 한마디 (안 써도 돼요)</label><input id="gf-msg" maxlength="30" autocomplete="off" placeholder="예: 문제 같이 풀어 줘서 고마워"><div id="gf-say" class="chips"><button type="button">고마워!</button><button type="button">집들이 선물이야</button><button type="button">생일 축하해!</button></div><div class="btns"><button id="gf-go" class="main"></button><button id="gf-back" type="button" class="plain">다른 걸로 고르기</button></div></form></div></section>
+<section id="box" class="cover" role="dialog" aria-modal="true" aria-labelledby="bx-h" hidden><div class="ticket"><header><div><h2 id="bx-h">선물함</h2><span id="bx-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="bx"></ul><p id="bx-tip" class="tip"></p></div></section>
 <section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="pp"></ul></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
@@ -107,5 +112,6 @@
 <script src="/js/deco.js"></script>
 <script src="/js/main.js"></script>
 <script src="/js/server-ui.js"></script>
+<script src="/js/gift.js"></script>
 </body>
 </html>

@@ -9,4 +9,5 @@ eq([S.PER, S.ISLES], [W.PER, W.ISLES], '섬 수'); eq(js('net.js').match(/const 
 for (const l of [[], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6], [20], Array.from({ length: 40 }, (_, i) => i + 1), Array.from({ length: 200 }, (_, i) => i + 1)]) eq(S.openIsles(l), W.openIsles(l), '열린 섬 ' + l.length);
 for (const z of ['v', 'c', 'v1', 'v2', 'v25', 'v26', 'h0', 'h1', 'h8', 'h9', 'h200', 'h201', '../x', 'h1x', null, 5]) eq(S.goodZone(z), W.goodZone(z), '장소 ' + z);
 const h = S.cleanHome({ plot: 3, k: 1, own: { pot: 1, hack: 9 }, put: [['pot', 1, 1, 0], ['pot', 2, 2, 0], ['piano', 0, 0, 0]], wp: 'w1' }); eq(h.put.length, 1, '가진 만큼만 놓기'); eq(h.wp, 'w0', '안 산 벽지'); eq(S.spent(h), 210, '쓴 점수');
+for (const id in S.PRICES) eq(S.giftPrice(id), /^[wf]\d$/.test(id) ? 0 : items[id], '선물 ' + id); eq(S.stock({ own: { pot: 3 }, put: [['pot', 0, 0, 0]] }, 'pot'), 2, '보관함');
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log(`값 확인 완료: 소품 ${Object.keys(items).length}개, 집 ${S.HOUSES.length}종, 메뉴 ${Object.keys(S.POINTS).length}개`);

@@ -10,7 +10,7 @@ ui.money = () => { const c = won(net.cash()); $('m-cash').textContent = `지갑 
 let B = null;
 ui.build = plot => {
   const h = home(); B = { plot, k: h ? h.k : 0, wl: h ? h.wl : 0, rf: h ? h.rf : 0 };
-  $('bd-h').textContent = h && h.plot ? '내 집 고치기' : `공터 ${plot}에 집 짓기`; drawBuild(); ui.show('build');
+  $('bd-h').textContent = h && h.plot ? '내 집 고치기' : `공터 ${plot}에 집 짓기`; $('bd-tip').hidden = !(h && h.plot && net.move); drawBuild(); ui.show('build');
 };
 const dots = (id, list, key, name) => { const b = $(id); b.textContent = ''; list.forEach((c, i) => { const n = el('button'); n.type = 'button'; n.style.setProperty('--c', c); n.setAttribute('aria-label', `${name} ${i + 1}`); n.setAttribute('aria-pressed', B[key] === i); n.onclick = () => { B[key] = i; drawBuild(); }; b.append(n); }); };
 const drawBuild = () => {

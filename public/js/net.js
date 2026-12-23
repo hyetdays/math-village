@@ -13,14 +13,17 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '3', fresh = v => { if (!v || v === VER) return; try { if (sessionStorage.getItem('mv-ver') === v) return; sessionStorage.setItem('mv-ver', v); } catch { return; } cb.onNews?.(); setTimeout(() => location.reload(), 2500); };
+const VER = '4', fresh = v => {
+  if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
+  setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
+};
 
 /* ---------- 이 기기에 남기는 것 ---------- */
 const KEY = 'math-village-me', ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', GOOD = /^[0-9A-HJKMNP-TV-Z]{10}$/;
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(10))].map(b => ABC[b & 31]).join('');
 const tidy = c => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-const me = { n: '', look: null, pt: 0, sv: 0, home: null, code: '', seq: 0, pend: [] };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { me.n = s.n ? cleanName(s.n) : ''; me.look = s.look ? MV.cleanLook(s.look) : null; me.pt = Math.floor(num(s.pt, 0, 1e7)); me.sv = Math.floor(num(s.sv, 0, 1e6)); me.home = MV.cleanHome(s.home); me.code = GOOD.test(s.code) ? s.code : ''; me.seq = Math.floor(num(s.seq, 0, 1e9)); me.pend = Array.isArray(s.pend) ? s.pend.slice(0, 200) : []; } } catch {}
+const me = { n: '', look: null, pt: 0, sv: 0, home: null, code: '', seq: 0, pend: [], gv: 0, box: [] };   // gv: 선물로 나간 점수 - 들어온 점수, box: 아직 안 푼 선물
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { me.n = s.n ? cleanName(s.n) : ''; me.look = s.look ? MV.cleanLook(s.look) : null; me.pt = Math.floor(num(s.pt, 0, 1e7)); me.sv = Math.floor(num(s.sv, 0, 1e6)); me.home = MV.cleanHome(s.home); me.code = GOOD.test(s.code) ? s.code : ''; me.seq = Math.floor(num(s.seq, 0, 1e9)); me.gv = Math.floor(num(s.gv, -1e7, 1e7)); me.pend = Array.isArray(s.pend) ? s.pend.slice(0, 200) : []; } } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} }; if (!me.code) { me.code = newCode(); keep(); }
 
 const net = MV.net = { me, server: true, id: null, state: 'wait', admin: false, peers: [], rows: [], homes: new Map(), why: '' };
@@ -36,13 +39,23 @@ const ranks = () => {
   net.rows = [...m.values()].filter(r => r.pt > 0).sort((a, b) => b.pt - a.pt || b.sv - a.sv || (a.id < b.id ? -1 : 1)); cb.onRank?.(net.rows);
 };
 net.myRank = () => { const i = net.rows.findIndex(r => r.me); return i < 0 ? 0 : i + 1; };
-net.cash = () => Math.max(0, me.pt - MV.spent(me.home));
+net.cash = () => Math.max(0, me.pt - MV.spent(me.home) - me.gv);
 const settle = () => { const m = new Map(); houses.forEach((o, id) => { if (o.h.plot && id !== net.id) m.set(o.h.plot, { id, n: o.n, h: o.h, me: false }); }); if (me.home?.plot && (net.id || !m.has(me.home.plot))) m.set(me.home.plot, { id: net.id || 'me', n: me.n || '나', h: me.home, me: true }); net.homes = m; cb.onHomes?.(m); };
 /* 내 집 고치기. 할 수 없으면 false이고 까닭은 net.why에 있습니다. 마지막 판단은 서버가 합니다. */
 net.setHome = h => {
-  net.why = ''; h = MV.cleanHome({ ...h, v: Date.now() }); if (MV.spent(h) > me.pt) return false; if (!up) { net.why = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요'; return false; }
+  net.why = ''; h = MV.cleanHome({ ...h, v: Date.now() }); if (MV.spent(h) + me.gv > me.pt) return false; if (!up) { net.why = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요'; return false; }
   me.home = h; keep(); settle(); tell({ t: 'home', h }); return true;
 };
+const OFF = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요';
+/* 이사하기. 결과는 onMoved나 onRefused로 옵니다. */
+net.move = plot => { net.why = ''; if (!up) { net.why = OFF; return false; } tell({ t: 'move', plot }); return true; };
+/* 선물 보내기(bag이면 보관함에서), 받은 선물 풀기. 결과는 onGift로 옵니다. */
+net.gift = (to, item, bag, msg) => {
+  net.why = ''; const p = MV.item(item).p; if (!up) { net.why = OFF; return false; } if (bag ? MV.stock(me.home, item) < 1 : net.cash() < p) { net.why = '점수가 모자라요'; return false; }
+  if (bag) { const own = { ...me.home.own }; if (!--own[item]) delete own[item]; me.home = { ...me.home, own }; } me.gv += p; keep(); settle(); tell({ t: 'gift', to, item, bag: bag ? 1 : 0, msg }); return true;
+};
+net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } tell({ t: 'open', k }); return true; };
+const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: String(g.msg ?? '').slice(0, 30) }));
 
 /* ---------- 다른 사람들 ---------- 한꺼번에 모아서 그립니다 */
 let peerT = 0; const showPeers = () => { if (peerT) return; peerT = setTimeout(() => { peerT = 0; net.peers = [...folk.entries()].map(([k, f]) => ({ key: k, by: f.by, isMe: f.by === net.id, d: f.d ||= cleanPeer(f.p) })); cb.onPeers?.(net.peers); }, 45); };
@@ -58,9 +71,9 @@ const hear = {
   all: m => { scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv }])); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); meet(m.peers); },
   me: m => {
     fresh(m.ver);
-    const first = !up; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length;
+    const first = !up; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); setState('on'); net.onReady?.(m); }
-    keep(); ranks(); settle(); acked();
+    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : '');
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -68,7 +81,9 @@ const hear = {
   score: m => { scores.set(m.id, { n: cleanName(m.n), pt: m.pt, sv: m.sv }); if (m.id !== net.id) ranks(); },   // 내 점수는 me로 따로 옵니다
   house: m => { const h = MV.cleanHome(m.h); if (!h) return; houses.set(m.id, { n: cleanName(m.n), h }); if (m.id === net.id) { me.home = h; keep(); } settle(); },
   no: m => { me.home = MV.cleanHome(m.h); keep(); settle(); cb.onRefused?.(m.why); },
-  gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; keep(); } ranks(); settle(); },
+  moved: m => cb.onMoved?.(m.plot), box: m => { me.box = boxOf(m.box); cb.onBox?.('new'); }, gave: m => cb.onGift?.('gave', m), got: m => cb.onGift?.('got', m),
+  nogift: m => { me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
+  gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   full: () => { full = true; }, noadm: () => net.onNoAdmin?.(),
 };
 const connect = () => {
@@ -90,6 +105,6 @@ net.start = h => { cb = h; ranks(); settle(); connect(); };
 
 /* ---------- 이어하기 코드, 관리자 ---------- */
 net.code = () => me.code.slice(0, 5) + '-' + me.code.slice(5);
-net.useCode = c => { c = tidy(c); if (!GOOD.test(c)) return false; if (c !== me.code) { Object.assign(me, { code: c, n: '', look: null, pt: 0, sv: 0, home: null, seq: 0, pend: [] }); keep(); } return true; };
+net.useCode = c => { c = tidy(c); if (!GOOD.test(c)) return false; if (c !== me.code) { Object.assign(me, { code: c, n: '', look: null, pt: 0, sv: 0, home: null, seq: 0, pend: [], gv: 0, box: [] }); keep(); } return true; };
 net.beAdmin = code => tell({ t: 'admin', code }); net.remove = id => tell({ t: 'del', id });
 })();
