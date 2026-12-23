@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '9', fresh = v => {
+const VER = '10', fresh = v => {
   if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
 };
@@ -28,7 +28,22 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catc
 
 const net = MV.net = { me, server: true, id: null, state: 'wait', admin: false, peers: [], rows: [], homes: new Map(), why: '' };
 let ws = null, up = false, cb = {}, entered = false, tries = 0, pres = {}, out = null, outT = 0, folk = new Map(), scores = new Map(), houses = new Map(), key = null, full = false;
-const tell = m => { if (ws?.readyState === 1) { ws.send(JSON.stringify(m)); return true; } return false; };
+const tell = m => { if (ws?.readyState === 1) { ws.send(JSON.stringify(m)); if (m.t !== 'p') check(5000); return true; } return false; };
+/* 전화기가 쉬거나 와이파이가 바뀌면 연결이 소리 없이 끊길 수 있습니다. 물어봐도 답이 없으면 끊긴 것으로 보고 새로 잇습니다. */
+let probe = 0; const PAGE = Math.random().toString(36).slice(2, 12);
+const check = ms => { if (probe || ws?.readyState !== 1) return; const s = ws; s.send('ping'); probe = setTimeout(() => { probe = 0; if (ws === s) { tries = 0; lost(s); try { s.close(); } catch {} } }, ms); };
+/* 꼭 답을 들어야 하는 부탁은 적어 두었다가, 답을 못 들은 채 끊겼으면 다시 이어진 뒤에 마저 합니다. */
+const asks = new Map(), ask = (k, m, x) => { asks.set(k, { m, x, t: Date.now() }); return tell(m); }; net.forget = k => asks.delete(k);
+const resume = (m, was) => {
+  const l = [...asks]; asks.clear(); for (const [k, { m: q, x, t }] of l) {
+    const old = Date.now() - t > 9e4;
+    if (k === 'notes') ask(k, q); else if (k === 'home') { if (!old) { me.home = q.h; ask(k, q); } }
+    else if (k === 'gift') { if (m.gv === was) cb.onGift?.('gave', { item: q.item, n: '친구' }); else if (old || !net.gift(q.to, q.item, !!q.bag, q.msg)) cb.onGift?.('no', {}); }
+    else if (k === 'open') { if (!me.box.some(g => g.k === q.k)) cb.onGift?.('got', { item: x }); else if (old) cb.onGift?.('no', {}); else ask(k, q, x); }
+    else if (k === 'move') { if (me.home?.plot === q.plot) cb.onMoved?.(q.plot); else if (old) cb.onRefused?.(''); else ask(k, q); }
+    else if (!old) ask(k, q);
+  }
+};
 const setState = s => { if (net.state !== s) { net.state = s; cb.onState?.(s); } };
 
 /* ---------- 순위와 집 ---------- */
@@ -44,20 +59,20 @@ const settle = () => { const m = new Map(); houses.forEach((o, id) => { if (o.h.
 /* 내 집 고치기. 할 수 없으면 false이고 까닭은 net.why에 있습니다. 마지막 판단은 서버가 합니다. */
 net.setHome = h => {
   net.why = ''; h = MV.cleanHome({ ...h, v: Date.now() }); if (MV.spent(h) + me.gv > me.pt) return false; if (!up) { net.why = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요'; return false; }
-  me.home = h; keep(); settle(); tell({ t: 'home', h }); return true;
+  me.home = h; keep(); settle(); ask('home', { t: 'home', h }); return true;
 };
 const OFF = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요';
 /* 이사하기. 결과는 onMoved나 onRefused로 옵니다. */
-net.move = plot => { net.why = ''; if (!up) { net.why = OFF; return false; } tell({ t: 'move', plot }); return true; };
+net.move = plot => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('move', { t: 'move', plot }); return true; };
 /* 선물 보내기(bag이면 보관함에서), 받은 선물 풀기. 결과는 onGift로 옵니다. */
 net.gift = (to, item, bag, msg) => {
   net.why = ''; const p = MV.item(item).p; if (!up) { net.why = OFF; return false; } if (bag ? MV.stock(me.home, item) < 1 : net.cash() < p) { net.why = '점수가 모자라요'; return false; }
-  if (bag) { const own = { ...me.home.own }; if (!--own[item]) delete own[item]; me.home = { ...me.home, own }; } me.gv += p; keep(); settle(); tell({ t: 'gift', to, item, bag: bag ? 1 : 0, msg }); return true;
+  if (bag) { const own = { ...me.home.own }; if (!--own[item]) delete own[item]; me.home = { ...me.home, own }; } me.gv += p; keep(); settle(); ask('gift', { t: 'gift', to, item, bag: bag ? 1 : 0, msg }); return true;
 };
 /* 방명록 읽기(before가 있으면 그 앞의 글들), 쓰기, 지우기. 결과는 onNote로 옵니다. */
-net.notes = (to, before) => up && tell({ t: 'notes', to, b: before || 0 }); net.write = (to, msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'write', to, msg, st }); }; net.erase = k => tell({ t: 'erase', k }); net.un = 0;
+net.notes = (to, before) => ask('notes', { t: 'notes', to, b: before || 0 }) && up; net.write = (to, msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('write', { t: 'write', to, msg, st }); }; net.erase = k => ask('erase', { t: 'erase', k }); net.un = 0;
 const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: String(o.msg ?? '').slice(0, 80), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });
-net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } tell({ t: 'open', k }); return true; };
+net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('open', { t: 'open', k }, me.box.find(g => g.k === k)?.item); return true; };
 const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: String(g.msg ?? '').slice(0, 30) }));
 
 /* ---------- 다른 사람들 ---------- 한꺼번에 모아서 그립니다 */
@@ -74,29 +89,36 @@ const hear = {
   all: m => { scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv }])); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); meet(m.peers); },
   me: m => {
     fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다
-    const first = !up; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
-    if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); setState('on'); net.onReady?.(m); }
+    const first = !up, was = me.gv; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
+    if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
     keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); cb.onNote?.('un', {});
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
   peers: m => meet(m.peers), bye: m => { folk.delete(m.k); showPeers(); ranks(); },
   score: m => { scores.set(m.id, { n: cleanName(m.n), pt: m.pt, sv: m.sv }); if (m.id !== net.id) ranks(); },   // 내 점수는 me로 따로 옵니다
-  house: m => { const h = MV.cleanHome(m.h); if (!h) return; houses.set(m.id, { n: cleanName(m.n), h }); if (m.id === net.id) { me.home = h; keep(); } settle(); },
-  no: m => { me.home = MV.cleanHome(m.h); keep(); settle(); cb.onRefused?.(m.why); },
-  moved: m => cb.onMoved?.(m.plot), box: m => { me.box = boxOf(m.box); cb.onBox?.('new'); }, gave: m => cb.onGift?.('gave', m), got: m => cb.onGift?.('got', m),
-  notes: m => cb.onNote?.('list', { ...m, l: m.l.map(noteOf) }), noted: m => { net.un = m.un; cb.onNote?.('new', m); }, erased: m => cb.onNote?.('gone', m), nonote: m => cb.onNote?.('no', m),
-  nogift: m => { me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
+  house: m => { const h = MV.cleanHome(m.h); if (!h) return; houses.set(m.id, { n: cleanName(m.n), h }); if (m.id === net.id) { asks.delete('home'); me.home = h; keep(); } settle(); },
+  no: m => { asks.delete('home'); asks.delete('move'); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onRefused?.(m.why); },
+  moved: m => { asks.delete('move'); cb.onMoved?.(m.plot); }, box: m => { me.box = boxOf(m.box); cb.onBox?.('new'); }, gave: m => { asks.delete('gift'); cb.onGift?.('gave', m); }, got: m => { asks.delete('open'); cb.onGift?.('got', m); },
+  notes: m => { asks.delete(m.ok ? 'write' : 'notes'); cb.onNote?.('list', { ...m, l: m.l.map(noteOf) }); }, noted: m => { net.un = m.un; cb.onNote?.('new', m); }, erased: m => { asks.delete('erase'); cb.onNote?.('gone', m); }, nonote: m => { asks.delete('write'); cb.onNote?.('no', m); },
+  nogift: m => { asks.delete('gift'); asks.delete('open'); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   full: () => { full = true; }, noadm: () => net.onNoAdmin?.(),
 };
 const connect = () => {
   let s; try { s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); } catch { return again(); } ws = s; full = false;
-  s.onopen = () => tell({ t: 'hi', code: me.code }); s.onmessage = e => { if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } hear[m.t]?.(m); };
-  s.onclose = () => { if (ws !== s) return; ws = null; up = false; clearTimeout(sentT); sent = 0; folk.clear(); showPeers(); setState(full ? 'full' : 'wait'); again(); };
+  const slow = setTimeout(() => { if (ws === s && s.readyState === 0) { lost(s); try { s.close(); } catch {} } }, 12000);   // 새로 잇는 일이 너무 오래 걸리면 처음부터
+  s.onopen = () => { clearTimeout(slow); tell({ t: 'hi', code: me.code, w: PAGE }); }; s.onmessage = e => { if (ws !== s) return; clearTimeout(probe); probe = 0; if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } hear[m.t]?.(m); };
+  s.onclose = () => { clearTimeout(slow); lost(s); };
 };
-const again = () => { tries++; setTimeout(connect, Math.min(15000, 700 * 1.7 ** Math.min(tries, 7)) * (.7 + Math.random() * .6)); };
-setInterval(() => { if (ws?.readyState === 1) ws.send('ping'); }, 25000);
+const lost = s => {
+  if (ws !== s) return; clearTimeout(probe); probe = 0; ws = null; up = false; clearTimeout(sentT); sent = 0; folk.clear(); showPeers(); setState(full ? 'full' : 'wait'); again();
+};
+const again = () => { tries++; clearTimeout(nextT); nextT = setTimeout(() => { nextT = 0; connect(); }, Math.min(15000, 700 * 1.7 ** Math.min(tries, 7)) * (.7 + Math.random() * .6)); };
+let nextT = 0; setInterval(() => check(8000), 25000);
+/* 다른 앱에 다녀왔거나 인터넷이 바뀌었으면 바로 확인합니다. 다시 잇기를 기다리던 중이면 지금 합니다. */
+const back = () => { if (document.hidden) return; if (ws) check(3500); else if (nextT) { clearTimeout(nextT); nextT = 0; tries = 0; connect(); } };
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('online', back); navigator.connection?.addEventListener?.('change', back);
 /* 바뀐 것만 0.14초에 한 번씩 모아 보냅니다. 같은 곳에 아무도 없으면 위치는 들고 있다가 누가 오면 보냅니다. */
 const MOVE = new Set(['x', 'z', 'r', 'm']), seen = () => { for (const f of folk.values()) if ((f.p.s || 'v') === (pres.s || 'v')) return true; return false; };
 const flush = () => { outT = 0; if (!out) return; if (!up || !entered) { out = null; return; } if (seen() || Object.keys(out).some(k => !MOVE.has(k))) { tell({ t: 'p', d: out }); out = null; } };

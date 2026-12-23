@@ -17,7 +17,7 @@ SAY.forEach(t => { const b = el('button', '', t); b.type = 'button'; b.onclick =
 const count = () => { $('gb-c').textContent = `${$('gb-in').value.length}/80`; $('gb-go').disabled = !G || G.wait || !$('gb-in').value.trim(); }; $('gb-in').oninput = count;
 $('gb-in').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('gb-form').requestSubmit(); } };
 const draw = form => {
-  if (!G || ui.busy() !== 'guest') return; $('gb-h').textContent = G.me ? '내 방명록' : `${G.n}네 방명록`; $('gb-s').textContent = G.off ? '서버와 연결이 끊겼어요. 잠시 뒤 다시 열어 주세요' : !G.l ? '불러오는 중이에요' : G.all ? `글 ${G.all}개` : G.me ? '아직 글이 없어요' : '첫 번째 글을 남겨 보세요!'; $('gb-l').textContent = G.me ? '친구들에게 답글이나 인사를 남겨 보세요' : '하고 싶은 말을 남겨 보세요'; $('gb-say').hidden = G.me;
+  if (!G || ui.busy() !== 'guest') return; $('gb-h').textContent = G.me ? '내 방명록' : `${G.n}네 방명록`; $('gb-s').textContent = G.off ? '서버와 다시 연결하고 있어요. 잠깐만 기다려 주세요' : !G.l ? '불러오는 중이에요' : G.all ? `글 ${G.all}개` : G.me ? '아직 글이 없어요' : '첫 번째 글을 남겨 보세요!'; $('gb-l').textContent = G.me ? '친구들에게 답글이나 인사를 남겨 보세요' : '하고 싶은 말을 남겨 보세요'; $('gb-say').hidden = G.me;
   [...$('gb-st').children].forEach((b, i) => b.setAttribute('aria-pressed', i === stamp)); $('gb-go').textContent = G.wait ? '남기는 중' : '남기기'; count(); if (form) return;
   const u = $('gb'); u.textContent = ''; faces.length = 0; (G.l || []).forEach(o => {
     const li = el('li'), pf = el('span', 'pf'), pic = el('img'), side = el('div', 'side'), t = el('div'), top = el('div', 'who'), s = STAMP[o.st], st = el('i'), host = o.src === G.id; pic.alt = ''; face(pic, o.look); top.append(el('b', '', o.n)); if (host) top.append(el('em', '', '집주인')); top.append(el('time', '', ago(o.t))); t.append(top, el('p', '', o.msg)); st.innerHTML = svg(`${s[0]} 도장`, s[1], s[2]); pf.append(pic); side.append(st); li.append(pf, t, side); if (host) li.className = 'host';
@@ -26,7 +26,7 @@ const draw = form => {
   $('gb-m').hidden = !G.more;
 };
 $('gb-m').onclick = () => { if (G?.l?.length) net.notes(G.id, G.l[G.l.length - 1].k); };
-$('gb-form').onsubmit = e => { e.preventDefault(); const v = $('gb-in').value.replace(/\s+/g, ' ').trim(); if (!G || G.wait || !v) return; if (!net.write(G.id, v, stamp)) { ui.toast(net.why || '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요', 5000); return; } G.wait = true; draw(true); setTimeout(() => { if (G?.wait) { G.wait = false; draw(true); } }, 6000); };
+$('gb-form').onsubmit = e => { e.preventDefault(); const v = $('gb-in').value.replace(/\s+/g, ' ').trim(); if (!G || G.wait || !v) return; if (!net.write(G.id, v, stamp)) { ui.toast(net.why || '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요', 5000); return; } G.wait = true; draw(true); const g = G, turn = g.turn = (g.turn || 0) + 1; setTimeout(() => { if (!g.wait || g.turn !== turn) return; g.wait = false; net.forget('write'); if (G === g) draw(true); ui.toast('연결이 느려서 글을 남기지 못했어요. 다시 남기기를 눌러 주세요', 6000); }, 25000); };
 
 /* ---------- 새 글 알림 ---------- */
 const badge = () => { $('b-note').hidden = !net.un; $('note-n').textContent = net.un; $('b-note').setAttribute('aria-label', `방명록 새 글 ${net.un}개 보기`); };

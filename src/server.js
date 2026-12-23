@@ -24,6 +24,7 @@ export default {
       const from = req.headers.get('Origin'); if (from && new URL(from).host !== url.host) return new Response('다른 사이트에서는 들어올 수 없어요.', { status: 403 });
       return env.VILLAGE.get(env.VILLAGE.idFromName('main'), { locationHint: 'apac' }).fetch(req);
     }
+    if (url.pathname === '/status') return env.VILLAGE.get(env.VILLAGE.idFromName('main'), { locationHint: 'apac' }).fetch(req);
     const res = await env.ASSETS.fetch(req);
     if (url.pathname !== '/' || !res.ok) return res;
     /* 카카오톡 같은 곳에서 링크 미리 보기가 나오도록 그림 주소를 완성합니다. */
@@ -44,7 +45,9 @@ export class Village extends DurableObject {
     this.moves = new Map(); this.gifts = new Map(); this.pens = new Map();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
-  async fetch() {
+  async fetch(req) {
+    /* 서버가 잘 도는지 보는 주소. 누구의 이름도 나오지 않습니다. */
+    if (new URL(req.url).pathname === '/status') { let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return Response.json({ version: VERSION, online: this.ctx.getWebSockets().length, notes }, { headers: { 'cache-control': 'no-store' } }); }
     const [client, server] = Object.values(new WebSocketPair()), k = crypto.randomUUID().slice(0, 13); this.ctx.acceptWebSocket(server, [k]);
     if (this.ctx.getWebSockets().length > MAX_PEOPLE) { server.send('{"t":"full"}'); server.close(4001, 'full'); return new Response(null, { status: 101, webSocket: client }); }
     server.serializeAttachment({ k }); return new Response(null, { status: 101, webSocket: client });
@@ -84,7 +87,10 @@ export class Village extends DurableObject {
     let m; try { m = JSON.parse(raw); } catch { return; } const a = this.at(ws); if (!m || !a) return;
     if (m.t === 'hi') {
       const code = String(m.code || '').toUpperCase(); if (!/^[0-9A-HJKMNP-TV-Z]{10}$/.test(code)) return;
-      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('math-village:' + code)); a.id = [...new Uint8Array(h)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join(''); a.p = null; this.keep(ws, a);
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('math-village:' + code)); a.id = [...new Uint8Array(h)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join(''); a.p = null; a.w = String(m.w || '').slice(0, 16);
+      /* 같은 화면에서 다시 이어졌으면, 소리 없이 끊긴 앞의 접속은 정리합니다 */
+      if (a.w) for (const w of this.ctx.getWebSockets()) { const b = w !== ws && this.at(w); if (b && b.id === a.id && b.w === a.w) { this.leave(w); try { w.close(4000, 'again'); } catch {} } }
+      this.keep(ws, a);
       this.send(ws, { t: 'all', rank: this.sql.exec('SELECT id, n, pt, sv FROM players WHERE pt > 0 ORDER BY pt DESC, sv DESC LIMIT 300').toArray(), homes: this.sql.exec('SELECT id, n, home FROM players WHERE home IS NOT NULL').toArray().map(r => ({ id: r.id, n: r.n, h: JSON.parse(r.home) })), peers: this.peers(ws) });
       this.me(ws, a, this.row(a.id)); return;
     }
@@ -148,6 +154,8 @@ export class Village extends DurableObject {
     /* 방명록 쓰기: 집이 있는 사람에게, 몰아서 3개, 그다음은 20초에 하나씩. 자기 방명록에는 답글을 남길 수 있습니다. */
     if (m.t === 'write') {
       const r = this.row(a.id), to = String(m.to), q = this.row(to), msg = text(m.msg, 80).trim(), no = why => this.send(ws, { t: 'nonote', why }); if (!r) return; if (!q?.home?.plot) return no('who'); if (!msg) return no('empty');
+      /* 연결이 끊겨 같은 글이 두 번 왔으면 한 번만 남깁니다 */
+      if (this.sql.exec('SELECT COUNT(*) AS c FROM notes WHERE dest = ? AND src = ? AND msg = ? AND t > ?', to, a.id, msg, now - 60000).one().c) { this.send(ws, { t: 'notes', to, b: 0, ok: 1, ...this.notes(to) }); return; }
       const w = this.pens.get(a.id) || { n: 3, t: now }; w.n = Math.min(3, w.n + (now - w.t) / 20000); w.t = now; this.pens.set(a.id, w); if (w.n < 1) return no('soon');
       if (to !== a.id && this.sql.exec('SELECT COUNT(*) AS c FROM notes WHERE dest = ? AND src = ? AND t > ?', to, a.id, now - 864e5).one().c >= NOTE_DAY) return no('day');
       w.n--; this.sql.exec('INSERT INTO notes (dest, src, n, a, msg, st, t) VALUES (?, ?, ?, ?, ?, ?, ?)', to, a.id, r.n, JSON.stringify(r.a), msg, int(m.st, 0, 5), now); this.sql.exec('DELETE FROM notes WHERE dest = ? AND k <= (SELECT k FROM notes WHERE dest = ? ORDER BY k DESC LIMIT 1 OFFSET ?)', to, to, MAX_NOTE);
