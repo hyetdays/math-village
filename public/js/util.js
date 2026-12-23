@@ -4,18 +4,20 @@ const MV = window.MV = window.MV || {};
 const T = window.THREE;
 
 /* ---------- 둥근 지평선 ----------
- * 안개(fog)가 있는 장면, 곧 마을에서만 멀리 있는 것이 아래로 휘어집니다. */
-const BEND_FROM = 17, BEND_K = 0.0050;
+ * 안개(fog)가 있는 장면, 곧 마을에서만 멀리 있는 것이 아래로 휘어집니다.
+ * 휘기 시작하는 거리는 안개가 시작하는 거리보다 29 앞입니다. 하늘에서 내려다볼 때는 안개를 멀리 밀어서 땅이 평평해집니다. */
+const BEND_BACK = 29, BEND_K = 0.0050; MV.fogNear = 46;
+T.ShaderChunk.fog_pars_vertex = T.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\n uniform float fogNear;');
 T.ShaderChunk.project_vertex = T.ShaderChunk.project_vertex.replace(
   'gl_Position = projectionMatrix * mvPosition;',
   `#ifdef USE_FOG
-     float mvBend = max(0.0, -mvPosition.z - ${BEND_FROM.toFixed(1)});
+     float mvBend = max(0.0, -mvPosition.z - (fogNear - ${BEND_BACK.toFixed(1)}));
      mvPosition.xyz -= (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * mvBend * mvBend * ${BEND_K.toFixed(4)};
    #endif
    gl_Position = projectionMatrix * mvPosition;`);
 const _v = new T.Vector3();
 MV.bendDrop = (p, cam) => {
-  const d = Math.max(0, -_v.copy(p).applyMatrix4(cam.matrixWorldInverse).z - BEND_FROM);
+  const d = Math.max(0, -_v.copy(p).applyMatrix4(cam.matrixWorldInverse).z - (MV.fogNear - BEND_BACK));
   return d * d * BEND_K;
 };
 

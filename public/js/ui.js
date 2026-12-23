@@ -125,17 +125,44 @@ const fillPeople = list => {
 $('b-people').onclick = () => { fillPeople(MV.net.peers); show('people'); };
 
 /* ---------- 섬 지도 ---------- */
-ui.isles = () => { show('isles'); ui.isleList(); }; $('b-map').onclick = () => ui.isles();
-ui.isleList = () => {
-  if (open !== 'isles') return; const { net, game } = MV, u = $('il'), n = MV.openIsles(net.homes.keys()), here = MV.outside(game.zoneId()), mine = net.me.home?.plot, crowd = {}; u.textContent = '';
-  [...net.peers.map(p => p.d.s), game.zoneId()].forEach(s => { const i = MV.outside(s) || (s[0] === 'h' ? MV.isleOf(+s.slice(1)) : 0); if (i) crowd[i] = (crowd[i] || 0) + 1; });
-  for (let i = 1; i <= n; i++) {
-    const I = MV.isle(i), who = []; for (let j = 1; j <= MV.PER; j++) { const o = net.homes.get((i - 1) * MV.PER + j); if (o) who.push(o.me ? '내 집' : `${o.n}네`); } const left = MV.PER - who.length;
-    const li = el('li'), b = el('button'), dot = el('i'), t = el('div'); b.type = 'button'; dot.style.background = I.c; t.append(el('b', '', I.n), el('span', '', `${left ? `빈 공터 ${left}곳` : '공터가 다 찼어요'}${crowd[i] ? `, 지금 ${crowd[i]}명` : ''}`), el('small', '', who.join(', ') || '아직 집이 없어요')); b.append(dot, t, el('em', '', i === here ? '지금 여기' : '가기'));
-    b.disabled = i === here; b.onclick = () => { ui.close(); game.sail(i); }; li.append(b); u.append(li);
-  }
-  const free = n * MV.PER - net.homes.size; $('il-s').textContent = `섬 ${n}개, 빈 공터 ${free}곳`; $('il-home').hidden = !mine; $('il-home').onclick = () => { ui.close(); game.sail(MV.isleOf(mine), true); };
+/* 위에는 고른 섬의 그림과 집 이름, 아래에는 고른 곳에서 할 수 있는 일, 그다음은 섬 목록입니다. */
+let seeIsle = 1, pick = 0, dotT = 0; const hereNow = () => { const s = MV.game.zoneId(); return MV.outside(s) || (s[0] === 'h' ? MV.isleOf(+s.slice(1)) : 0); };
+ui.isles = () => { show('isles'); seeIsle = hereNow() || MV.game.village.town; pick = 0; ui.isleList(); clearInterval(dotT); dotT = setInterval(() => { if (open === 'isles') mapDots(); else clearInterval(dotT); }, 400); }; $('b-map').onclick = () => ui.isles();
+const crowdOf = () => { const c = {}; [...MV.net.peers.map(p => p.d.s), MV.game.zoneId()].forEach(s => { const i = s === 'c' ? 'c' : MV.outside(s) || (s[0] === 'h' ? MV.isleOf(+s.slice(1)) : 0); if (i) c[i] = (c[i] || 0) + 1; }); return c; };
+/* 지금 그 섬 바깥에 나와 있는 사람들의 점 */
+const dots = new Map(), mapDots = () => {
+  const { net, game } = MV, on = new Set(), put = (k, x, z, look, me) => { on.add(k); let d = dots.get(k); if (!d) { d = el('i', me ? 'me' : '', me ? '나' : ''); dots.set(k, d); $('il-map').append(d); } d.style.left = `${MV.mapX(x)}%`; d.style.top = `${MV.mapZ(z)}%`; if (!me) d.style.background = MV.LOOK.fur[look.fur]; };
+  net.peers.forEach(p => { if (MV.outside(p.d.s) === seeIsle) put(p.key, p.d.x, p.d.z, p.d.look); }); if (MV.outside(game.zoneId()) === seeIsle) put('me', game.me.x, game.me.z, net.me.look, true);
+  dots.forEach((d, k) => { if (!on.has(k)) { d.remove(); dots.delete(k); } });
 };
+const mapInfo = () => {
+  const { net, game } = MV, box = $('il-i'), here = hereNow(), out = MV.outside(game.zoneId()), I = MV.isle(seeIsle), o = pick && pick !== 'c' ? net.homes.get(pick) : null, mine = net.me.home?.plot, c = crowdOf(), t = el('div'), b = el('div', 'go'); box.textContent = '';
+  const say = (h, p) => t.append(el('b', '', h), el('span', '', p)), btn = (x, f, k = 'main') => { const n = el('button', k, x); n.type = 'button'; n.onclick = f; b.append(n); return n; }, sail = (n, p) => () => { ui.close(); game.sail(n, p); };
+  if (pick === 'c') { say('수학 카페', c.c ? `지금 ${c.c}명이 안에 있어요` : '지금은 안에 아무도 없어요'); btn('카페 앞으로 가기', sail(seeIsle, 'c')); }
+  else if (o) { say(o.me ? '내 집' : `${o.n}네 집`, MV.HOMES[o.h.k].n); btn('집 앞으로 가기', sail(seeIsle, pick)); if (!o.me && MV.giftTo) btn('선물하기', () => MV.giftTo(o.id, o.n), 'plain'); }
+  else if (pick) { say(`공터 ${pick}`, mine ? '비어 있는 자리예요. 이사 올 수도 있어요' : '비어 있는 자리예요. 여기에 집을 지을 수 있어요'); btn('이 자리로 가기', sail(seeIsle, pick)); }
+  else if (seeIsle === here) { say('지금 여기에 있어요', '집이나 공터를 누르면 바로 갈 수 있어요'); if (out) btn('하늘에서 보기', () => { ui.close(); game.sky(); }, 'plain'); }
+  else { say(I.n, c[seeIsle] ? `지금 ${c[seeIsle]}명이 있어요` : '지금은 아무도 없어요'); btn('이 섬으로 가기', sail(seeIsle)); }
+  if (mine && !pick) btn('내 집으로 가기', sail(MV.isleOf(mine), mine), seeIsle === here ? 'main' : 'plain').id = 'il-home';
+  box.append(t, b);
+};
+const mapNames = () => {
+  const { net } = MV, box = $('il-n'); box.textContent = ''; const add = (id, x, z, name, c, label) => { const b = el('button', c + (pick === id ? ' on' : '')); b.type = 'button'; b.dataset.id = id; b.style.left = `${MV.mapX(x)}%`; b.style.top = `${MV.mapZ(z)}%`; b.setAttribute('aria-label', label); b.setAttribute('aria-pressed', pick === id); b.append(el('span', '', name)); b.onclick = () => { pick = pick === id ? 0 : id; mapNames(); mapInfo(); box.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); MV.sfx('pop'); }; box.append(b); };
+  add('c', 0, -4.2, '수학 카페', 'cafe', '수학 카페');
+  MV.PLOTS.forEach(p => { const id = (seeIsle - 1) * MV.PER + p.id, o = net.homes.get(id); add(id, p.x + (Math.abs(p.x) < 12 ? Math.sign(p.x) * .9 : 0), p.z - 4, o ? o.me ? '내 집' : o.n : `공터 ${id}`, o ? o.me ? 'mine' : '' : 'lot', o ? o.me ? '내 집' : `${o.n}네 집` : `공터 ${id}`); });
+};
+const drawMap = () => { const cv = $('il-c'), w = Math.round(Math.max(240, cv.clientWidth) * Math.min(2, devicePixelRatio || 1)); if (cv.width !== w) cv.width = cv.height = w; MV.drawIsle(cv, seeIsle, MV.net.homes); $('il-t').textContent = MV.isle(seeIsle).n; mapNames(); mapDots(); mapInfo(); };
+const seeIt = i => { seeIsle = i; pick = 0; dots.forEach(d => d.remove()); dots.clear(); ui.isleList(); $('isles').scrollTo({ top: 0, behavior: 'smooth' }); MV.sfx('pop'); };
+ui.isleList = () => {
+  if (open !== 'isles') return; const { net } = MV, u = $('il'), n = MV.openIsles(net.homes.keys()), here = hereNow(), crowd = crowdOf(); if (seeIsle > n) { seeIsle = n; pick = 0; } u.textContent = '';
+  for (let i = 1; n > 1 && i <= n; i++) {
+    const I = MV.isle(i), who = []; for (let j = 1; j <= MV.PER; j++) { const o = net.homes.get((i - 1) * MV.PER + j); if (o) who.push(o.me ? '내 집' : `${o.n}네`); } const left = MV.PER - who.length;
+    const li = el('li'), b = el('button'), dot = el('i'), t = el('div'); b.type = 'button'; dot.style.background = I.c; t.append(el('b', '', I.n), el('span', '', `${left ? `빈 공터 ${left}곳` : '공터가 다 찼어요'}${crowd[i] ? `, 지금 ${crowd[i]}명` : ''}`), el('small', '', who.join(', ') || '아직 집이 없어요')); b.append(dot, t, el('em', '', i === here ? '지금 여기' : ''));
+    b.setAttribute('aria-pressed', i === seeIsle); b.onclick = () => seeIt(i); li.append(b); u.append(li);
+  }
+  const free = n * MV.PER - net.homes.size; $('il-b').hidden = n < 2; $('il-s').textContent = `섬 ${n}개, 빈 공터 ${free}곳`; ['il-p', 'il-x'].forEach((k, q) => { const b = $(k), to = seeIsle + (q ? 1 : -1); b.disabled = to < 1 || to > n; b.onclick = () => seeIt(to); }); drawMap();
+};
+addEventListener('resize', () => { if (open === 'isles') drawMap(); });
 
 /* ---------- 말하기 ---------- */
 const QUICK = [['안녕!', 'wave'], ['같이 풀자!', 'jump'], ['정답!', 'jump'], ['음…', 'think'], ['힌트 줘!', 'think'], ['최고야!', 'jump'], ['고마워!', 'wave'], ['잘 가!', 'wave']];

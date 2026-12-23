@@ -25,6 +25,32 @@ const smooth = (pts, step = .6) => {
   const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], 0, p[1])), false, 'centripetal');
   return c.getSpacedPoints(Math.max(2, Math.ceil(c.getLength() / step)));
 };
+/* ---------- 섬 지도 그림 ----------
+ * 가로세로 100칸짜리 정사각형에 섬을 위에서 본 모습으로 그립니다. mapX·mapZ는 마을 위치를 0~100으로 바꿉니다. */
+MV.mapX = x => x + 50; MV.mapZ = z => z + 47;
+MV.drawIsle = (cv, n, homes) => {
+  const g = cv.getContext('2d'), k = cv.width / 100, I = MV.isle(n), land = I.land || ['#7cc655', '#97da69'], id = p => (n - 1) * MV.PER + p.id;
+  g.setTransform(k, 0, 0, k, 50 * k, 47 * k); g.fillStyle = '#86cfe2'; g.fillRect(-50, -47, 100, 100); g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = .5; [[-46, -41], [41, -42], [-47, 40], [43, 44], [30, 49], [-34, 48], [46, -30], [-47, -28]].forEach(([x, z]) => { g.beginPath(); g.moveTo(x - 2.4, z); g.quadraticCurveTo(x - 1.2, z - 1.3, x, z); g.quadraticCurveTo(x + 1.2, z - 1.3, x + 2.4, z); g.stroke(); });
+  const shape = (d, c) => { g.beginPath(); for (let i = 0; i <= 180; i++) { const th = i / 180 * PI * 2, r = shoreR(th) + d; g.lineTo(Math.cos(th) * r, Math.sin(th) * r); } g.closePath(); g.fillStyle = c; g.fill(); };
+  shape(2, '#c6ebf0'); shape(.4, '#f8e3b0'); shape(-2.6, land[0]); shape(-3.2, land[1]);
+  g.fillStyle = '#b07a4a'; g.fillRect(-1.6, 38, 3.2, 10); g.strokeStyle = '#8a5a34'; g.lineWidth = .3; for (let z = 39.2; z < 48; z += 1.4) { g.beginPath(); g.moveTo(-1.6, z); g.lineTo(1.6, z); g.stroke(); }
+  g.beginPath(); g.ellipse(4.2, 46, 1.5, 2.9, 0, 0, 7); g.fillStyle = '#d9472f'; g.fill(); g.beginPath(); g.ellipse(4.2, 46, .9, 2, 0, 0, 7); g.fillStyle = '#fff3da'; g.fill();
+  const roads = PATHS.map(p => smooth(p, 1.5)); [['#dcb878', 4], ['#f6e2b0', 3.2]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; roads.forEach(q => { g.beginPath(); q.forEach(p => g.lineTo(p.x, p.z)); g.stroke(); }); g.beginPath(); g.arc(0, 0, RING, 0, 7); g.stroke(); });
+  g.beginPath(); g.arc(0, 0, PLAZA, 0, 7); g.fillStyle = '#e8957a'; g.fill(); g.beginPath(); g.arc(0, 0, PLAZA - .9, 0, 7); g.fillStyle = '#f8ebca'; g.fill();
+  const leaf = { pine: '#3d9a68', pink: '#f5a5b9', gold: '#efb846' }; (MV.trees || []).forEach(t => { const r = (t.kind === 'pine' ? 1.15 : 1.4) * t.s; g.beginPath(); g.arc(t.x + .35, t.z + .45, r, 0, 7); g.fillStyle = 'rgba(30,80,40,.2)'; g.fill(); g.beginPath(); g.arc(t.x, t.z, r, 0, 7); g.fillStyle = I.leaf ? I.leaf[0] : leaf[t.kind] || '#5fb552'; g.fill(); g.beginPath(); g.arc(t.x - .25 * r, t.z - .28 * r, r * .56, 0, 7); g.fillStyle = I.leaf ? I.leaf[1] : 'rgba(255,255,255,.28)'; g.fill(); });
+  const box = (x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
+  /* 카페 */
+  box(-6.4, -3.4, 12.8, 6, .5, '#fff3da'); box(-1.1, -.4, 2.2, 3, .3, '#23807b'); [-4.4, 3].forEach(x => box(x, -.2, 1.8, 1.5, .2, '#a9dbe8')); box(-7.2, -8, 14.4, 5, .8, '#23807b'); for (let i = 0; i < 9; i++) box(-7.2 + i * 1.6, -3.2, 1.6, 1.5, [0, 0, .7, .7], i % 2 ? '#fffaf0' : '#e8604c');
+  g.fillStyle = '#fffaf0'; g.font = `4px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('π', 0, -5.5);
+  /* 공터와 집 */
+  MV.PLOTS.forEach(p => {
+    const o = homes.get(id(p)), { x, z } = p; g.beginPath(); g.roundRect(x - p.w / 2, z - p.d / 2, p.w, p.d, 1); g.fillStyle = o ? 'rgba(255,255,255,.35)' : 'rgba(255,253,244,.62)'; g.fill(); g.strokeStyle = o?.me ? '#ffb514' : '#fffdf4'; g.lineWidth = o ? o.me ? 1 : .7 : .6; g.setLineDash(o ? [] : [1.5, 1.2]); g.stroke(); g.setLineDash([]);
+    if (!o) { g.fillStyle = '#5c7a4a'; g.font = `4.2px ${MV.TITLE}`; g.fillText('+', x, z + .1); return; }
+    const h = o.h.k === 2 ? 4.6 : 3.4, w = [5.4, 6, 6][o.h.k], y = z + 3.2; box(x - w / 2, y - h, w, h, .3, MV.WALLS[o.h.wl]); box(x - .7, y - 1.9, 1.4, 1.9, .2, '#8a5434'); g.fillStyle = '#8fc7d8'; g.fillRect(x - w / 2 + .7, y - 1.7, 1, 1); g.fillRect(x + w / 2 - 1.7, y - 1.7, 1, 1); if (o.h.k === 2) [-1.6, 1.6].forEach(q => g.fillRect(x + q - .5, y - 3.8, 1, 1));
+    g.beginPath(); g.moveTo(x - w / 2 - .7, y - h + .2); g.lineTo(x - (o.h.k ? 1.4 : 0), y - h - 2.8); g.lineTo(x + (o.h.k ? 1.4 : 0), y - h - 2.8); g.lineTo(x + w / 2 + .7, y - h + .2); g.closePath(); g.fillStyle = MV.ROOFS[o.h.rf]; g.fill(); g.strokeStyle = MV.ROOFS[o.h.rf]; g.lineWidth = .5; g.stroke();
+  });
+};
 const segDist = (x, z, pts) => { let m = 1e9; for (const p of pts) m = Math.min(m, Math.hypot(x - p.x, z - p.z)); return m; };
 
 /* 하늘빛: 실제 시각에 따라 바뀝니다 */
@@ -168,7 +194,7 @@ MV.buildVillage = opt => {
   const theme = { on: { value: 0 }, leaf: [{ value: new T.Color() }, { value: new T.Color() }], land: [{ value: new T.Color() }, { value: new T.Color() }] };
   const tinted = (m, kind) => { const was = m.onBeforeCompile; m.onBeforeCompile = (s, g) => { was?.call(m, s, g); s.uniforms.uOn = theme.on; s.uniforms.uLo = theme[kind][0]; s.uniforms.uHi = theme[kind][1]; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uOn; uniform vec3 uLo; uniform vec3 uHi;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 c = diffuseColor.rgb; float g = uOn * smoothstep(0.05, 0.13, c.g - max(c.r, c.b)); diffuseColor.rgb = mix(c, mix(uLo, uHi, clamp((dot(c, vec3(0.3, 0.6, 0.1)) - ${kind === 'leaf' ? '0.15) / 0.34' : '0.36) / 0.16'}, 0.0, 1.0)), g); }`); }; m.customProgramCacheKey = () => 'tint-' + kind + (was && was !== T.Material.prototype.onBeforeCompile ? '-see' : ''); return m; };
-  scene.fog = new T.Fog(L.low, 46, 104);
+  scene.fog = new T.Fog(L.low, MV.fogNear, 104);
 
   /* ---------- 빛과 하늘 ---------- */
   const amb = new T.HemisphereLight(L.amb, L.gnd, 2), sun = new T.DirectionalLight(L.sun, 2.7);
@@ -330,11 +356,11 @@ MV.buildVillage = opt => {
     for (const c of curves) if (segDist(x, z, c) < 1.4 + m) return false; return !solids.some(s => s.r && Math.hypot(x - s.x, z - s.z) < s.r + m + .4);
   };
   const atMap = (x, z) => Math.hypot(x - 3.5, z - 15.1) < 2.7;   // 섬 지도 앞은 비워 둡니다
-  let n = 0;
+  let n = 0; const drawnTrees = MV.trees = [];
   for (let i = 0; i < 4000 && n < 66; i++) {
     const th = r() * PI * 2, R = shoreR(th), d = n < 42 ? R - 1.7 - r() * 4.4 : r() * R, x = Math.cos(th) * d, z = Math.sin(th) * d; if (!clear(x, z, 1.15) || (z > 24 && Math.abs(x) < 6)) continue;
     const kind = z < -26 && r() < .5 ? 'pine' : ['round', 'round', 'round', 'fruit', 'pine', 'pink', 'gold'][Math.floor(r() * 7)], s = .86 + r() * .42;
-    const off = atMap(x, z); (off ? new Kit() : k).at(x, 0, z, r() * 6, s, q => tree(q, r, kind)); solids.push({ x, z, r: .5 * s, off }); n++;
+    const off = atMap(x, z); (off ? new Kit() : k).at(x, 0, z, r() * 6, s, q => tree(q, r, kind)); solids.push({ x, z, r: .5 * s, off }); if (!off) drawnTrees.push({ x, z, s, kind }); n++;
   }
   for (let i = 0, m = 0; i < 1500 && m < 38; i++) { const x = (r() - .5) * 84, z = (r() - .5) * 80; if (!clear(x, z, .55)) continue; const s = .7 + r() * .4, off = atMap(x, z); (off ? new Kit() : k).at(x, 0, z, r() * 6, s, q => { q.add(ball(1, 11, 8), '#3f9a47', { y: .3, sx: .72, sy: .52, sz: .62, top: '#8fd460' }); q.add(ball(1, 10, 7), '#3f9a47', { x: .5, y: .22, sx: .42, sy: .36, sz: .42, top: '#8fd460' }); if (m % 2) for (let j = 0; j < 5; j++) q.add(ball(.075, 6, 5), '#ff8fab', { x: Math.cos(j * 2.4) * .45, y: .56 + (j % 2) * .1, z: .22 + Math.sin(j * 2.4) * .3 }); }); solids.push({ x, z, r: .55 * s, off }); m++; }
   const fk = new Kit(), FC = ['#ff8fab', '#ffd34f', '#ffffff', '#ff7a5c', '#b795ef'];
@@ -388,9 +414,11 @@ MV.buildVillage = opt => {
     get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, dock: { x: 0, z: 38.2, ry: PI }, scene, solids, spots, seats, light, setHomes,
     /* 집에서 나왔을 때 서는 자리 */
     front: id => { const H = own(id)?.home; return H ? { x: H.B.x, z: H.B.front + 1.75, ry: 0 } : null; },
-    hitCafe: ray => { const q = ray.intersectBox(cafeBox, new T.Vector3()); return q && q.distanceTo(ray.origin) < 60; },
+    hitCafe: ray => { const q = ray.intersectBox(cafeBox, new T.Vector3()); return q && q.distanceTo(ray.origin) < 60 + MV.over * 400; },
+    /* 공터 표지판 앞 */
+    sign: id => { const p = MV.PLOTS[(id - 1) % MV.PER]; return { x: p.x + 2.7, z: p.z + p.d / 2 + 1.7, ry: PI }; },
     /* 화면에서 누른 집 */
-    hitHome: ray => { let best = null, bd = 1e9; for (const id in lots) { const H = lots[id].home, q = H && ray.intersectBox(H.hit, new T.Vector3()); if (q) { const l = q.distanceTo(ray.origin); if (l < bd && l < 45) { bd = l; best = { x: H.B.x, z: H.B.front }; } } } return best; },
+    hitHome: ray => { let best = null, bd = 1e9; for (const id in lots) { const H = lots[id].home, q = H && ray.intersectBox(H.hit, new T.Vector3()); if (q) { const l = q.distanceTo(ray.origin); if (l < bd && l < 45 + MV.over * 400) { bd = l; best = { x: H.B.x, z: H.B.front }; } } } return best; },
     spawn: { x: 0, z: 13.4, ry: PI }, out: { x: 0, z: 4.5, ry: 0 },
     door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + ((town - 1) * MV.PER + +id); } return null; },
     doorAt: { x: 0, z: 2.6 },
@@ -398,7 +426,10 @@ MV.buildVillage = opt => {
     bound: p => { if (Math.abs(p.x) < 1.35 && p.z > 34) { p.z = Math.min(p.z, 47.6); if (p.z > 41) p.x = clamp(p.x, -1.05, 1.05); return; } const th = Math.atan2(p.z, p.x), R = shoreR(th) + 2.6, d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } },
     update(dt, focus, cam) {
       time += dt; sky.position.copy(cam.position);
-      sun.target.position.set(focus.x, 0, focus.z); sun.position.set(focus.x - 17, 34, focus.z + 27);
+      /* 하늘에서 볼수록 안개를 밀어내고, 그림자를 섬 전체로 넓힙니다 */
+      const far0 = Math.max(0, cam.position.y - 18), ov = MV.over, sx = focus.x * (1 - ov), sz = focus.z * (1 - ov) + 3 * ov, sd = 1 + ov * 1.1; MV.fogNear = scene.fog.near = 46 + far0 * 4; scene.fog.far = 104 + far0 * 7;
+      const S = sun.shadow.camera, wide = Math.round(26 + ov * 30); if (S.right !== wide) { S.left = -wide; S.right = wide; S.top = wide - 2; S.bottom = 2 - wide; S.far = 95 + ov * 70; S.updateProjectionMatrix(); }
+      sun.target.position.set(sx, 0, sz); sun.position.set(sx - 17 * sd, 34 * sd, sz + 27 * sd);
       seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); foam.scale.set(1 + w * .008, 1, 1 + w * .008); foam.material.opacity = .55 + w * .2;
       clouds.rotation.y = time * .0035; boat.position.y = -.5 + Math.sin(time * 1.1) * .06; boat.rotation.z = Math.sin(time * .9) * .035; dode.rotation.y = time * .5; dode.position.y = 2.25 + Math.sin(time * 1.4) * .06;
       for (let i = 0; i < 40; i++) { const u = (time * .75 + i * .173) % 1, a = i * 2.4; dm.makeTranslation(8.4 + Math.cos(a) * (.6 + u * .75), 1.62 + u * .5 - u * u * 1.65, 8.6 + Math.sin(a) * (.6 + u * .75)); drops.setMatrixAt(i, dm); } drops.instanceMatrix.needsUpdate = true;
