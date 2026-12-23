@@ -152,18 +152,18 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 #il-w{margin-top:14px}#il-map{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;background:#86cfe2}#il-c{display:block;width:100%;height:100%}
 #il-b{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}#il-b[hidden]{display:none}#il-b b{font:400 20px/1.2 var(--t)}
 #il-b button{width:64px;height:44px;border-radius:22px;background:#e6f1ea;color:#17705f;font:400 28px/1 var(--t);padding:0 0 4px}#il-b button:disabled{opacity:.4}
-#il-n button{position:absolute;width:23.6%;padding:9.2% 0 3px;translate:-50% 0;background:none;display:block;text-align:center;color:inherit;border-radius:12px}
+#il-n button{position:absolute;width:23.6%;padding:var(--h,9.2%) 0 3px;translate:-50% 0;background:none;display:block;text-align:center;color:inherit;border-radius:12px}
 #il-n span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:fit-content;max-width:100%;margin:0 auto;background:var(--paper);border-radius:9px;padding:2px 5px;text-wrap:balance;font:400 clamp(13px,3.5cqw,16px)/1.18 var(--t);overflow-wrap:anywhere;word-break:keep-all;box-shadow:0 1px 4px rgba(10,50,66,.25)}
-#il-map{container-type:inline-size}#il-n .mine span{background:var(--sun);color:#3a2a08}#il-n .lot span{background:rgba(255,253,244,.72);color:#5a4a28;font-size:13px}#il-n .cafe span{background:#17414a;color:#fff}#il-n button{box-shadow:none!important}#il-n button:focus-visible{outline:none}#il-n button:focus-visible span{outline:3px solid var(--teal)}#il-n button.on span{outline:3px solid var(--coral)}
+#il-map{container-type:inline-size}#il-n .up{padding:3px 0 var(--h,9.2%);translate:-50% -100%}#il-n .mine span{background:var(--sun);color:#3a2a08}#il-n .lot span{background:rgba(255,253,244,.72);color:#5a4a28;font-size:13px}#il-n .cafe span{background:#17414a;color:#fff}#il-n button{box-shadow:none!important}#il-n button:focus-visible{outline:none}#il-n button:focus-visible span{outline:3px solid var(--teal)}#il-n button.on span{outline:3px solid var(--coral)}
 #il-map>i{position:absolute;width:15px;height:15px;border-radius:50%;border:2px solid #fff;translate:-50% -50%;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .4s linear,top .4s linear;pointer-events:none}
 #il-map>i.me{width:26px;height:26px;border-width:2px;background:var(--coral);color:#fff;font:400 15px/21px var(--t);text-align:center;box-shadow:0 2px 7px rgba(0,0,0,.45);z-index:2}
 #il-i{margin-top:14px;background:#eef5ea;border-radius:20px;padding:14px 16px}#il-i b{display:block;font:400 21px/1.3 var(--t)}#il-i span{display:block;font-size:16px;line-height:1.45;word-break:keep-all}
 #il-i .go{display:flex;flex-wrap:wrap;gap:10px}#il-i .go:not(:empty){margin-top:12px}#il-i .go button{flex:1 1 112px;font-size:17px;padding:8px 6px}
 @media(min-width:900px),(orientation:landscape) and (max-height:600px){#isles .ticket{width:min(940px,100%)}#il-w{display:grid;grid-template-columns:min(58%,max(280px,calc(100dvh - 90px))) minmax(0,1fr);gap:18px;align-items:start}#il-l{position:sticky;top:0}#il-i{margin-top:0}}
 #il{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
-#il button{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;background:#eef5ea;border-radius:20px;padding:12px 16px;min-height:76px;color:inherit;font:inherit}
+#il button{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:#eef5ea;border-radius:20px;padding:12px 16px;min-height:76px;color:inherit;font:inherit}
 #il button[aria-pressed=true]{background:#d3ece5}
-#il i{width:44px;height:36px;border-radius:50%;box-shadow:0 0 0 4px #f6e0ae}
+#il i{width:52px;height:52px}#il i svg{width:100%;height:100%;display:block}
 #il b{display:block;font:400 20px/1.3 var(--t)}#il span{display:block;font-size:16px;line-height:1.45}#il small{display:block;font-size:14px;line-height:1.45;color:var(--soft);overflow-wrap:anywhere;word-break:keep-all}#il span,#isles .tip{word-break:keep-all}
 #il em{font:400 17px/1 var(--t);color:#17705f;white-space:nowrap}
 #isles .tip,#build .tip,#box .tip{margin:14px 0 0;font-size:15px;line-height:1.55;color:var(--soft)}

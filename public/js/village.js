@@ -3,53 +3,59 @@
 (() => {
 const MV = window.MV, T = window.THREE, { Kit, ball, cone, cyl, caps, torus, rbox, clamp, lerp } = MV, PI = Math.PI;
 
-/* ---------- 공터 ----------
- * 집을 지을 자리입니다. (x, z)는 중심, w·d는 크기. 지은 집은 setHomes가 세웁니다. */
-MV.PLOTS = [
-  { id: 1, x: -29, z: -18, w: 9.5, d: 8 }, { id: 2, x: -11, z: -28.5, w: 9.5, d: 8 }, { id: 3, x: 11, z: -28.5, w: 9.5, d: 8 }, { id: 4, x: 29, z: -18, w: 9.5, d: 8 },
-  { id: 5, x: -31.5, z: 3, w: 9.5, d: 8 }, { id: 6, x: 31.5, z: 3, w: 9.5, d: 8 }, { id: 7, x: -26, z: 22, w: 9.5, d: 8 }, { id: 8, x: 26, z: 22, w: 9.5, d: 8 },
-];
-const PATHS = [
-  [[0, 13], [0, 39]], [[-29, -12.6], [-24, -9], [-17, -7.2]], [[29, -12.6], [24, -9], [17, -7.2]],
-  [[-11, -23], [-10.4, -19], [-9, -15.8]], [[11, -23], [10.4, -19], [9, -15.8]],
-  [[-31.5, 8.4], [-25, 8.6], [-17, 6.4]], [[31.5, 8.4], [25, 8.6], [17, 6.4]],
-  [[-26, 27.4], [-18, 27.6], [-13.4, 23], [-11.6, 14.6]], [[26, 27.4], [18, 27.6], [13.4, 23], [11.6, 14.6]],
-];
-const RING = 18.4, PLAZA = 13.2;
-
-const shoreR = th => {
-  const n = 2.8, c = Math.abs(Math.cos(th)) / 43, s = Math.abs(Math.sin(th)) / 41;
-  return Math.pow(Math.pow(c, n) + Math.pow(s, n), -1 / n) * (1 + .02 * Math.sin(th * 5 + .6) + .012 * Math.sin(th * 9 + 1));
-};
+const RING = 18.4, PLAZA = 13.2;   // 순환길과 광장의 반지름. 공터와 해안선은 isles.js
 const smooth = (pts, step = .6) => {
   const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], 0, p[1])), false, 'centripetal');
   return c.getSpacedPoints(Math.max(2, Math.ceil(c.getLength() / step)));
 };
 /* ---------- 섬 지도 그림 ----------
  * 가로세로 100칸짜리 정사각형에 섬을 위에서 본 모습으로 그립니다. mapX·mapZ는 마을 위치를 0~100으로 바꿉니다. */
-MV.mapX = x => x + 50; MV.mapZ = z => z + 47;
+MV.mapX = (x, n = 1) => 50 + x * 50 / MV.design(n).span; MV.mapZ = (z, n = 1) => { const D = MV.design(n); return 50 + (z - D.zc) * 50 / D.span; };
 MV.drawIsle = (cv, n, homes) => {
-  const g = cv.getContext('2d'), k = cv.width / 100, S = MV.scape(n), snowy = S.snow > .9, land = snowy ? ['#cfdfee', '#eef5fc'] : S.land, id = p => (n - 1) * MV.PER + p.id;
-  g.setTransform(k, 0, 0, k, 50 * k, 47 * k); g.fillStyle = '#86cfe2'; g.fillRect(-50, -47, 100, 100); g.lineCap = g.lineJoin = 'round';
-  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = .5; [[-46, -41], [41, -42], [-47, 40], [43, 44], [30, 49], [-34, 48], [46, -30], [-47, -28]].forEach(([x, z]) => { g.beginPath(); g.moveTo(x - 2.4, z); g.quadraticCurveTo(x - 1.2, z - 1.3, x, z); g.quadraticCurveTo(x + 1.2, z - 1.3, x + 2.4, z); g.stroke(); });
+  const g = cv.getContext('2d'), D = MV.design(n), k = cv.width / 2 / D.span, shoreR = D.R, S = MV.scape(n), snowy = S.snow > .9, land = snowy ? ['#cfdfee', '#eef5fc'] : S.land, id = p => (n - 1) * MV.PER + p.id;
+  g.setTransform(k, 0, 0, k, D.span * k, (D.span - D.zc) * k); g.fillStyle = '#86cfe2'; g.fillRect(-90, -90, 180, 180); g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = .5; [[-46, -41], [41, -42], [-47, 40], [43, 44], [30, 49], [-34, 48], [46, -30], [-47, -28]].forEach(([x, z]) => { x *= D.span / 50; z = (z - 3) * D.span / 50 + D.zc; if (Math.hypot(x, z) < shoreR(Math.atan2(z, x)) + 4.5) return; g.beginPath(); g.moveTo(x - 2.4, z); g.quadraticCurveTo(x - 1.2, z - 1.3, x, z); g.quadraticCurveTo(x + 1.2, z - 1.3, x + 2.4, z); g.stroke(); });
   const shape = (d, c) => { g.beginPath(); for (let i = 0; i <= 180; i++) { const th = i / 180 * PI * 2, r = shoreR(th) + d; g.lineTo(Math.cos(th) * r, Math.sin(th) * r); } g.closePath(); g.fillStyle = c; g.fill(); };
   shape(2, '#c6ebf0'); shape(.4, '#f8e3b0'); shape(-2.6, land[0]); shape(-3.2, land[1]);
-  g.fillStyle = '#b07a4a'; g.fillRect(-1.6, 38, 3.2, 10); g.strokeStyle = '#8a5a34'; g.lineWidth = .3; for (let z = 39.2; z < 48; z += 1.4) { g.beginPath(); g.moveTo(-1.6, z); g.lineTo(1.6, z); g.stroke(); }
-  g.beginPath(); g.ellipse(4.2, 46, 1.5, 2.9, 0, 0, 7); g.fillStyle = '#d9472f'; g.fill(); g.beginPath(); g.ellipse(4.2, 46, .9, 2, 0, 0, 7); g.fillStyle = '#fff3da'; g.fill();
-  const roads = PATHS.map(p => smooth(p, 1.5)); [[snowy ? '#cdbb98' : '#dcb878', 4], [snowy ? '#f3ead6' : '#f6e2b0', 3.2]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; roads.forEach(q => { g.beginPath(); q.forEach(p => g.lineTo(p.x, p.z)); g.stroke(); }); g.beginPath(); g.arc(0, 0, RING, 0, 7); g.stroke(); });
+  g.save(); g.translate(0, D.dz); g.fillStyle = '#b07a4a'; g.fillRect(-1.6, 38, 3.2, 10); g.strokeStyle = '#8a5a34'; g.lineWidth = .3; for (let z = 39.2; z < 48; z += 1.4) { g.beginPath(); g.moveTo(-1.6, z); g.lineTo(1.6, z); g.stroke(); }
+  g.beginPath(); g.ellipse(4.2, 46, 1.5, 2.9, 0, 0, 7); g.fillStyle = '#d9472f'; g.fill(); g.beginPath(); g.ellipse(4.2, 46, .9, 2, 0, 0, 7); g.fillStyle = '#fff3da'; g.fill(); g.restore();
+  const roads = D.ROADS.map(p => smooth(p, 1.5)); [[snowy ? '#cdbb98' : '#dcb878', 4], [snowy ? '#f3ead6' : '#f6e2b0', 3.2]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; roads.forEach(q => { g.beginPath(); q.forEach(p => g.lineTo(p.x, p.z)); g.stroke(); }); g.beginPath(); g.arc(0, 0, RING, 0, 7); g.stroke(); });
   g.beginPath(); g.arc(0, 0, PLAZA, 0, 7); g.fillStyle = '#e8957a'; g.fill(); g.beginPath(); g.arc(0, 0, PLAZA - .9, 0, 7); g.fillStyle = '#f8ebca'; g.fill();
-  const leaf = { pine: '#3d9a68', pink: '#f5a5b9', gold: '#efb846' }, dye = t => (S.on && (t.kind === 'pine' ? S.pine : S.all || !leaf[t.kind])) ? (Math.sin(t.x * 1.7 + t.z * 2.3) > 0 ? S.A : S.B) : null; (MV.trees || []).forEach(t => { const r = (t.kind === 'pine' ? 1.15 : 1.4) * t.s; g.beginPath(); g.arc(t.x + .35, t.z + .45, r, 0, 7); g.fillStyle = 'rgba(30,80,40,.2)'; g.fill(); g.beginPath(); g.arc(t.x, t.z, r, 0, 7); const q = dye(t); g.fillStyle = q ? snowy ? q[0] : q[+(q === S.B)] : leaf[t.kind] || '#5fb552'; g.fill(); g.beginPath(); g.arc(t.x - .25 * r, t.z - .28 * r, r * .56, 0, 7); g.fillStyle = snowy ? 'rgba(255,255,255,.92)' : q ? q[1] : 'rgba(255,255,255,.28)'; g.fill(); });
+  const leaf = { pine: '#3d9a68', pink: '#f5a5b9', gold: '#efb846' }, dye = t => (S.on && (t.kind === 'pine' ? S.pine : S.all || !leaf[t.kind])) ? (Math.sin(t.x * 1.7 + t.z * 2.3) > 0 ? S.A : S.B) : null; plant(D).trees.forEach(t => { if (t.off) return; const r = (t.kind === 'pine' ? 1.15 : 1.4) * t.s; g.beginPath(); g.arc(t.x + .35, t.z + .45, r, 0, 7); g.fillStyle = 'rgba(30,80,40,.2)'; g.fill(); g.beginPath(); g.arc(t.x, t.z, r, 0, 7); const q = dye(t); g.fillStyle = q ? snowy ? q[0] : q[+(q === S.B)] : leaf[t.kind] || '#5fb552'; g.fill(); g.beginPath(); g.arc(t.x - .25 * r, t.z - .28 * r, r * .56, 0, 7); g.fillStyle = snowy ? 'rgba(255,255,255,.92)' : q ? q[1] : 'rgba(255,255,255,.28)'; g.fill(); });
   const box = (x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
   /* 카페 */
   box(-6.4, -3.4, 12.8, 6, .5, '#fff3da'); box(-1.1, -.4, 2.2, 3, .3, '#23807b'); [-4.4, 3].forEach(x => box(x, -.2, 1.8, 1.5, .2, '#a9dbe8')); box(-7.2, -8, 14.4, 5, .8, '#23807b'); for (let i = 0; i < 9; i++) box(-7.2 + i * 1.6, -3.2, 1.6, 1.5, [0, 0, .7, .7], i % 2 ? '#fffaf0' : '#e8604c');
   g.fillStyle = '#fffaf0'; g.font = `4px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('π', 0, -5.5);
+  if (D.look) { g.save(); g.translate(D.mark[0], D.mark[1]); D.look.icon(g); g.restore(); }
   /* 공터와 집 */
-  MV.PLOTS.forEach(p => {
+  D.PLOTS.forEach(p => {
     const o = homes.get(id(p)), { x, z } = p; g.beginPath(); g.roundRect(x - p.w / 2, z - p.d / 2, p.w, p.d, 1); g.fillStyle = o ? 'rgba(255,255,255,.35)' : 'rgba(255,253,244,.62)'; g.fill(); g.strokeStyle = o?.me ? '#ffb514' : '#fffdf4'; g.lineWidth = o ? o.me ? 1 : .7 : .6; g.setLineDash(o ? [] : [1.5, 1.2]); g.stroke(); g.setLineDash([]);
     if (!o) { g.fillStyle = '#5c7a4a'; g.font = `4.2px ${MV.TITLE}`; g.fillText('+', x, z + .1); return; }
     const h = o.h.k === 2 ? 4.6 : 3.4, w = [5.4, 6, 6][o.h.k], y = z + 3.2; box(x - w / 2, y - h, w, h, .3, MV.WALLS[o.h.wl]); box(x - .7, y - 1.9, 1.4, 1.9, .2, '#8a5434'); g.fillStyle = '#8fc7d8'; g.fillRect(x - w / 2 + .7, y - 1.7, 1, 1); g.fillRect(x + w / 2 - 1.7, y - 1.7, 1, 1); if (o.h.k === 2) [-1.6, 1.6].forEach(q => g.fillRect(x + q - .5, y - 3.8, 1, 1));
     g.beginPath(); g.moveTo(x - w / 2 - .7, y - h + .2); g.lineTo(x - (o.h.k ? 1.4 : 0), y - h - 2.8); g.lineTo(x + (o.h.k ? 1.4 : 0), y - h - 2.8); g.lineTo(x + w / 2 + .7, y - h + .2); g.closePath(); g.fillStyle = MV.ROOFS[o.h.rf]; g.fill(); g.strokeStyle = MV.ROOFS[o.h.rf]; g.lineWidth = .5; g.stroke();
   });
+};
+const BENCH = [[-6.6, 15.4, .4], [6.6, 15.4, -.4], [-15.4, -1, PI / 2], [15.4, -1, -PI / 2], [-4.6, -11.2, 0], [4.6, -11.2, 0]], LAMP = [...Array.from({ length: 8 }, (_, i) => { const a = (i + .5) / 8 * PI * 2; return [Math.cos(a) * 16.1, Math.sin(a) * 16.1]; }), [-3.2, 31.5], [3.2, 31.5], [-3.2, 20.9], [3.2, 20.9]];
+const benchAt = ([x, z, ry]) => [-.7, 0, .7].map(q => ({ x: x + Math.cos(ry) * q, z: z - Math.sin(ry) * q, r: .36 }));
+/* 나무, 덤불, 꽃 심을 자리. 섬마다 한 번만 정해 두고 지도와 3D가 함께 씁니다. */
+const planted = new Map(), plant = (D, r = MV.seeded(100 + D.id * 13)) => {
+  if (planted.has(D.id)) return planted.get(D.id); const shoreR = D.R, first = D.id === 1, curves = D.ROADS.map(p => smooth(p)), kinds = D.look?.trees || ['round', 'round', 'round', 'fruit', 'pine', 'pink', 'gold'], most = first ? 66 : 80, edge = first ? 42 : 50;
+  const solid = [...LAMP.map(([x, z]) => ({ x, z, r: .22 })), ...BENCH.flatMap(benchAt), { x: -3.5, z: 25, r: .5 }, { x: 3.5, z: 25, r: .5 }, ...D.PLOTS.flatMap(({ x, z, w, d }) => [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [-1, 1], [-1, 0]].map(([a, b]) => ({ x: x + a * w / 2, z: z + b * d / 2, r: .14 })))]; if (D.mark) solid.push({ x: D.mark[0], z: D.mark[1], r: D.mark[2] + .3 }, { x: D.mark[0], z: D.mark[1] + D.mark[2] + 3, r: 3.4 }, { x: D.mark[0] + 3, z: D.mark[1] + D.mark[2] + 2.5, r: 3 });   // 구조물 앞은 트이게
+  if (!first) solid.push({ x: -10.4, z: 12.2, r: 2.6 }, { x: 10.4, z: 12.2, r: 2.6 }, { x: -13.6, z: 7.5, r: 1.6 }, { x: 13.6, z: 7.5, r: 1.6 });
+  const clear = (x, z, m) => {
+    const th = Math.atan2(z, x), d = Math.hypot(x, z); if (d > shoreR(th) - 1.6) return false; if (d < PLAZA + m + .4) return false; if (Math.abs(d - RING) < 1.8 + m) return false;
+    for (const p of D.PLOTS) if (Math.abs(x - p.x) < p.w / 2 + m + .3 && z > p.z - p.d / 2 - m - .3 && z < p.z + p.d / 2 + m + (m > 1 ? 4.8 : 1.6)) return false;
+    for (const c of curves) if (segDist(x, z, c) < 1.4 + m) return false; return !solid.some(s => Math.hypot(x - s.x, z - s.z) < s.r + m + .4);
+  };
+  const atMap = (x, z) => Math.hypot(x - 3.5, z - 15.1) < 2.7 || Math.hypot(Math.abs(x) - 5, z - 28.6) < 3 || (Math.abs(x) < 8 && z > 13 && z < 16);   // 섬 지도와 계절 장식 앞은 비워 둡니다
+  const trees = [], bushes = [], flowers = [], FC = ['#ff8fab', '#ffd34f', '#ffffff', '#ff7a5c', '#b795ef'];
+  for (let i = 0; i < 5000 && trees.length < most; i++) {
+    const th = r() * PI * 2, R = shoreR(th), d = trees.length < edge ? R - 1.7 - r() * 4.4 : r() * R, x = Math.cos(th) * d, z = Math.sin(th) * d; if (!clear(x, z, 1.15) || (z > 24 && Math.abs(x) < 6)) continue;
+    const kind = first && z < -26 && r() < .5 ? 'pine' : kinds[Math.floor(r() * 7)], s = .86 + r() * .42, ry = r() * 6, off = atMap(x, z), t = { x, z, s, kind, ry, off, tone: ['pine', 'pink', 'gold'].includes(kind) ? 0 : r() < .5 ? 0 : 1 }; trees.push(t); solid.push({ x, z, r: .5 * s });
+  }
+  for (let i = 0; i < 1500 && bushes.length < 38; i++) { const x = (r() - .5) * 84, z = (r() - .5) * 80; if (!clear(x, z, .55)) continue; const s = .7 + r() * .4; bushes.push({ x, z, s, ry: r() * 6, off: atMap(x, z) }); solid.push({ x, z, r: .55 * s }); }
+  for (let i = 0; i < 1500 && flowers.length < 44; i++) { const x = (r() - .5) * 82, z = (r() - .5) * 78; if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); flowers.push({ x, z, c, s: Array.from({ length: q }, () => .9 + r() * .5) }); }
+  const all = { trees, bushes, flowers }; planted.set(D.id, all); return all;
 };
 const segDist = (x, z, pts) => { let m = 1e9; for (const p of pts) m = Math.min(m, Math.hypot(x - p.x, z - p.z)); return m; };
 
@@ -74,13 +80,13 @@ MV.daylight = hour => {
 };
 
 /* 나무 */
-const tree = (k, r, kind) => {
+const tree = (k, tone, kind) => {
   if (kind === 'pine') {
     k.add(cyl(.2, .28, 1, 8), '#8a5a3c', { y: .5 });
     [[1.35, 1.5, 1.4], [1.1, 1.4, 2.25], [.78, 1.3, 3.05]].forEach(([w, h, y], i) => k.add(cone(w, h, 12), ['#2f8a5c', '#379865', '#43a870'][i], { y, top: ['#4bb07a', '#58bd85', '#74cf97'][i] }));
     return;
   }
-  const c = kind === 'pink' ? ['#e887a4', '#ffc3d0'] : kind === 'gold' ? ['#e2a02f', '#ffd76b'] : [['#3f9a47', '#8fd460'], ['#4aa548', '#a2dd68']][r() < .5 ? 0 : 1];
+  const c = kind === 'pink' ? ['#e887a4', '#ffc3d0'] : kind === 'gold' ? ['#e2a02f', '#ffd76b'] : [['#3f9a47', '#8fd460'], ['#4aa548', '#a2dd68']][tone]; if (MV.oddTree(k, kind, c)) return;
   k.add(cyl(.2, .32, 1.5, 9), '#7d5138', { y: .75, top: '#96684a' });
   k.add(ball(1, 14, 10), c[0], { y: 2.35, s: 1.28, top: c[1] });
   k.add(ball(1, 12, 9), c[0], { x: .72, y: 2.0, z: .25, s: .82, top: c[1] });
@@ -208,7 +214,8 @@ MV.buildVillage = opt => {
     const m = k.mesh(cloudMat, false, false); const a = i / 14 * PI * 2, d = 92 + r() * 26; m.position.set(Math.sin(a) * d, 17 + r() * 15, Math.cos(a) * d); m.rotation.y = a; clouds.add(m);
   } scene.add(clouds);
 
-  /* ---------- 땅 ---------- */
+  /* ==================== 모든 섬이 함께 쓰는 것 ==================== */
+  /* ---------- 땅과 바다의 재질 ---------- */
   const grassTex = MV.canvasTex(512, 512, (g, w) => {
     g.fillStyle = '#83cb5b'; g.fillRect(0, 0, w, w); const q = MV.seeded(5);
     for (let i = 0; i < 150; i++) {
@@ -216,21 +223,18 @@ MV.buildVillage = opt => {
       [-w, 0, w].forEach(ox => [-w, 0, w].forEach(oy => { g.save(); g.translate(x + ox, y + oy); g.rotate(a); g.beginPath(); if (i % 3 === 0) g.arc(0, 0, s * .5, 0, 7); else if (i % 3 === 1) g.roundRect(-s / 2, -s / 2, s, s, 3); else { g.moveTo(0, -s * .6); g.lineTo(s * .6, s * .45); g.lineTo(-s * .6, s * .45); } g.fill(); g.restore(); }));
     }
   }, true);
-  const polar = (rings, seg, uvS) => {
+  const polar = (shoreR, rings, seg, uvS) => {
     const P = [], U = [], I = [], N = [];
     rings.forEach((f, i) => { for (let j = 0; j <= seg; j++) { const th = j / seg * PI * 2, [rad, y] = f(shoreR(th), th), x = Math.cos(th) * rad, z = Math.sin(th) * rad; P.push(x, y, z); N.push(0, 1, 0); U.push(x / uvS, z / uvS); if (i && j < seg) { const a = (i - 1) * (seg + 1) + j, b = a + 1, c = a + seg + 1, d = c + 1; I.push(a, b, c, b, d, c); } } });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
   };
-  const flat = (geo, mat, y = 0) => { const m = new T.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
+  const flat = (geo, mat, y = 0, to = scene) => { const m = new T.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; m.frustumCulled = false; to.add(m); return m; };
   const up = { side: T.DoubleSide };
-  flat(polar(Array.from({ length: 27 }, (_, i) => R => [R * i / 26, 0]), 128, 9), outdoor(new T.MeshLambertMaterial({ map: grassTex, ...up }), 'land'));
-  flat(polar([R => [R, 0], R => [R + .35, -.12], R => [R + .5, -.4]], 160, 9), outdoor(new T.MeshLambertMaterial({ color: '#5ea544', ...up }), 'land'));
-  flat(polar([R => [R + .3, -.36], R => [R + 2, -.42], R => [R + 3.6, -.62], R => [R + 6, -1.3]], 128, 9), outdoor(new T.MeshLambertMaterial({ color: '#f6e0ae', ...up }), '', .5));
+  const landM = outdoor(new T.MeshLambertMaterial({ map: grassTex, ...up }), 'land'), rimM = outdoor(new T.MeshLambertMaterial({ color: '#5ea544', ...up }), 'land'), sandM = outdoor(new T.MeshLambertMaterial({ color: '#f6e0ae', ...up }), '', .5), foamM = new T.MeshLambertMaterial({ color: '#fff', transparent: true, opacity: .75, ...up });
   const seaTex = MV.canvasTex(512, 512, (g, w) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); const q = MV.seeded(9); g.strokeStyle = 'rgba(110,190,215,.42)'; g.lineWidth = 7; g.lineCap = 'round'; for (let i = 0; i < 34; i++) { const x = q() * w, y = q() * w, s = 24 + q() * 34; [-w, 0, w].forEach(o => { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + s / 2, y - 12, x + o + s, y); g.stroke(); }); } }, true);
   seaTex.repeat.set(26, 26);
   const sg = new T.PlaneGeometry(300, 300, 90, 90); sg.rotateX(-PI / 2);
   const sea = flat(sg, new T.MeshLambertMaterial({ map: seaTex, color: L.sea }), -.66);
-  const foam = flat(polar([R => [R + 3.4, 0], R => [R + 4.5, 0]], 160, 9), new T.MeshLambertMaterial({ color: '#fff', transparent: true, opacity: .75, ...up }), -.64);
 
   /* ---------- 길 ---------- */
   const pathTex = MV.canvasTex(256, 256, (g, w) => { g.fillStyle = '#ecd3a1'; g.fillRect(0, 0, w, w); const q = MV.seeded(8); for (let i = 0; i < 46; i++) { g.fillStyle = q() < .5 ? '#e2c48c' : '#f4dfb4'; g.beginPath(); g.ellipse(q() * w, q() * w, 4 + q() * 9, 3 + q() * 5, q() * 3, 0, 7); g.fill(); } }, true);
@@ -240,18 +244,16 @@ MV.buildVillage = opt => {
     pts.forEach((p, i) => { const a = pts[loop ? (i - 1 + n) % n : Math.max(0, i - 1)], b = pts[loop ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; for (let j = 0; j <= cols; j++) { const o = (j / cols - .5) * w, x = p.x - dz / l * o, z = p.z + dx / l * o; P.push(x, 0, z); N.push(0, 1, 0); U.push(x / 5, z / 5); } if (i < n - 1 || loop) for (let j = 0; j < cols; j++) { const A = i * (cols + 1) + j, B = ((i + 1) % n) * (cols + 1) + j; I.push(A, A + 1, B, A + 1, B + 1, B); } });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
   };
-  const curves = PATHS.map(p => smooth(p)), ring = Array.from({ length: 130 }, (_, i) => new T.Vector3(Math.cos(i / 130 * PI * 2) * RING, 0, Math.sin(i / 130 * PI * 2) * RING));
+  const ring = Array.from({ length: 130 }, (_, i) => new T.Vector3(Math.cos(i / 130 * PI * 2) * RING, 0, Math.sin(i / 130 * PI * 2) * RING));
   const disc = (rad, seg = 48, rg = 10) => { const P = [], U = [], N = [], I = []; for (let i = 0; i <= rg; i++) for (let j = 0; j <= seg; j++) { const a = j / seg * PI * 2, q = rad * i / rg, x = Math.cos(a) * q, z = Math.sin(a) * q; P.push(x, 0, z); N.push(0, 1, 0); U.push(.5 + x / rad / 2, .5 - z / rad / 2); if (i && j < seg) { const A = (i - 1) * (seg + 1) + j, C = A + seg + 1; I.push(A, A + 1, C, A + 1, C + 1, C); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; };
-  flat(ribbon(ring, 3.5, true), edgeM, .018); curves.forEach((c, i) => flat(ribbon(c, i ? 2.7 : 4.3), edgeM, .018));
-  flat(ribbon(ring, 3, true), pathM, .03); curves.forEach((c, i) => flat(ribbon(c, i ? 2.2 : 3.8), pathM, .03));
-  curves.slice(1).forEach(c => { [[1.35, edgeM, .018], [1.1, pathM, .03]].forEach(([q, m, y]) => { const d = flat(disc(q, 24, 2), m, y); d.position.x = c[0].x; d.position.z = c[0].z; }); });
+  flat(ribbon(ring, 3.5, true), edgeM, .018); flat(ribbon(ring, 3, true), pathM, .03);
   /* 광장: 동심원 돌바닥과 피보나치 나선 */
   const plazaTex = MV.canvasTex(1536, 1536, (g, w) => {
     const c = w / 2, q = MV.seeded(4); g.fillStyle = '#d9b98f'; g.fillRect(0, 0, w, w);
     const rows = 14; for (let i = rows; i > 0; i--) { const R = c * i / rows, r0 = c * (i - 1) / rows, n = Math.max(6, Math.round(i * 5.6)), off = q() * 6; for (let j = 0; j < n; j++) { const a = off + j / n * PI * 2, b = off + (j + 1) / n * PI * 2, gp = 3.2 / R; g.fillStyle = i === rows ? '#e58e6f' : ['#f5dfb8', '#f0d5a8', '#f8e7c8', '#ecd0a4'][Math.floor(q() * 4)]; g.beginPath(); g.arc(c, c, R - 3, a + gp, b - gp); g.arc(c, c, r0 + 3, b - gp * 1.1, a + gp * 1.1, true); g.closePath(); g.fill(); } }
   });
   flat(disc(PLAZA + .35, 72, 12), edgeM, .036); flat(disc(PLAZA, 72, 12), outdoor(new T.MeshLambertMaterial({ map: plazaTex, ...up }), '', .5), .045);
-  const fibTex = MV.canvasTex(1024, 1024, (g, w) => {
+  const spiralFloor = (g, w) => {
     const c = w / 2; g.fillStyle = '#2c918b'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); g.fillStyle = '#fff3d3'; g.beginPath(); g.arc(c, c, c - 26, 0, 7); g.fill();
     /* 한 변이 1,1,2,3,5,8인 정사각형들 */
     const sq = [[0, 0, 1, 0], [1, 0, 1, 1], [0, 1, 2, 2], [-3, 0, 3, 3], [-3, -5, 5, 0], [2, -5, 8, 1]], cols = ['#ffd98a', '#ffc3a0', '#bfe5d8', '#ffe3a6', '#ffcdb0', '#cdeadf'], u = 56; g.save(); g.translate(c - 3.5 * u, c + 1 * u); g.lineWidth = 7; g.strokeStyle = '#b5764f';
@@ -260,28 +262,13 @@ MV.buildVillage = opt => {
     /* 이어지는 사분원: [중심x, 중심y, 반지름, 시작각, 끝각] */
     g.strokeStyle = '#ff6f59'; g.lineWidth = 15; g.lineCap = 'round';
     [[1, 1, 1, PI, PI * 1.5], [1, 1, 1, PI * 1.5, PI * 2], [0, 1, 2, 0, PI / 2], [0, 0, 3, PI / 2, PI], [2, 0, 5, PI, PI * 1.5], [2, 3, 8, PI * 1.5, PI * 2]].forEach(([x, y, s, a, b]) => { g.beginPath(); g.arc(x * u, y * u, s * u, a, b); g.stroke(); }); g.restore();
-  });
-  const fib = flat(disc(3.3, 48, 6), new T.MeshLambertMaterial({ map: fibTex, transparent: true, ...up }), .055); fib.position.z = 9;
+  };
+  const floorTex = MV.canvasTex(1024, 1024, spiralFloor);
+  const fib = flat(disc(3.3, 48, 6), new T.MeshLambertMaterial({ map: floorTex, transparent: true, ...up }), .055); fib.position.z = 9;
 
-  const k = new Kit(), tk = new Kit();   // 움직이지 않는 것들, 나무와 덤불
-  /* ---------- 공터 ---------- */
+  const k = new Kit();   // 움직이지 않는 것들
   const lotTex = MV.canvasTex(256, 256, (g, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#a9dd74' : '#b6e583'; g.fillRect(i * w / 8, 0, w / 8, w); } g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 5; g.setLineDash([14, 11]); g.strokeRect(12, 12, w - 24, w - 24); });
   const lotM = outdoor(new T.MeshLambertMaterial({ map: lotTex, ...up }), 'lot');
-  const lots = {};
-  MV.PLOTS.forEach(p => {
-    const g = new T.PlaneGeometry(p.w, p.d, 8, 8); g.rotateX(-PI / 2); const m = flat(g, lotM, .02); m.position.x = p.x; m.position.z = p.z;
-    const pk = new Kit(), mine = [], x0 = p.x - p.w / 2, x1 = p.x + p.w / 2, z0 = p.z - p.d / 2, z1 = p.z + p.d / 2;
-    const posts = [[x0, z0], [p.x, z0], [x1, z0], [x1, p.z], [x1, z1], [x0, z1], [x0, p.z]];
-    posts.forEach(([x, z]) => { pk.add(cyl(.1, .12, .8, 8), '#a06c48', { x, y: .4, z }); pk.add(ball(.13, 10, 7), '#ffc145', { x, y: .83, z }); mine.push({ x, z, r: .14 }); });
-    const rope = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, sag = -.2 * Math.sin(t * PI); pk.add(caps(.03, l / 5 - .03), '#fff3d6', { x: a[0] + dx * t, y: .72 + sag, z: a[1] + dz * t, rz: PI / 2, ry: -Math.atan2(dz, dx) }); } };
-    rope(posts[5], posts[6]); rope(posts[6], posts[0]); rope(posts[0], posts[1]); rope(posts[1], posts[2]); rope(posts[2], posts[3]); rope(posts[3], posts[4]); solids.push(...mine);
-    const fence = pk.mesh(MV.outPaint()); scene.add(fence);
-    const sx = p.x + 2.7, sz = z1 + .15;
-    k.add(cyl(.09, .11, 1.3, 8), '#8a5a3c', { x: sx, y: .65, z: sz - .06 }); k.add(rbox(1.75, 1.05, .14, .07), '#a9714b', { x: sx, y: 1.45, z: sz }); solids.push({ x: sx, z: sz, r: .3 });
-    const word = (a, b) => (g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; g.fillText(a, w / 2, 58, w - 20); g.font = `27px ${MV.TITLE}`; g.fillStyle = '#c0604a'; g.fillText(b, w / 2, 112); };
-    const tx = MV.canvasTex(256, 144, word(`공터 ${p.id}`, '집 지을 자리')); scene.add(MV.panel(tx, 1.55, .87, { x: sx, y: 1.45, z: sz + .08 }));
-    spots.push({ x: sx, z: sz + .9, r: 1.5, act: 'plot', get plot() { return (town - 1) * MV.PER + p.id; } }); lots[p.id] = { p, fence, mine, tx, word, home: null, sig: '' };
-  });
 
   /* ---------- 카페 ---------- */
   const cafe = buildCafe(); scene.add(cafe); solids.push({ x0: -6.7, x1: 6.7, z0: -7.1, z1: 2.2 }, { x0: 2.9, x1: 5.9, z0: -7.95, z1: -7 }, { x0: -2.9, x1: -1.5, z0: -7.9, z1: -7 });
@@ -298,70 +285,24 @@ MV.buildVillage = opt => {
   /* 입간판 */
   k.add(rbox(1, 1.35, .1, .04), '#7c4b33', { x: 2.25, y: .72, z: 3.75, rx: -.16 }); k.add(rbox(1, 1.35, .1, .04), '#7c4b33', { x: 2.25, y: .72, z: 3.45, rx: .16 }); solids.push({ x: 2.25, z: 3.6, r: .45 });
   scene.add(MV.panel(MV.canvasTex(256, 344, (g, w, h) => { MV.chalkBg(g, w, h); g.fillStyle = '#fff6df'; g.textAlign = 'center'; g.font = `700 50px ${MV.CHALK}`; g.fillText('오늘의 문제', w / 2, 72); g.fillStyle = '#ffd98a'; g.font = `700 40px ${MV.CHALK}`; ['맞히면', '음료 한 잔!'].forEach((t, i) => g.fillText(t, w / 2, 148 + i * 50)); g.strokeStyle = '#ffb3a0'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(90, 250); g.lineTo(98, 306); g.lineTo(150, 306); g.lineTo(158, 250); g.closePath(); g.moveTo(158, 264); g.bezierCurveTo(190, 262, 186, 296, 153, 292); g.stroke(); }), .86, 1.18, { x: 2.25, y: .73, z: 3.81, rx: -.16 }));
-  /* 커다란 주판: 3141592 */
-  const DIG = [3, 1, 4, 1, 5, 9, 2];
-  k.at(-8.3, 0, 8.4, .42, 1, k => {
-    k.add(rbox(3.9, .2, .5, .08), '#7c4b33', { y: .3 }); k.add(rbox(3.9, .2, .5, .08), '#7c4b33', { y: 2.75 }); k.add(rbox(3.7, .12, .4, .05), '#8f5a3d', { y: 2.03 });
-    [-1.9, 1.9].forEach(x => { k.add(rbox(.22, 2.9, .5, .08), '#7c4b33', { x, y: 1.45 }); k.add(rbox(.5, .16, 1.1, .07), '#8f5a3d', { x, y: .08 }); });
-    DIG.forEach((d, i) => { const x = -1.5 + i * .5; k.add(cyl(.025, .025, 2.4, 6), '#e8d2a8', { x, y: 1.5 }); const b = (y, c) => { k.add(cone(.2, .13, 14), c, { x, y: y + .065 }); k.add(cone(.2, .13, 14), c, { x, y: y - .065, rx: PI }); }; b(d >= 5 ? 2.24 : 2.5, '#ff6f59'); const n = d % 5; for (let j = 0; j < 4; j++) b(j < n ? 1.82 - j * .27 : .56 + (3 - j) * .27, i % 2 ? '#ffc145' : '#3aa59d'); });
-  });
-  solids.push({ x: -9.2, z: 8.8, r: .7 }, { x: -8.3, z: 8.4, r: .6 }, { x: -7.4, z: 8, r: .7 });
-  spots.push({ x: -8, z: 9.9, r: 1.7, label: '주판 보기', say: ['커다란 주판', '윗알은 하나에 5, 아랫알은 하나에 1이에요. 가름대에 붙은 알을 읽으면 3141592, 어디서 본 수죠?'] });
-  /* 분수대와 정십이면체 */
-  k.at(8.4, 0, 8.6, 0, 1, k => { k.add(cyl(1.75, 1.85, .55, 36), '#f0e2c8', { y: .27, top: '#fffaf0' }); k.add(torus(1.68, .13, 10, 44), '#fffaf0', { y: .56, rx: PI / 2 }); k.add(cyl(.3, .42, 1.25, 18), '#f0e2c8', { y: .8, top: '#fffaf0' }); k.add(cyl(.72, .34, .24, 26), '#fffaf0', { y: 1.5 }); });
-  solids.push({ x: 8.4, z: 8.6, r: 1.85 });
-  const water = new T.Mesh(new T.CircleGeometry(1.6, 36), new T.MeshLambertMaterial({ color: '#7fd8ea' })); water.rotation.x = -PI / 2; water.position.set(8.4, .5, 8.6); scene.add(water);
-  const dode = new T.Mesh(new T.DodecahedronGeometry(.56), new T.MeshLambertMaterial({ color: '#ffc145', flatShading: true })); dode.position.set(8.4, 2.25, 8.6); dode.castShadow = true; scene.add(dode);
-  const drops = new T.InstancedMesh(ball(.07, 8, 6), new T.MeshLambertMaterial({ color: '#c9f2fb' }), 40); drops.frustumCulled = false; scene.add(drops);
-  spots.push({ x: 8.4, z: 11.2, r: 1.7, label: '분수대 보기', say: ['정십이면체 분수대', '꼭대기의 도형은 정오각형 12개로 이루어진 정십이면체예요. 정다면체는 모두 다섯 가지뿐이랍니다.'] });
-  /* 정다면체 나무 */
-  [[-10.9, 4.2, new T.TetrahedronGeometry(.95), '정사면체', 4, 6, 4, .78], [10.9, 4.2, new T.BoxGeometry(1.15, 1.15, 1.15), '정육면체', 8, 12, 6, 1.0], [-10.9, -.6, new T.OctahedronGeometry(.88), '정팔면체', 6, 12, 8, 1.2], [10.9, -.6, new T.IcosahedronGeometry(.82), '정이십면체', 12, 30, 20, 1.18]].forEach(([x, z, geo, name, v, e, f, y]) => {
-    k.add(cyl(.6, .46, .55, 20), '#d9785a', { x, y: .28, z, top: '#f09a78' }); k.add(torus(.58, .06, 8, 24), '#fffaf0', { x, y: .55, z, rx: PI / 2 });
-    const g2 = geo.index ? geo.toNonIndexed() : geo; if (name === '정사면체') { g2.rotateY(PI / 4); g2.rotateZ(Math.atan(Math.SQRT2)); } g2.computeVertexNormals(); g2.deleteAttribute('uv');
-    k.add(g2, '#3f9a47', { x, y: .55 + y * .72, z, ry: .5, top: '#93d665' }); solids.push({ x, z, r: .72 });
-    spots.push({ x, z: z + 1.25, r: 1.35, label: `${name} 나무 보기`, say: [`${name} 나무`, `꼭짓점 ${v}개, 모서리 ${e}개, 면 ${f}개. ${v} − ${e} + ${f} = 2! 다른 도형 나무도 계산해 보세요.`] });
-  });
-  /* 해바라기 (씨앗이 황금각 나선) */
-  [-7.6, 7.6].forEach(x => { for (let i = 0; i < 3; i++) k.at(x + (i - 1) * .62 * (x < 0 ? 1 : 1), 0, 3.1 + (i % 2) * .3, 0, 1 + (i === 1 ? .16 : 0), k => {
-    k.add(cyl(.04, .05, 1.35, 7), '#4d9a45', { y: .68 }); k.add(ball(1, 8, 5), '#5cb04f', { x: .16, y: .6, sx: .17, sy: .04, sz: .09, rz: .5 }); k.add(ball(1, 8, 5), '#5cb04f', { x: -.16, y: .42, sx: .17, sy: .04, sz: .09, rz: -.5 });
-    k.at(0, 1.42, .06, 0, 1, k => { for (let j = 0; j < 14; j++) { const a = j / 14 * PI * 2; k.add(ball(1, 7, 5), j % 2 ? '#ffcf3f' : '#ffb92e', { x: Math.cos(a) * .3, y: Math.sin(a) * .3, sx: .15, sy: .07, sz: .03, rz: a }); } k.add(cyl(.22, .22, .06, 20), '#7a4a2a', { rx: PI / 2 }); for (let j = 1; j < 34; j++) { const a = j * 2.39996, q = .036 * Math.sqrt(j); k.add(ball(.017, 5, 4), '#c98a45', { x: Math.cos(a) * q, y: Math.sin(a) * q, z: .035 }); } });
-  }); });
-  /* 연필과 자로 만든 마을 문 */
-  [-3.5, 3.5].forEach(x => { k.add(cyl(.42, .42, 3.7, 6), '#ffc145', { x, y: 2.4, z: 25 }); k.add(cyl(.44, .44, .35, 18), '#c9d3da', { x, y: .5, z: 25 }); k.add(cyl(.42, .42, .36, 18), '#ff8f9c', { x, y: .18, z: 25 }); k.add(cone(.42, .95, 6), '#f6d7a8', { x, y: 4.72, z: 25 }); k.add(cone(.15, .34, 6), '#33424f', { x, y: 5.04, z: 25 }); solids.push({ x, z: 25, r: .5 }); });
-  k.add(rbox(8.6, 1.25, .2, .08), '#ffe08a', { y: 3.5, z: 25.45 });
-  const rul = MV.canvasTex(1376, 200, (g, w, h) => { g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7c4b33'; g.fillStyle = '#7c4b33'; for (let i = 0; i <= 80; i++) { const x = 40 + i * (w - 80) / 80; g.lineWidth = i % 10 ? 3 : 5; g.beginPath(); g.moveTo(x, h); g.lineTo(x, h - (i % 10 ? i % 5 ? 20 : 32 : 46)); g.stroke(); } g.font = `118px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(MV.isle(town).n, w / 2, 84); });
-  scene.add(MV.panel(rul, 8.4, 1.2, { y: 3.5, z: 25.56 }), MV.panel(rul, 8.4, 1.2, { y: 3.5, z: 25.34, ry: PI }));
-  /* 부두 */
-  for (let i = 0; i < 15; i++) k.add(rbox(2.9, .12, .56, .04, 1), i % 2 ? '#c48f62' : '#b98256', { y: -.02, z: 39.6 + i * .6 }); [[-1.35, 41], [1.35, 41], [-1.35, 45], [1.35, 45], [-1.35, 48], [1.35, 48]].forEach(([x, z]) => k.add(cyl(.14, .16, 1.9, 9), '#8a5a3c', { x, y: -.3, z }));
+  /* 분수대의 물과 정십이면체 (1번 섬) */
+  const fount = new T.Group(); scene.add(fount);
+  const water = new T.Mesh(new T.CircleGeometry(1.6, 36), new T.MeshLambertMaterial({ color: '#7fd8ea' })); water.rotation.x = -PI / 2; water.position.set(8.4, .5, 8.6); fount.add(water);
+  const dode = new T.Mesh(new T.DodecahedronGeometry(.56), new T.MeshLambertMaterial({ color: '#ffc145', flatShading: true })); dode.position.set(8.4, 2.25, 8.6); dode.castShadow = true; fount.add(dode);
+  const drops = new T.InstancedMesh(ball(.07, 8, 6), new T.MeshLambertMaterial({ color: '#c9f2fb' }), 40); drops.frustumCulled = false; fount.add(drops);
 
   /* ---------- 가로등, 벤치 ---------- */
   const bulbM = new T.MeshLambertMaterial({ color: '#fff3c8', emissive: '#ffd76b', emissiveIntensity: 0 }), glowPos = [];
   const bulbs = new Kit();
   const lamp = (x, z) => { k.add(cyl(.18, .24, .3, 12), '#24666a', { x, y: .15, z }); k.add(cyl(.065, .08, 2.9, 10), '#24666a', { x, y: 1.6, z }); k.add(cyl(.12, .3, .16, 14), '#24666a', { x, y: 3.55, z }); bulbs.add(ball(.25, 16, 12), '#fff', { x, y: 3.28, z }); solids.push({ x, z, r: .22 }); glowPos.push([x, z]); };
-  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * PI * 2; lamp(Math.cos(a) * 16.1, Math.sin(a) * 16.1); } lamp(-3.2, 31.5); lamp(3.2, 31.5); lamp(-3.2, 20.9); lamp(3.2, 20.9);
+  LAMP.forEach(q => lamp(...q));
   const bm = bulbs.mesh(bulbM, false, false); scene.add(bm);
   const glowTex = MV.canvasTex(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,214,120,.75)'); q.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
   const gg = new T.PlaneGeometry(7.5, 7.5, 6, 6); gg.rotateX(-PI / 2); const glow = new T.InstancedMesh(gg, new T.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }), glowPos.length + 1);
   const mt = new T.Matrix4(); glowPos.forEach(([x, z], i) => glow.setMatrixAt(i, mt.makeTranslation(x, .075, z))); glow.setMatrixAt(glowPos.length, mt.makeScale(1.7, 1, .9).setPosition(0, .08, 4.6)); glow.frustumCulled = false; scene.add(glow);
   const bench = (x, z, ry) => { k.at(x, 0, z, ry, 1, k => { [0, .24].forEach(d => k.add(rbox(2.1, .09, .2, .03, 1), '#c48f62', { y: .47, z: d - .08 })); [0, .24].forEach(d => k.add(rbox(2.1, .18, .07, .03, 1), '#c48f62', { y: .72 + d, z: -.26 - d * .12 })); [-.8, .8].forEach(q => { k.add(rbox(.1, .46, .5, .03, 1), '#24666a', { x: q, y: .23 }); k.add(rbox(.1, .7, .07, .03, 1), '#24666a', { x: q, y: .72, z: -.31 }); }); }); const c = Math.cos(ry), s = Math.sin(ry); [-.7, 0, .7].forEach(q => solids.push({ x: x + c * q, z: z - s * q, r: .36 })); [-.5, .5].forEach(q => seats.push({ x: x + c * q + s * .06, z: z - s * q + c * .06, h: .24, ry, ox: x + c * q + s * 1, oz: z - s * q + c * 1 })); };
-  bench(-6.6, 15.4, .4); bench(6.6, 15.4, -.4); bench(-15.4, -1, PI / 2); bench(15.4, -1, -PI / 2); bench(-4.6, -11.2, 0); bench(4.6, -11.2, 0);
+  BENCH.forEach(b => bench(...b));
 
-  /* ---------- 나무, 덤불, 꽃 ---------- */
-  const clear = (x, z, m) => {
-    const th = Math.atan2(z, x), d = Math.hypot(x, z); if (d > shoreR(th) - 1.6) return false; if (d < PLAZA + m + .4) return false; if (Math.abs(d - RING) < 1.8 + m) return false;
-    for (const p of MV.PLOTS) if (Math.abs(x - p.x) < p.w / 2 + m + .3 && z > p.z - p.d / 2 - m - .3 && z < p.z + p.d / 2 + m + (m > 1 ? 4.8 : 1.6)) return false;
-    for (const c of curves) if (segDist(x, z, c) < 1.4 + m) return false; return !solids.some(s => s.r && Math.hypot(x - s.x, z - s.z) < s.r + m + .4);
-  };
-  const atMap = (x, z) => Math.hypot(x - 3.5, z - 15.1) < 2.7 || Math.hypot(Math.abs(x) - 5, z - 28.6) < 3 || (Math.abs(x) < 8 && z > 13 && z < 16);   // 섬 지도와 계절 장식 앞은 비워 둡니다
-  let n = 0; const drawnTrees = MV.trees = [];
-  for (let i = 0; i < 4000 && n < 66; i++) {
-    const th = r() * PI * 2, R = shoreR(th), d = n < 42 ? R - 1.7 - r() * 4.4 : r() * R, x = Math.cos(th) * d, z = Math.sin(th) * d; if (!clear(x, z, 1.15) || (z > 24 && Math.abs(x) < 6)) continue;
-    const kind = z < -26 && r() < .5 ? 'pine' : ['round', 'round', 'round', 'fruit', 'pine', 'pink', 'gold'][Math.floor(r() * 7)], s = .86 + r() * .42;
-    const off = atMap(x, z); (off ? new Kit() : tk).at(x, 0, z, r() * 6, s, q => tree(q, r, kind)); solids.push({ x, z, r: .5 * s, off }); if (!off) drawnTrees.push({ x, z, s, kind }); n++;
-  }
-  for (let i = 0, m = 0; i < 1500 && m < 38; i++) { const x = (r() - .5) * 84, z = (r() - .5) * 80; if (!clear(x, z, .55)) continue; const s = .7 + r() * .4, off = atMap(x, z); (off ? new Kit() : tk).at(x, 0, z, r() * 6, s, q => { q.add(ball(1, 11, 8), '#3f9a47', { y: .3, sx: .72, sy: .52, sz: .62, top: '#8fd460' }); q.add(ball(1, 10, 7), '#3f9a47', { x: .5, y: .22, sx: .42, sy: .36, sz: .42, top: '#8fd460' }); if (m % 2) for (let j = 0; j < 5; j++) q.add(ball(.075, 6, 5), '#ff8fab', { x: Math.cos(j * 2.4) * .45, y: .56 + (j % 2) * .1, z: .22 + Math.sin(j * 2.4) * .3 }); }); solids.push({ x, z, r: .55 * s, off }); m++; }
-  const fk = new Kit(), FC = ['#ff8fab', '#ffd34f', '#ffffff', '#ff7a5c', '#b795ef'];
-  for (let i = 0, m = 0; i < 1500 && m < 44; i++) { const x = (r() - .5) * 82, z = (r() - .5) * 78; if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); for (let j = 0; j < q; j++) flower(fk, x + Math.cos(j * 2.4) * .34 * Math.sqrt(j), z + Math.sin(j * 2.4) * .34 * Math.sqrt(j), c, .9 + r() * .5); m++; }
   /* 나를 가리는 나무·소품은 화면에서 내 둘레만 촘촘한 점무늬로 비워 냅니다 */
   const hole = { value: new T.Vector3(0, 0, -20) }, see = () => { const m = MV.paint().clone(); m.onBeforeCompile = s => {
     s.uniforms.uHole = hole; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uHole;
@@ -373,25 +314,103 @@ MV.buildVillage = opt => {
   k.at(3.5, 0, 15.1, -.3, 1, k => { [-.85, .85].forEach(x => k.add(cyl(.08, .1, 2.2, 8), '#8a5a3c', { x, y: 1.1, z: -.1 })); k.add(rbox(2.15, 1.5, .14, .08), '#a9714b', { y: 1.5 }); k.at(0, 2.36, 0, 0, 1, k => { k.add(rbox(1.3, .12, .5, .05), '#ff6f59', { x: -.58, rz: .3 }); k.add(rbox(1.3, .12, .5, .05), '#ff6f59', { x: .58, rz: -.3 }); }); });
   scene.add(MV.panel(MV.canvasTex(512, 344, (g, w, h) => {
     g.fillStyle = '#8fd6e8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = 40 + (i * 157) % 430, y = 110 + (i * 83) % 210; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y - 9, x + 28, y); g.stroke(); }
-    [[256, 214, 62, 1], [104, 160, 38, 2], [408, 150, 38, 3], [118, 282, 36, 4], [398, 278, 36, 5]].forEach(([x, y, r, n]) => { g.fillStyle = '#f6e0ae'; g.beginPath(); g.ellipse(x, y + 5, r * 1.22, r * .96, 0, 0, 7); g.fill(); g.fillStyle = MV.isle(n).c; g.beginPath(); g.ellipse(x, y, r * 1.06, r * .8, 0, 0, 7); g.fill(); });
-    g.fillStyle = '#7c4b33'; g.beginPath(); g.moveTo(232, 214); g.lineTo(256, 188); g.lineTo(280, 214); g.fill(); g.fillStyle = '#ffd995'; g.fillRect(238, 214, 36, 22); g.setLineDash([9, 10]); g.strokeStyle = '#ff6f59'; g.lineWidth = 6; [[190, 200, 146, 176], [322, 196, 368, 168], [198, 238, 154, 264], [314, 240, 360, 262]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }); g.setLineDash([]);
+    [[256, 214, 66, 1], [66, 118, 38, 2], [66, 222, 38, 3], [142, 292, 38, 4], [256, 306, 30, 5], [370, 292, 38, 6], [446, 222, 38, 7], [446, 118, 38, 8]].forEach(([x, y, r, n]) => { const D = MV.design(n); [[4, '#f6e0ae', 5], [0, MV.isle(n).c, 0]].forEach(([d, c, o]) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 90; i++) { const a = i * 4 * PI / 180, q = (D.R(a) + d) * r / D.span; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q + o * .3); } g.fill(); }); });
+    g.fillStyle = '#7c4b33'; g.beginPath(); g.moveTo(232, 214); g.lineTo(256, 188); g.lineTo(280, 214); g.fill(); g.fillStyle = '#ffd995'; g.fillRect(238, 214, 36, 22);
     g.fillStyle = '#17414a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; g.fillText('섬 지도', w / 2, 52);
   }), 1.95, 1.31, { x: 3.5 - Math.sin(.3) * .085, y: 1.5, z: 15.1 + Math.cos(.3) * .085, ry: -.3 }));
-  [-.85, 0, .85].forEach(q => solids.push({ x: 3.5 + Math.cos(.3) * q, z: 15.1 + Math.sin(.3) * q, r: .34 })); spots.push({ x: 3.1, z: 16.2, r: 1.8, label: '섬 지도 보기', act: 'map' }, { x: 0, z: 46.4, r: 2.4, label: '배 타기', act: 'map' });
+  [-.85, 0, .85].forEach(q => solids.push({ x: 3.5 + Math.cos(.3) * q, z: 15.1 + Math.sin(.3) * q, r: .34 })); spots.push({ x: 3.1, z: 16.2, r: 1.8, label: '섬 지도 보기', act: 'map' });
   const boatK = new Kit(), half = () => new T.SphereGeometry(1, 28, 9, 0, PI * 2, PI / 2, PI / 2); boatK.add(half(), '#b06d43', { y: .72, sx: 1.02, sy: .95, sz: 2.3, top: '#d8955f' }); boatK.add(cyl(1, 1, .08, 28), '#f0dcb6', { y: .56, sx: .98, sz: 2.2 }); boatK.add(torus(1, .055, 8, 36), '#fff6df', { y: .73, rx: PI / 2, sx: 1.03, sy: 2.3, sz: 1 }); [.95, -1.15].forEach(z => boatK.add(rbox(1.5, .1, .38, .04), '#c48f62', { y: .76, z })); boatK.add(cyl(.06, .08, 3.5, 10), '#8a5a3c', { y: 2.3, z: -.25 });
   { const tri = new T.Shape([new T.Vector2(0, 0), new T.Vector2(1.75, 0), new T.Vector2(0, 2.6)]); boatK.add(new T.ExtrudeGeometry(tri, { depth: .05, bevelEnabled: false }), '#fffaf0', { y: 1.15, z: -.1, x: .025, ry: -PI / 2 }); const jib = new T.Shape([new T.Vector2(0, 0), new T.Vector2(-1.15, 0), new T.Vector2(0, 2.1)]); boatK.add(new T.ExtrudeGeometry(jib, { depth: .05, bevelEnabled: false }), '#ff8f7a', { y: 1.15, z: -.42, x: .025, ry: -PI / 2 }); }
   boatK.add(rbox(.05, .34, .6, .02), '#ffc145', { y: 3.95, z: .06 }); const boat = boatK.mesh(MV.outPaint()); boat.position.set(2.85, -.5, 46.3); boat.rotation.y = .08; scene.add(boat);
   boat.add(MV.panel(MV.canvasTex(128, 128, g => { g.fillStyle = '#23807b'; g.font = 'italic 900 118px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('π', 64, 62); }), .8, .8, { x: -.045, y: 1.95, z: .42, ry: -PI / 2, clear: 1 }));
-  const flowers = fk.mesh(MV.paint().clone(), false); scene.add(k.mesh(outdoor(see(), 'leaf')), tk.mesh(outdoor(see(), 'tree')), flowers);
+  scene.add(k.mesh(outdoor(see(), 'leaf')));
+
+  /* ==================== 섬마다 다시 짓는 것 ==================== */
+  const ruler = (g, w, h) => { g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7c4b33'; g.fillStyle = '#7c4b33'; for (let i = 0; i <= 80; i++) { const x = 40 + i * (w - 80) / 80; g.lineWidth = i % 10 ? 3 : 5; g.beginPath(); g.moveTo(x, h); g.lineTo(x, h - (i % 10 ? i % 5 ? 20 : 32 : 46)); g.stroke(); } g.font = `118px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(MV.isle(town).n, w / 2, 84); };
+  const plain = (g, w, h) => { const I = MV.isle(town); g.fillStyle = '#fff8e6'; g.fillRect(0, 0, w, h); g.strokeStyle = D.look.ink; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = D.look.ink; g.font = `128px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(I.n, w / 2, h / 2 + 4); };
+  const nameTex = MV.canvasTex(1376, 200, ruler), nameA = MV.panel(nameTex, 8.4, 1.2, {}), nameB = MV.panel(nameTex, 8.4, 1.2, { ry: PI }); scene.add(nameA, nameB);
+  const lots = {}, signs = {}; let D = null, isle = null;
+  const treeM = outdoor(see(), 'tree'), potM = outdoor(see(), 'leaf'), bigM = outdoor(see(), '', 0, 1), gateM = outdoor(MV.paint().clone(), '', 0, 1), flowerM = MV.paint().clone(), litM = new T.MeshBasicMaterial({ vertexColors: true }); let flowers = null;
+  const raise = (n, r) => {
+    if (D === MV.design(n)) return;
+    if (isle) { for (const id in lots) dropHome(lots[id]); scene.remove(isle.G); isle.G.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); [[solids, isle.put], [spots, isle.see2]].forEach(([all, mine]) => { const s = new Set(mine); for (let i = all.length - 1; i >= 0; i--) if (s.has(all[i])) all.splice(i, 1); }); }
+    D = MV.design(n); const G = new T.Group(), put = [], see2 = [], ticks = [], dk = new Kit(), k = new Kit(), tk = new Kit(), fk = new Kit(), bk = new Kit(), gk = new Kit(), lk = new Kit(), look = D.look; isle = { G, put, see2, ticks };
+    /* 땅, 모래밭, 길 */
+    flat(polar(D.R, Array.from({ length: 27 }, (_, i) => R => [R * i / 26, 0]), 240, 9), landM, 0, G); flat(polar(D.R, [R => [R, 0], R => [R + .35, -.12], R => [R + .5, -.4]], 240, 9), rimM, 0, G);
+    flat(polar(D.R, [R => [R + .3, -.36], R => [R + 2, -.42], R => [R + 3.6, -.62], R => [R + 6, -1.3]], 240, 9), sandM, 0, G); isle.foam = flat(polar(D.R, [R => [R + 3.4, 0], R => [R + 4.5, 0]], 240, 9), foamM, -.64, G);
+    const curves = D.ROADS.map(p => smooth(p)); curves.forEach((c, i) => { flat(ribbon(c, i ? 2.7 : 4.3), edgeM, .018, G); flat(ribbon(c, i ? 2.2 : 3.8), pathM, .03, G); });
+    curves.slice(1).forEach(c => { [[1.35, edgeM, .018], [1.1, pathM, .03]].forEach(([q, m, y]) => { const d = flat(disc(q, 24, 2), m, y, G); d.position.x = c[0].x; d.position.z = c[0].z; }); });
+    /* 공터 */
+    D.PLOTS.forEach(p => {
+      const g = new T.PlaneGeometry(p.w, p.d, 8, 8); g.rotateX(-PI / 2); const m = flat(g, lotM, .02, G); m.position.x = p.x; m.position.z = p.z;
+      const pk = new Kit(), mine = [], x0 = p.x - p.w / 2, x1 = p.x + p.w / 2, z0 = p.z - p.d / 2, z1 = p.z + p.d / 2;
+      const posts = [[x0, z0], [p.x, z0], [x1, z0], [x1, p.z], [x1, z1], [x0, z1], [x0, p.z]];
+      posts.forEach(([x, z]) => { pk.add(cyl(.1, .12, .8, 8), '#a06c48', { x, y: .4, z }); pk.add(ball(.13, 10, 7), '#ffc145', { x, y: .83, z }); mine.push({ x, z, r: .14 }); });
+      const rope = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, sag = -.2 * Math.sin(t * PI); pk.add(caps(.03, l / 5 - .03), '#fff3d6', { x: a[0] + dx * t, y: .72 + sag, z: a[1] + dz * t, rz: PI / 2, ry: -Math.atan2(dz, dx) }); } };
+      rope(posts[5], posts[6]); rope(posts[6], posts[0]); rope(posts[0], posts[1]); rope(posts[1], posts[2]); rope(posts[2], posts[3]); rope(posts[3], posts[4]); put.push(...mine);
+      const fence = pk.mesh(MV.outPaint()); G.add(fence);
+      const sx = p.x + 2.7, sz = z1 + .15;
+      k.add(cyl(.09, .11, 1.3, 8), '#8a5a3c', { x: sx, y: .65, z: sz - .06 }); k.add(rbox(1.75, 1.05, .14, .07), '#a9714b', { x: sx, y: 1.45, z: sz }); put.push({ x: sx, z: sz, r: .3 });
+      const word = (a, b) => (g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; g.fillText(a, w / 2, 58, w - 20); g.font = `27px ${MV.TITLE}`; g.fillStyle = '#c0604a'; g.fillText(b, w / 2, 112); };
+      const tx = signs[p.id] ||= MV.canvasTex(256, 144, word(`공터 ${p.id}`, '집 지을 자리')); G.add(MV.panel(tx, 1.55, .87, { x: sx, y: 1.45, z: sz + .08 }));
+      see2.push({ x: sx, z: sz + .9, r: 1.5, act: 'plot', get plot() { return (town - 1) * MV.PER + p.id; } }); lots[p.id] = { p, fence, mine, tx, word, home: null, sig: '' };
+    });
+    if (!look) {   // 1번 섬: 주판, 분수대, 정다면체 나무, 해바라기, 연필과 자로 만든 문
+    /* 커다란 주판: 3141592 */
+    const DIG = [3, 1, 4, 1, 5, 9, 2];
+    k.at(-8.3, 0, 8.4, .42, 1, k => {
+      k.add(rbox(3.9, .2, .5, .08), '#7c4b33', { y: .3 }); k.add(rbox(3.9, .2, .5, .08), '#7c4b33', { y: 2.75 }); k.add(rbox(3.7, .12, .4, .05), '#8f5a3d', { y: 2.03 });
+      [-1.9, 1.9].forEach(x => { k.add(rbox(.22, 2.9, .5, .08), '#7c4b33', { x, y: 1.45 }); k.add(rbox(.5, .16, 1.1, .07), '#8f5a3d', { x, y: .08 }); });
+      DIG.forEach((d, i) => { const x = -1.5 + i * .5; k.add(cyl(.025, .025, 2.4, 6), '#e8d2a8', { x, y: 1.5 }); const b = (y, c) => { k.add(cone(.2, .13, 14), c, { x, y: y + .065 }); k.add(cone(.2, .13, 14), c, { x, y: y - .065, rx: PI }); }; b(d >= 5 ? 2.24 : 2.5, '#ff6f59'); const n = d % 5; for (let j = 0; j < 4; j++) b(j < n ? 1.82 - j * .27 : .56 + (3 - j) * .27, i % 2 ? '#ffc145' : '#3aa59d'); });
+    });
+    put.push({ x: -9.2, z: 8.8, r: .7 }, { x: -8.3, z: 8.4, r: .6 }, { x: -7.4, z: 8, r: .7 });
+    see2.push({ x: -8, z: 9.9, r: 1.7, label: '주판 보기', say: ['커다란 주판', '윗알은 하나에 5, 아랫알은 하나에 1이에요. 가름대에 붙은 알을 읽으면 3141592, 어디서 본 수죠?'] });
+    /* 분수대와 정십이면체 */
+    k.at(8.4, 0, 8.6, 0, 1, k => { k.add(cyl(1.75, 1.85, .55, 36), '#f0e2c8', { y: .27, top: '#fffaf0' }); k.add(torus(1.68, .13, 10, 44), '#fffaf0', { y: .56, rx: PI / 2 }); k.add(cyl(.3, .42, 1.25, 18), '#f0e2c8', { y: .8, top: '#fffaf0' }); k.add(cyl(.72, .34, .24, 26), '#fffaf0', { y: 1.5 }); });
+    put.push({ x: 8.4, z: 8.6, r: 1.85 });
+    see2.push({ x: 8.4, z: 11.2, r: 1.7, label: '분수대 보기', say: ['정십이면체 분수대', '꼭대기의 도형은 정오각형 12개로 이루어진 정십이면체예요. 정다면체는 모두 다섯 가지뿐이랍니다.'] });
+    /* 정다면체 나무 */
+    [[-10.9, 4.2, new T.TetrahedronGeometry(.95), '정사면체', 4, 6, 4, .78], [10.9, 4.2, new T.BoxGeometry(1.15, 1.15, 1.15), '정육면체', 8, 12, 6, 1.0], [-10.9, -.6, new T.OctahedronGeometry(.88), '정팔면체', 6, 12, 8, 1.2], [10.9, -.6, new T.IcosahedronGeometry(.82), '정이십면체', 12, 30, 20, 1.18]].forEach(([x, z, geo, name, v, e, f, y]) => {
+      k.add(cyl(.6, .46, .55, 20), '#d9785a', { x, y: .28, z, top: '#f09a78' }); k.add(torus(.58, .06, 8, 24), '#fffaf0', { x, y: .55, z, rx: PI / 2 });
+      const g2 = geo.index ? geo.toNonIndexed() : geo; if (name === '정사면체') { g2.rotateY(PI / 4); g2.rotateZ(Math.atan(Math.SQRT2)); } g2.computeVertexNormals(); g2.deleteAttribute('uv');
+      k.add(g2, '#3f9a47', { x, y: .55 + y * .72, z, ry: .5, top: '#93d665' }); put.push({ x, z, r: .72 });
+      see2.push({ x, z: z + 1.25, r: 1.35, label: `${name} 나무 보기`, say: [`${name} 나무`, `꼭짓점 ${v}개, 모서리 ${e}개, 면 ${f}개. ${v} − ${e} + ${f} = 2! 다른 도형 나무도 계산해 보세요.`] });
+    });
+    /* 해바라기 (씨앗이 황금각 나선) */
+    [-7.6, 7.6].forEach(x => { for (let i = 0; i < 3; i++) k.at(x + (i - 1) * .62 * (x < 0 ? 1 : 1), 0, 3.1 + (i % 2) * .3, 0, 1 + (i === 1 ? .16 : 0), k => {
+      k.add(cyl(.04, .05, 1.35, 7), '#4d9a45', { y: .68 }); k.add(ball(1, 8, 5), '#5cb04f', { x: .16, y: .6, sx: .17, sy: .04, sz: .09, rz: .5 }); k.add(ball(1, 8, 5), '#5cb04f', { x: -.16, y: .42, sx: .17, sy: .04, sz: .09, rz: -.5 });
+      k.at(0, 1.42, .06, 0, 1, k => { for (let j = 0; j < 14; j++) { const a = j / 14 * PI * 2; k.add(ball(1, 7, 5), j % 2 ? '#ffcf3f' : '#ffb92e', { x: Math.cos(a) * .3, y: Math.sin(a) * .3, sx: .15, sy: .07, sz: .03, rz: a }); } k.add(cyl(.22, .22, .06, 20), '#7a4a2a', { rx: PI / 2 }); for (let j = 1; j < 34; j++) { const a = j * 2.39996, q = .036 * Math.sqrt(j); k.add(ball(.017, 5, 4), '#c98a45', { x: Math.cos(a) * q, y: Math.sin(a) * q, z: .035 }); } });
+    }); });
+    /* 연필과 자로 만든 마을 문 */
+    [-3.5, 3.5].forEach(x => { k.add(cyl(.42, .42, 3.7, 6), '#ffc145', { x, y: 2.4, z: 25 }); k.add(cyl(.44, .44, .35, 18), '#c9d3da', { x, y: .5, z: 25 }); k.add(cyl(.42, .42, .36, 18), '#ff8f9c', { x, y: .18, z: 25 }); k.add(cone(.42, .95, 6), '#f6d7a8', { x, y: 4.72, z: 25 }); k.add(cone(.15, .34, 6), '#33424f', { x, y: 5.04, z: 25 }); put.push({ x, z: 25, r: .5 }); });
+    k.add(rbox(8.6, 1.25, .2, .08), '#ffe08a', { y: 3.5, z: 25.45 });
+    } else {
+      const at = (x, z, f, kit = bk) => { const C = { x, z, lit: lk, tick: ticks, add: m => { G.add(m); return m; } }; let q; kit.at(x, 0, z, 0, 1, b => { q = f(b, C); }); return q; }, [mx, mz, mr] = D.mark, B = look.board;
+      (at(mx, mz, look.big.make) || [[0, 0, mr]]).forEach(([a, b, q]) => put.push({ x: mx + a, z: mz + b, r: q })); see2.push({ x: mx, z: mz, r: mr + 2.3, label: `${look.big.n} 보기`, say: look.big.say });
+      [[look.left, -8.3, 8.4], [look.right, 8.4, 8.6]].forEach(([q, x, z]) => { at(x, z, q.make); put.push({ x, z, r: q.r }); see2.push({ x, z: z + q.r + .75, r: 1.65, label: q.label, say: q.say }); });
+      at(0, 25, look.gate, gk); const gx = look.gateAt || 3.6; [-gx, gx].forEach(x => put.push({ x, z: 25, r: .55 })); [.42, -.42].forEach(z => gk.add(rbox(B.w + .3, B.w / 7 + .26, .14, .06), look.ink, { y: B.y, z: 25 + z }));
+      [[-10.9, 4.2], [10.9, 4.2], [-10.9, -.6], [10.9, -.6]].forEach(([x, z], i) => { k.at(x, 0, z, 0, 1, q => look.pot(q, i)); put.push({ x, z, r: .72 }); see2.push({ x, z: z + 1.25, r: 1.35, label: look.potLabel, say: look.potSay(i) }); });
+    }
+    fount.visible = !look; const B = look?.board, w = B ? B.w / 8.4 : 1; [[nameA, 1], [nameB, -1]].forEach(([m, s]) => { m.position.set(0, B ? B.y : 3.5, B ? 25 + s * .5 : s > 0 ? 25.56 : 25.34); m.scale.set(w, w, 1); }); nameTex.userData.redraw(look ? plain : ruler); floorTex.userData.redraw(look ? look.floor : spiralFloor);
+    /* 부두와 배 */
+    dk.at(0, 0, D.dz, 0, 1, dk => { for (let i = 0; i < 15; i++) dk.add(rbox(2.9, .12, .56, .04, 1), i % 2 ? '#c48f62' : '#b98256', { y: -.02, z: 39.6 + i * .6 }); [[-1.35, 41], [1.35, 41], [-1.35, 45], [1.35, 45], [-1.35, 48], [1.35, 48]].forEach(([x, z]) => dk.add(cyl(.14, .16, 1.9, 9), '#8a5a3c', { x, y: -.3, z })); }); boat.position.z = 46.3 + D.dz; see2.push({ x: 0, z: 46.4 + D.dz, r: 2.4, label: '배 타기', act: 'map' });
+    /* 나무, 덤불, 꽃 */
+    const P = plant(D, r); P.trees.forEach(t => { if (!t.off) tk.at(t.x, 0, t.z, t.ry, t.s, q => tree(q, t.tone, t.kind)); put.push({ x: t.x, z: t.z, r: .5 * t.s, off: t.off }); });
+    P.bushes.forEach((b, m) => { if (!b.off) tk.at(b.x, 0, b.z, b.ry, b.s, q => { q.add(ball(1, 11, 8), '#3f9a47', { y: .3, sx: .72, sy: .52, sz: .62, top: '#8fd460' }); q.add(ball(1, 10, 7), '#3f9a47', { x: .5, y: .22, sx: .42, sy: .36, sz: .42, top: '#8fd460' }); if (m % 2) for (let j = 0; j < 5; j++) q.add(ball(.075, 6, 5), '#ff8fab', { x: Math.cos(j * 2.4) * .45, y: .56 + (j % 2) * .1, z: .22 + Math.sin(j * 2.4) * .3 }); }); put.push({ x: b.x, z: b.z, r: .55 * b.s, off: b.off }); });
+    P.flowers.forEach(f => f.s.forEach((s, j) => flower(fk, f.x + Math.cos(j * 2.4) * .34 * Math.sqrt(j), f.z + Math.sin(j * 2.4) * .34 * Math.sqrt(j), f.c, s)));
+    flowers = fk.mesh(flowerM, false); G.add(tk.mesh(treeM), k.mesh(potM), dk.mesh(MV.outPaint()), flowers); if (bk.pos.length) G.add(bk.mesh(bigM), gk.mesh(gateM)); if (lk.pos.length) G.add(lk.mesh(litM, false, false));
+    scene.add(G); solids.push(...put); spots.push(...see2);
+  };
 
   /* ---------- 매 프레임 ---------- */
   const F = new T.Vector3(), DR = new T.Vector3(), HP = new T.Vector3(), RY = new T.Ray(), cafeBox = new T.Box3(new T.Vector3(-6.9, 0, -7.2), new T.Vector3(6.9, 7.6, 2.5));
-  let time = 0, fade = 1; const dm = new T.Matrix4(); let glow01 = 0;
+  let time = 0, fade = 1, gateFade = 1; const dm = new T.Matrix4(); let glow01 = 0;
   /* 공터에 집 세우기·고치기·치우기. homes: 공터 번호 → { n: 이름, h: 집 } */
+  const dropHome = L => { if (L.home) { L.home.objs.forEach(m => { scene.remove(m); m.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); }); L.home.solids.forEach(q => { const i = solids.indexOf(q); if (i >= 0) solids.splice(i, 1); }); L.home = null; } };
   const setHomes = (homes, pop) => {
-    homesNow = homes; for (const p of MV.PLOTS) {
+    homesNow = homes; for (const p of D.PLOTS) {
       const id = (town - 1) * MV.PER + p.id, L = lots[p.id], o = homes.get(id), sig = o ? [id, o.n, o.h.k, o.h.wl, o.h.rf].join() : `공터 ${id}`; if (sig === L.sig) continue; L.sig = sig;
-      if (L.home) { L.home.objs.forEach(m => { scene.remove(m); m.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); }); L.home.solids.forEach(q => { const i = solids.indexOf(q); if (i >= 0) solids.splice(i, 1); }); L.home = null; }
+      dropHome(L);
       L.fence.visible = !o; L.mine.forEach(q => { q.off = !!o; });
       const say = o ? [`${o.n}네`, '집'] : [`공터 ${id}`, '집 지을 자리'], d = L.word(...say); L.tx.userData.redraw(d); document.fonts?.load('40px Jua', say.join('')).then(() => { if (L.sig === sig) L.tx.userData.redraw(d); }).catch(() => {});
       if (!o) continue; const B = MV.homeBox(p, o.h), g = MV.buildOut(o.h), y = MV.buildYard(p, o.h), box = { x0: B.x - B.w / 2 - .1, x1: B.x + B.w / 2 + .1, z0: B.z - B.d / 2 - .1, z1: B.front }; g.position.set(B.x, 0, B.z); scene.add(g, y.mesh);
@@ -401,9 +420,9 @@ MV.buildVillage = opt => {
   };
   const tint = () => { for (const id in lots) lots[id].home?.g.userData.glass.color.set('#bfe6f2').lerp(new T.Color('#ffd98a'), glow01); };
   /* 다른 섬으로 바꾸기 */
-  const setTown = n => { if (n === town) return; town = n; dress(); rul.userData.redraw(); setHomes(homesNow); };
+  const setTown = n => { if (n === town) return; town = n; raise(n); dress(); nameTex.userData.redraw(); setHomes(homesNow); };
   /* 계절과 섬에 맞는 색 입히기, 계절이 바뀌면 장식도 바꾸기 */
-  const dress = () => { const q = MV.scape(town, season); MV.setScape(q); fallen.set(q.fall); flowers.visible = q.snow < .9; water.material.color.set(season === 'winter' ? '#c4e8f4' : '#7fd8ea'); };
+  const dress = () => { const q = MV.scape(town, season); MV.setScape(q); fallen.set(q.fall); if (flowers) flowers.visible = q.snow < .9; water.material.color.set(season === 'winter' ? '#c4e8f4' : '#7fd8ea'); };
   const setSeason = se => {
     if (se === season) return; season = se; if (decor) { scene.remove(decor.group); decor.group.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); [[solids, decor.solids], [spots, decor.spots]].forEach(([all, mine]) => mine.forEach(q => { const i = all.indexOf(q); if (i >= 0) all.splice(i, 1); })); }
     decor = MV.buildDecor(se, glowPos, decorM); scene.add(decor.group); solids.push(...decor.solids); spots.push(...decor.spots); dress();
@@ -413,27 +432,30 @@ MV.buildVillage = opt => {
     setSeason(MV.season()); const d = MV.daylight(hour); sky.material.uniforms.a.value = d.top; sky.material.uniforms.b.value = d.low; scene.fog.color.copy(d.low); amb.color.copy(d.amb); amb.groundColor.copy(d.gnd); amb.intensity = d.ai; sun.color.copy(d.sun); sun.intensity = d.si;
     sea.material.color.copy(d.sea).lerp(new T.Color('#ffffff'), .12); bulbM.emissiveIntensity = d.glow * 1.6; glow.material.opacity = d.glow * .8; glow.visible = d.glow > .02; cafe.userData.glass.color.set('#ffffff').lerp(new T.Color('#9fc4d6'), (1 - d.glow) * .3); cloudMat.emissiveIntensity = .25 * (1 - d.glow * .8); glow01 = d.glow; tint();
   };
+  raise(1, r);
   return {
-    get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, dock: { x: 0, z: 38.2, ry: PI }, scene, solids, spots, seats, light, setHomes,
+    get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, get dock() { return { x: 0, z: 38.2 + D.dz, ry: PI }; }, get design() { return D; },
+    /* 대표 구조물과 그 옆에 서는 자리 */
+    get mark() { return D.look ? { n: D.look.big.n, x: D.mark[0], z: D.mark[1], r: D.mark[2] } : null; }, get markAt() { return D.look ? { x: D.mark[0] + D.mark[2] + .9, z: D.mark[1] + .6, ry: -PI / 2 } : null; }, scene, solids, spots, seats, light, setHomes,
     /* 집에서 나왔을 때 서는 자리 */
     front: id => { const H = own(id)?.home; return H ? { x: H.B.x, z: H.B.front + 1.75, ry: 0 } : null; },
     hitCafe: ray => { const q = ray.intersectBox(cafeBox, new T.Vector3()); return q && q.distanceTo(ray.origin) < 60 + MV.over * 400; },
     /* 공터 표지판 앞 */
-    sign: id => { const p = MV.PLOTS[(id - 1) % MV.PER]; return { x: p.x + 2.7, z: p.z + p.d / 2 + 1.7, ry: PI }; },
+    sign: id => { const p = D.PLOTS[(id - 1) % MV.PER]; return { x: p.x + 2.7, z: p.z + p.d / 2 + 1.7, ry: PI }; },
     /* 화면에서 누른 집 */
     hitHome: ray => { let best = null, bd = 1e9; for (const id in lots) { const H = lots[id].home, q = H && ray.intersectBox(H.hit, new T.Vector3()); if (q) { const l = q.distanceTo(ray.origin); if (l < bd && l < 45 + MV.over * 400) { bd = l; best = { x: H.B.x, z: H.B.front }; } } } return best; },
     spawn: { x: 0, z: 13.4, ry: PI }, out: { x: 0, z: 4.5, ry: 0 },
     door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + ((town - 1) * MV.PER + +id); } return null; },
     doorAt: { x: 0, z: 2.6 },
-    ground: (x, z) => { const o = Math.hypot(x, z) - shoreR(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
-    bound: p => { if (Math.abs(p.x) < 1.35 && p.z > 34) { p.z = Math.min(p.z, 47.6); if (p.z > 41) p.x = clamp(p.x, -1.05, 1.05); return; } const th = Math.atan2(p.z, p.x), R = shoreR(th) + 2.6, d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } },
+    ground: (x, z) => { const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
+    bound: p => { if (Math.abs(p.x) < 1.35 && p.z > 34 + D.dz) { p.z = Math.min(p.z, 47.6 + D.dz); if (p.z > 41 + D.dz) p.x = clamp(p.x, -1.05, 1.05); return; } const th = Math.atan2(p.z, p.x), R = D.R(th) + 2.6, d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } },
     update(dt, focus, cam) {
       time += dt; sky.position.copy(cam.position);
       /* 하늘에서 볼수록 안개를 밀어내고, 그림자를 섬 전체로 넓힙니다 */
       const far0 = Math.max(0, cam.position.y - 18), ov = MV.over, sx = focus.x * (1 - ov), sz = focus.z * (1 - ov) + 3 * ov, sd = 1 + ov * 1.1; MV.fogNear = scene.fog.near = 46 + far0 * 4; scene.fog.far = 104 + far0 * 7;
       const S = sun.shadow.camera, wide = Math.round(26 + ov * 30); if (S.right !== wide) { S.left = -wide; S.right = wide; S.top = wide - 2; S.bottom = 2 - wide; S.far = 95 + ov * 70; S.updateProjectionMatrix(); }
       sun.target.position.set(sx, 0, sz); sun.position.set(sx - 17 * sd, 34 * sd, sz + 27 * sd);
-      fallen.update(dt, focus, glow01); seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); foam.scale.set(1 + w * .008, 1, 1 + w * .008); foam.material.opacity = .55 + w * .2;
+      fallen.update(dt, focus, glow01); isle.ticks.forEach(f => f(time, dt)); seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); isle.foam.scale.set(1 + w * .008, 1, 1 + w * .008); foamM.opacity = .55 + w * .2;
       clouds.rotation.y = time * .0035; boat.position.y = -.5 + Math.sin(time * 1.1) * .06; boat.rotation.z = Math.sin(time * .9) * .035; dode.rotation.y = time * .5; dode.position.y = 2.25 + Math.sin(time * 1.4) * .06;
       for (let i = 0; i < 40; i++) { const u = (time * .75 + i * .173) % 1, a = i * 2.4; dm.makeTranslation(8.4 + Math.cos(a) * (.6 + u * .75), 1.62 + u * .5 - u * u * 1.65, 8.6 + Math.sin(a) * (.6 + u * .75)); drops.setMatrixAt(i, dm); } drops.instanceMatrix.needsUpdate = true;
       cafe.userData.puff.forEach((p, i) => { const u = (time * .16 + i / 4) % 1; p.position.set(2.9 + Math.sin(u * 5 + i) * .35, 10.2 + u * 2.9, -2.3); p.scale.setScalar(.35 + u * 1.05); p.material.opacity = .75 * Math.sin(u * PI) * fade; });
@@ -441,6 +463,8 @@ MV.buildVillage = opt => {
       F.set(focus.x, 1, focus.z); DR.copy(F).sub(cam.position); const far = DR.length(); RY.set(cam.position, DR.divideScalar(far)); const hides = b => b.containsPoint(cam.position) || (RY.intersectBox(b, HP) && HP.distanceTo(cam.position) < far - .7);
       hole.value.copy(F).applyMatrix4(cam.matrixWorldInverse);
       for (const id in lots) { const H = lots[id].home; if (!H) continue; if (H.pop < 1) { H.pop = Math.min(1, H.pop + dt * 1.15); const u = H.pop, s = u < 1 ? 1 - Math.pow(2, -9 * u) * Math.cos(u * 11) : 1; H.g.scale.set(1 + (1 - s) * .35, Math.max(.02, s), 1 + (1 - s) * .35); } const b = hides(H.hit) ? .07 : 1; H.fade = lerp(H.fade, b, 1 - Math.exp(-dt * 7)); const c = H.fade < .985; H.g.userData.mats.forEach(m => { if (m.transparent !== c) { m.transparent = c; m.needsUpdate = true; } m.opacity = c ? H.fade : 1; }); }
+      /* 마을 문이 나와 카메라 사이에 있으면 비치게 (1번 섬의 문은 낮아서 그대로) */
+      const veil = D.look && cam.position.z > 24 && focus.z < 24.6 && MV.over < .1 ? .1 : 1; gateFade = lerp(gateFade, veil, 1 - Math.exp(-dt * 7)); [gateM, nameA.material, nameB.material].forEach(m => { const c = gateFade < .985; if (m.transparent !== c) { m.transparent = c; m.needsUpdate = true; } m.opacity = c ? gateFade : 1; });
       const behind = hides(cafeBox) ? .1 : 1; fade = lerp(fade, behind, 1 - Math.exp(-dt * 7));
       cafe.userData.mats.forEach(m => { const t = fade < .985; if (m.transparent !== (t || m.userData.clear)) { m.transparent = t || m.userData.clear; m.needsUpdate = true; } m.opacity = t ? fade : 1; });
     },

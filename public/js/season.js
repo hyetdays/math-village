@@ -25,13 +25,13 @@ const { Kit, ball, cone, cyl, caps, torus, rbox } = MV;
 const PAL = {
   spring: { leaf: 1, all: 0, snow: 0, A: ['#e58fb0', '#ffdbe7'], B: ['#62b04c', '#c0e97f'], land: ['#7fc957', '#a3df74'], blend: [.35, .2], fall: 'petal' },
   summer: { leaf: 0, all: 0, snow: 0, A: ['#3f9a47', '#8fd460'], B: ['#3f9a47', '#8fd460'], land: ['#79c252', '#8fd467'], blend: [0, 0], fall: 'fly' },
-  autumn: { leaf: 1, all: 1, snow: 0, A: ['#bb3f1e', '#f08a3c'], B: ['#d8941c', '#ffd95e'], land: ['#a2b14e', '#c2cb6d'], blend: [.55, .5], fall: 'leaf' },
+  autumn: { leaf: 1, all: 1, snow: 0, A: ['#bb3f1e', '#f08a3c'], B: ['#d8941c', '#ffd95e'], land: ['#a2b14e', '#c2cb6d'], blend: [.85, .5], fall: 'leaf' },
   winter: { leaf: 1, all: 1, snow: 1, A: ['#4c8b78', '#a9d6c7'], B: ['#6797ad', '#cfe5ed'], land: ['#c3d6e8', '#e3eef9'], blend: [.3, .93], fall: 'snow' },
 };
 const c1 = new T.Color(), mixC = (a, b, t) => '#' + c1.set(a).lerp(new T.Color(b), t).getHexString();
 MV.scape = (n, se = MV.season()) => {
   const P = PAL[se], I = MV.isle(n), leaf = I.leaf; if (!leaf) return { ...P, on: P.leaf, pine: 0, landOn: 1 };
-  const w = (q, k) => q.map((c, i) => mixC(leaf[i], c, k)); return { on: 1, pine: 1, all: P.all && se === 'winter' ? 1 : 0, snow: Math.max(P.snow, I.snow || 0), A: leaf, B: w(se === 'winter' ? P.A : P.B, P.blend[0]), land: I.land.map((c, i) => mixC(c, P.land[i], P.blend[1])), landOn: 1, fall: P.snow ? 'snow' : I.fall || P.fall };
+  const w = (q, k) => q.map((c, i) => mixC(leaf[i], c, k)), soft = q => q.map((c, i) => mixC(c, '#ffffff', i ? .35 : .22)); return { on: 1, pine: 1, all: P.all && se === 'winter' ? 1 : 0, snow: Math.max(P.snow, I.snow || 0), A: leaf, B: se === 'spring' ? soft(leaf) : w(se === 'winter' ? P.A : P.B, P.blend[0]), land: I.land.map((c, i) => mixC(c, P.land[i], P.blend[1])), landOn: 1, fall: P.snow ? 'snow' : I.fall || P.fall };
 };
 
 /* ---------- 바깥에 있는 것들의 재질 ----------

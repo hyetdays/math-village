@@ -8,7 +8,7 @@ eq(sort(S.SALE), sort(Object.fromEntries([...js('goods.js').matchAll(/\{ id: '(\
 const C = {}; new Function('window', 'location', js('season.js').replace(/if \(!T\) return;[\s\S]*$/, '})();'))(C, { search: '' });
 for (const id in items) for (let m = 1; m < 13; m++) eq(S.onSale(id, m), C.inMonths(S.SALE[id], m), `${id} ${m}월`); for (const t of [Date.UTC(2026, 11, 31, 14, 59), Date.UTC(2026, 11, 31, 15), Date.UTC(2027, 1, 28, 14, 59, 59), Date.UTC(2027, 1, 28, 15)]) eq(S.monthOf(t), C.monthOf(t), '달'); eq([S.monthOf(Date.UTC(2026, 11, 31, 14, 59)), S.monthOf(Date.UTC(2026, 11, 31, 15))], [12, 1], '한국 자정에 달이 바뀜');
 const W = {}; new Function('window', js('items.js').replace(/^[\s\S]*?(\/\* -+ 섬 -+[\s\S]*?)\/\* -+ 집 자료 다듬기[\s\S]*$/, 'const MV = window;\n$1'))(W);
-eq([S.PER, S.ISLES], [W.PER, W.ISLES], '섬 수'); eq(js('net.js').match(/const VER = '(\w+)'/)[1], S.VERSION, '버전');
+eq([S.PER, S.ISLES, S.START], [W.PER, W.ISLES, W.START], '섬 수'); eq(js('net.js').match(/const VER = '(\w+)'/)[1], S.VERSION, '버전');
 for (const l of [[], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6], [20], Array.from({ length: 40 }, (_, i) => i + 1), Array.from({ length: 200 }, (_, i) => i + 1)]) eq(S.openIsles(l), W.openIsles(l), '열린 섬 ' + l.length);
 for (const z of ['v', 'c', 'v1', 'v2', 'v25', 'v26', 'h0', 'h1', 'h8', 'h9', 'h200', 'h201', '../x', 'h1x', null, 5]) eq(S.goodZone(z), W.goodZone(z), '장소 ' + z);
 const h = S.cleanHome({ plot: 3, k: 1, own: { pot: 1, hack: 9 }, put: [['pot', 1, 1, 0], ['pot', 2, 2, 0], ['piano', 0, 0, 0]], wp: 'w1' }); eq(h.put.length, 1, '가진 만큼만 놓기'); eq(h.wp, 'w0', '안 산 벽지'); eq(S.spent(h), 210, '쓴 점수');

@@ -79,7 +79,7 @@ const hover = e => { canvas.style.cursor = boardAt(e.clientX, e.clientY) ? 'poin
 const boardRect = act => { const m = me.zone.boards?.[act]; if (!m) return null; const { width: w, height: h } = m.geometry.parameters, a = new T.Vector3(-w / 2, h / 2, 0).applyMatrix4(m.matrixWorld).project(cam), b = new T.Vector3(w / 2, -h / 2, 0).applyMatrix4(m.matrixWorld).project(cam); return { x: (a.x + b.x + 2) / 4 * innerWidth, y: (2 - a.y - b.y) / 4 * innerHeight, w: (b.x - a.x) / 2 * innerWidth }; };
 /* 길찾기: 곧게 갈 수 있으면 곧게, 막혀 있으면 마을을 .6칸짜리 모눈으로 나누어 가장 짧은 길로 돌아갑니다.
  * 문 앞은 지나가다 들어가지 않도록 막힌 곳으로 봅니다. */
-const CELL = .6, GN = 172, GO = -GN * CELL / 2, gx = i => GO + (i + .5) * CELL, gi = x => clamp(Math.floor((x - GO) / CELL), 0, GN - 1), Q = { x: 0, z: 0 };
+const CELL = .6, GN = 206, GO = -GN * CELL / 2, gx = i => GO + (i + .5) * CELL, gi = x => clamp(Math.floor((x - GO) / CELL), 0, GN - 1), Q = { x: 0, z: 0 };
 const openAt = (x, z) => { for (const s of village.solids) { const m = R + .08; if (s.off) continue; if (s.r ? (x - s.x) ** 2 + (z - s.z) ** 2 < (s.r + m) ** 2 : x > s.x0 - m && x < s.x1 + m && z > s.z0 - m && z < s.z1 + m) return false; } Q.x = x; Q.z = z; if (village.door(Q)) return false; village.bound(Q); return Q.x === x && Q.z === z; };
 const openLine = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .25); for (let i = 1; i <= n; i++) if (!openAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
 const route = (tx, tz, last) => {
@@ -89,7 +89,7 @@ const route = (tx, tz, last) => {
   const near = (x, z) => { const a = gi(x), b = gi(z); for (let r = 0; r < 12; r++) { let best = -1, bd = 1e9; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const u = a + i, w = b + j; if (u < 0 || w < 0 || u >= GN || w >= GN || !can(w * GN + u)) continue; const d = Math.hypot(gx(u) - x, gx(w) - z); if (d < bd) { bd = d; best = w * GN + u; } } if (best >= 0) return best; } return -1; };
   const A = near(me.x, me.z), B = near(tx, tz); if (A < 0 || B < 0) return end; const bx = B % GN, bz = Math.floor(B / GN), h = i => Math.hypot(i % GN - bx, Math.floor(i / GN) - bz);
   const H = [[h(A), A]], push = e => { let i = H.push(e) - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= e[0]) break; H[i] = H[p]; i = p; } H[i] = e; }, pop = () => { const t = H[0], e = H.pop(); if (H.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= e[0]) break; H[i] = H[c]; i = c; } H[i] = e; } return t; };
-  cost[A] = 0; while (H.length) { const [f, i] = pop(); if (i === B) break; if (f > cost[i] + h(i) + 1e-3) continue; const x = i % GN, z = Math.floor(i / GN); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const u = x + a, w = z + b, k = w * GN + u; if (u < 0 || w < 0 || u >= GN || w >= GN || !can(k) || (a && b && (!can(z * GN + u) || !can(w * GN + x))) || (gx(w) > 40 && Math.abs(gx(u)) < 2.2 && !openLine(gx(x), gx(z), gx(u), gx(w)))) continue; const c = cost[i] + (a && b ? 1.4142 : 1); if (c < cost[k] - 1e-4) { cost[k] = c; from[k] = i; push([c + h(k), k]); } } }
+  cost[A] = 0; while (H.length) { const [f, i] = pop(); if (i === B) break; if (f > cost[i] + h(i) + 1e-3) continue; const x = i % GN, z = Math.floor(i / GN); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const u = x + a, w = z + b, k = w * GN + u; if (u < 0 || w < 0 || u >= GN || w >= GN || !can(k) || (a && b && (!can(z * GN + u) || !can(w * GN + x))) || (gx(w) > 39.5 + village.design.dz && Math.abs(gx(u)) < 2.2 && !openLine(gx(x), gx(z), gx(u), gx(w)))) continue; const c = cost[i] + (a && b ? 1.4142 : 1); if (c < cost[k] - 1e-4) { cost[k] = c; from[k] = i; push([c + h(k), k]); } } }
   if (A !== B && from[B] < 0) return end; let pts = []; for (let i = B; i >= 0; i = from[i]) pts.unshift([gx(i % GN), gx(Math.floor(i / GN))]); const seat = last?.seat; if (seat || openAt(tx, tz)) pts.push([tx, tz]);
   /* 곧게 이어지는 점은 건너뜁니다 */
   const way = []; let p = [me.x, me.z]; for (let i = 0; i < pts.length;) { let j = pts.length - 1; while (j > i && !openLine(...p, ...pts[j])) j--; p = pts[j]; way.push(p); i = j + 1; }
@@ -133,8 +133,8 @@ let moving = false; const go = (id, at, isle) => {
   setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; z.scene.add(me.avatar.root); snap = true; if (zoom > FAR) zoom = 1; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
 };
 
-/* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에 내립니다. */
-const sail = (n, plot) => { if (moving || (n === village.town && me.zone === village && !plot)) return; if (me.seat) stand(); const cafe = plot === 'c', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : !plot ? `${MV.isle(n).n}에 도착했어요` : o ? o.me ? '내 집 앞이에요' : `${o.n}네 집 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
+/* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에, 'm'을 주면 대표 구조물 옆에 내립니다. */
+const sail = (n, plot) => { if (moving || (n === village.town && me.zone === village && !plot)) return; if (me.seat) stand(); const cafe = plot === 'c', big = plot === 'm', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : big ? village.markAt || village.dock : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : big ? `${village.mark?.n} 앞이에요` : !plot ? `${MV.isle(n).n}에 도착했어요` : o ? o.me ? '내 집 앞이에요' : `${o.n}네 집 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
 /* 하늘에서 보기 */
 const sky = () => { if (me.zone === village) { setZoom(SKY); turnTo(Math.round(yawT / (PI * 2)) * PI * 2); } };
 
@@ -175,7 +175,7 @@ const camera = dt => {
     if (me.zone === village) {
       const z = Math.min(zoom, FAR) * lerp(1, 1.1, tall); look.set(me.x - Math.sin(yaw) * .8, 1.3, me.z - Math.cos(yaw) * .8); eye.set(look.x, 1.3 + 9.6 * z, look.z + 16.2 * z);
       /* FAR보다 더 줄이면: 점점 높이 올라가 섬 한가운데를 내려다봅니다. t가 1이면 섬 전체가 화면에 들어옵니다. */
-      if (zoom > FAR) { const t = Math.log(zoom / FAR) / Math.log(SKY / FAR), e = t * t * (3 - 2 * t), tn = Math.tan(fov * PI / 360), all = Math.max(47 / (tn * cam.aspect), 51 / tn), d0 = Math.hypot(9.6, 16.2) * z, d = d0 * Math.pow(all / d0, t), el = lerp(Math.atan2(9.6, 16.2), 1.44, e); look.set(lerp(look.x, 0, e), lerp(1.3, 0, e), lerp(look.z, 3, e)); eye.set(look.x, look.y + d * Math.sin(el), look.z + d * Math.cos(el)); }
+      if (zoom > FAR) { const t = Math.log(zoom / FAR) / Math.log(SKY / FAR), e = t * t * (3 - 2 * t), tn = Math.tan(fov * PI / 360), D = village.design, all = Math.max(D.span * .94 / (tn * cam.aspect), D.span * 1.02 / tn), d0 = Math.hypot(9.6, 16.2) * z, d = d0 * Math.pow(all / d0, t), el = lerp(Math.atan2(9.6, 16.2), 1.44, e); look.set(lerp(look.x, 0, e), lerp(1.3, 0, e), lerp(look.z, D.zc, e)); eye.set(look.x, look.y + d * Math.sin(el), look.z + d * Math.cos(el)); }
     }
     else if (me.zone.plot) {
       const [W, D] = me.zone.size; fov = lerp(34, 46, tall);
@@ -191,10 +191,15 @@ const camera = dt => {
 };
 $('b-sky').onclick = () => { setZoom(zoom > 2 ? 1 : SKY); if (zoom > 2) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
 /* 하늘에서 볼 때 집과 장소에 붙는 이름 */
-const marks = [...MV.PLOTS.map(p => ({ p, x: p.x, z: p.z + 3.4 })), { t: '수학 카페', x: 0, z: 4.6, c: 'place' }, { t: '배 타는 곳', x: 0, z: 49, c: 'place' }].map(m => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { ...m, d, on: false }; });
+const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
 let marksOn = false; const drawMarks = () => {
-  const on = MV.over > .3; if (!on && !marksOn) return; marksOn = on;
-  marks.forEach(m => { if (on) { const id = m.p && (village.town - 1) * MV.PER + m.p.id, o = id && net.homes.get(id), t = m.t || (o ? o.n : `공터 ${id}`), c = `mark ${m.c || (o ? o.me ? 'mine' : 'home' : 'lot')}`; if (m.d.textContent !== t) m.d.textContent = t; if (m.d.className !== c) m.d.className = c; } place(m, m.x, 0, m.z + (m.d.className === 'mark lot' ? -1.5 : m.p ? MV.over * 2.4 : 0), on); });
+  const on = MV.over > .3; if (!on && !marksOn) return; marksOn = on; const D = village.design, big = village.mark;
+  marks.forEach(m => {
+    if (!on || (m.k === 'big' && !big)) { place(m, 0, 0, 0, false); return; } let t, c = 'mark place', x = 0, z = 0;
+    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; }
+    else { const p = D.PLOTS[m.k], id = (village.town - 1) * MV.PER + p.id, o = net.homes.get(id); t = o ? o.n : `공터 ${id}`; c = `mark ${o ? o.me ? 'mine' : 'home' : 'lot'}`; x = p.x; z = p.z + (o ? p.up ? -4.4 : 3.4 + MV.over * 2.4 : 1.9); }
+    if (m.d.textContent !== t) m.d.textContent = t; if (m.d.className !== c) m.d.className = c; place(m, x, 0, z, true);
+  });
 };
 
 /* ---------- 한 걸음 ---------- */

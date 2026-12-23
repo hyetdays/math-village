@@ -83,21 +83,21 @@ MV.PAPER = {
 };
 
 /* ---------- 섬 ----------
- * 섬 하나에 공터가 8곳 있습니다. 1번 섬이 수학 마을이고, 빈 공터가 3곳보다 적어지면 다음 섬이 저절로 열립니다.
+ * 섬 하나에 공터가 8곳 있습니다. 1번 섬이 수학 마을이고, 처음부터 8번 섬까지 열려 있습니다. 빈 공터가 3곳보다 적어지면 다음 섬이 저절로 열립니다. 섬의 모양과 구조물은 isles.js에 있습니다.
  * 공터 번호는 이어집니다: 1번 섬 1~8, 2번 섬 9~16, … 바깥의 장소 이름은 v(1번 섬), v2, v3, … 입니다. */
-MV.PER = 8; MV.ISLES = 25;
+MV.PER = 8; MV.ISLES = 25; MV.START = 8;
 MV.isleOf = plot => Math.ceil(plot / MV.PER);
-MV.openIsles = plots => { const used = new Set(plots); let n = 1; used.forEach(p => { n = Math.max(n, MV.isleOf(p)); }); while (n < MV.ISLES && n * MV.PER - used.size < 3) n++; return n; };
+MV.openIsles = plots => { const used = new Set(plots); let n = MV.START; used.forEach(p => { n = Math.max(n, MV.isleOf(p)); }); while (n < MV.ISLES && n * MV.PER - used.size < 3) n++; return n; };
 /* leaf: 나뭇잎의 어두운 색과 밝은 색, land: 땅의 어두운 색과 밝은 색, fall: 늘 흩날리는 것, snow: 늘 쌓여 있는 눈 */
 const ISLE = [
   { n: '수학 마을', c: '#83cb5b' },
-  { n: '벚꽃 섬', c: '#ffb3c8', fall: 'petal', leaf: ['#e47f9f', '#ffd6e0'], land: ['#93d077', '#a8dc88'] },
-  { n: '단풍 섬', c: '#f0903c', fall: 'leaf', leaf: ['#c9502a', '#f9b548'], land: ['#c3ab50', '#d8c56e'] },
-  { n: '눈꽃 섬', c: '#d8f0fa', fall: 'snow', snow: .6, leaf: ['#8fbfd2', '#ffffff'], land: ['#dfeef6', '#f8fcff'] },
-  { n: '라벤더 섬', c: '#b79cf0', leaf: ['#7a5fc0', '#cbb7f4'], land: ['#94c07c', '#abd091'] },
-  { n: '레몬 섬', c: '#ffe04d', leaf: ['#c7a91f', '#fff07c'], land: ['#a6d05a', '#c2e172'] },
-  { n: '민트 섬', c: '#6fe0c6', leaf: ['#1c958d', '#93ead6'], land: ['#7ccca4', '#9bdeb9'] },
-  { n: '딸기 섬', c: '#ff7a86', leaf: ['#c4374c', '#ffa0a2'], land: ['#8dc868', '#a5d87f'] },
+  { n: '피보나치 섬', c: '#ffb3c8', fall: 'petal', leaf: ['#e47f9f', '#ffd6e0'], land: ['#93d077', '#a8dc88'] },
+  { n: '피타고라스 섬', c: '#f0903c', fall: 'leaf', leaf: ['#c9502a', '#f9b548'], land: ['#c3ab50', '#d8c56e'] },
+  { n: '프랙탈 섬', c: '#d8f0fa', fall: 'snow', snow: .6, leaf: ['#8fbfd2', '#ffffff'], land: ['#dfeef6', '#f8fcff'] },
+  { n: '무한대 섬', c: '#b79cf0', leaf: ['#7a5fc0', '#cbb7f4'], land: ['#94c07c', '#abd091'] },
+  { n: '벌집 섬', c: '#ffe04d', leaf: ['#c7a91f', '#fff07c'], land: ['#a6d05a', '#c2e172'] },
+  { n: '파이 섬', c: '#6fe0c6', leaf: ['#1c958d', '#93ead6'], land: ['#7ccca4', '#9bdeb9'] },
+  { n: '확률 섬', c: '#ff7a86', leaf: ['#c4374c', '#ffa0a2'], land: ['#8dc868', '#a5d87f'] },
 ];
 MV.isle = n => { if (n <= 1) return { ...ISLE[0], id: 1 }; const i = (n - 2) % (ISLE.length - 1), again = Math.floor((n - 2) / (ISLE.length - 1)); return { ...ISLE[i + 1], n: ISLE[i + 1].n + (again ? ` ${again + 1}` : ''), id: n }; };
 /* 바깥 장소 이름 → 섬 번호 (바깥이 아니면 0), 섬 번호 → 장소 이름 */

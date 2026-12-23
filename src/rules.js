@@ -11,10 +11,10 @@ export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
 export const onSale = (id, m) => { const s = Object.hasOwn(SALE, id) && SALE[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 40;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '7';
-/* 섬 하나에 공터 8곳. 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
-export const PER = 8, ISLES = 25, PLOTS = PER * ISLES;
-export const openIsles = plots => { const used = new Set(plots); let n = 1; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
+export const VERSION = '8';
+/* 섬 하나에 공터 8곳. 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
+export const PER = 8, ISLES = 25, START = 8, PLOTS = PER * ISLES;
+export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
 /* 장소 이름: 바깥 v, v2~v25 / 카페 c / 집 h1~h200 */
 export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 'v' || /^v([2-9]|1\d|2[0-5])$/.test(s) || (/^h[1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
 
