@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '6', fresh = v => {
+const VER = '7', fresh = v => {
   if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
 };
@@ -70,7 +70,7 @@ const acked = () => { if (!me.pend.length) { clearTimeout(sentT); sent = 0; } el
 const hear = {
   all: m => { scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv }])); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); meet(m.peers); },
   me: m => {
-    fresh(m.ver);
+    fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다
     const first = !up; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); setState('on'); net.onReady?.(m); }
     keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : '');

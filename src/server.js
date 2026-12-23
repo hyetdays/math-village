@@ -4,7 +4,7 @@
  * 로그인은 없습니다. 기기마다 만들어지는 "이어하기 코드"가 열쇠이고, 남에게는 그 코드로 만든 id만 보입니다. */
 import { DurableObject } from 'cloudflare:workers';
 
-import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles } from './rules.js';
+import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale } from './rules.js';
 
 const MAX_PEOPLE = 100, MAX_BOX = 30;
 
@@ -64,7 +64,9 @@ export class Village extends DurableObject {
   /* 한 사람이 창을 여러 개 열었어도 모두에게 */
   mine(id, f) { for (const w of this.ctx.getWebSockets()) { const b = this.at(w); if (b?.id === id) f(w, b); } }
   plots(not) { return this.sql.exec("SELECT json_extract(home, '$.plot') AS p FROM players WHERE home IS NOT NULL AND id != ?", not || '').toArray().map(r => r.p).filter(p => p > 0); }
-  me(ws, a, r) { this.send(ws, { t: 'me', gv: r?.gv || 0, box: this.box(a.id), ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
+  /* TEST_MONTH는 내 컴퓨터에서 시험할 때만 씁니다 */
+  month(now) { return +this.env.TEST_MONTH || monthOf(now); }
+  me(ws, a, r) { this.send(ws, { t: 'me', now: Date.now(), gv: r?.gv || 0, box: this.box(a.id), ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 8000) return;
@@ -98,6 +100,8 @@ export class Village extends DurableObject {
     if (m.t === 'home') {
       const r = this.row(a.id), h = cleanHome(m.h); if (!r || !h) return; const o = r.home, no = why => this.send(ws, { t: 'no', why, h: o });
       if (o) { if (h.k < o.k) h.k = o.k; for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else h.t = now;
+      /* 계절 상품은 파는 달에만 새로 살 수 있습니다. 이미 가진 것은 그대로 둡니다. */
+      for (const id in h.own) if (h.own[id] > (o?.own[id] || 0) && !onSale(id, this.month(now))) return no('season');
       if (!h.plot) return no('plot'); if (spent(h) + r.gv > r.pt) return no('poor');
       if (!o?.plot) {
         const used = this.plots(a.id);
@@ -116,7 +120,7 @@ export class Village extends DurableObject {
       const r = this.row(a.id), dest = String(m.to), q = this.row(dest), item = String(m.item), p = giftPrice(item), h = r?.home, no = why => this.send(ws, { t: 'nogift', why, gv: r.gv, h }); if (!r || !p) return;
       if (!q || dest === a.id) return no('who'); if (this.box(dest).length >= MAX_BOX) return no('full');
       const w = this.gifts.get(a.id) || { n: 5, t: now }; w.n = Math.min(5, w.n + (now - w.t) / 10000); w.t = now; this.gifts.set(a.id, w); if (w.n < 1) return no('soon');
-      if (m.bag) { if (stock(h, item) < 1) return no('none'); if (!--h.own[item]) delete h.own[item]; h.v = now; } else if (r.pt - spent(h) - r.gv < p) return no('poor');
+      if (m.bag) { if (stock(h, item) < 1) return no('none'); if (!--h.own[item]) delete h.own[item]; h.v = now; } else if (!onSale(item, this.month(now))) return no('season'); else if (r.pt - spent(h) - r.gv < p) return no('poor');
       w.n--; r.gv += p; this.sql.exec('UPDATE players SET home = ?, gv = ?, t = ? WHERE id = ?', h ? JSON.stringify(h) : null, r.gv, now, a.id); this.sql.exec('INSERT INTO gifts (dest, src, n, item, msg, t) VALUES (?, ?, ?, ?, ?, ?)', dest, a.id, r.n, item, text(m.msg, 30), now);
       if (m.bag) this.all({ t: 'house', id: a.id, n: r.n, h }); this.mine(a.id, (w2, b) => this.me(w2, b, r)); this.send(ws, { t: 'gave', n: q.n, item }); const box = this.box(dest); this.mine(dest, w2 => this.send(w2, { t: 'box', box })); return;
     }

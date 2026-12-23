@@ -29,16 +29,16 @@ const smooth = (pts, step = .6) => {
  * 가로세로 100칸짜리 정사각형에 섬을 위에서 본 모습으로 그립니다. mapX·mapZ는 마을 위치를 0~100으로 바꿉니다. */
 MV.mapX = x => x + 50; MV.mapZ = z => z + 47;
 MV.drawIsle = (cv, n, homes) => {
-  const g = cv.getContext('2d'), k = cv.width / 100, I = MV.isle(n), land = I.land || ['#7cc655', '#97da69'], id = p => (n - 1) * MV.PER + p.id;
+  const g = cv.getContext('2d'), k = cv.width / 100, S = MV.scape(n), snowy = S.snow > .9, land = snowy ? ['#cfdfee', '#eef5fc'] : S.land, id = p => (n - 1) * MV.PER + p.id;
   g.setTransform(k, 0, 0, k, 50 * k, 47 * k); g.fillStyle = '#86cfe2'; g.fillRect(-50, -47, 100, 100); g.lineCap = g.lineJoin = 'round';
   g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = .5; [[-46, -41], [41, -42], [-47, 40], [43, 44], [30, 49], [-34, 48], [46, -30], [-47, -28]].forEach(([x, z]) => { g.beginPath(); g.moveTo(x - 2.4, z); g.quadraticCurveTo(x - 1.2, z - 1.3, x, z); g.quadraticCurveTo(x + 1.2, z - 1.3, x + 2.4, z); g.stroke(); });
   const shape = (d, c) => { g.beginPath(); for (let i = 0; i <= 180; i++) { const th = i / 180 * PI * 2, r = shoreR(th) + d; g.lineTo(Math.cos(th) * r, Math.sin(th) * r); } g.closePath(); g.fillStyle = c; g.fill(); };
   shape(2, '#c6ebf0'); shape(.4, '#f8e3b0'); shape(-2.6, land[0]); shape(-3.2, land[1]);
   g.fillStyle = '#b07a4a'; g.fillRect(-1.6, 38, 3.2, 10); g.strokeStyle = '#8a5a34'; g.lineWidth = .3; for (let z = 39.2; z < 48; z += 1.4) { g.beginPath(); g.moveTo(-1.6, z); g.lineTo(1.6, z); g.stroke(); }
   g.beginPath(); g.ellipse(4.2, 46, 1.5, 2.9, 0, 0, 7); g.fillStyle = '#d9472f'; g.fill(); g.beginPath(); g.ellipse(4.2, 46, .9, 2, 0, 0, 7); g.fillStyle = '#fff3da'; g.fill();
-  const roads = PATHS.map(p => smooth(p, 1.5)); [['#dcb878', 4], ['#f6e2b0', 3.2]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; roads.forEach(q => { g.beginPath(); q.forEach(p => g.lineTo(p.x, p.z)); g.stroke(); }); g.beginPath(); g.arc(0, 0, RING, 0, 7); g.stroke(); });
+  const roads = PATHS.map(p => smooth(p, 1.5)); [[snowy ? '#cdbb98' : '#dcb878', 4], [snowy ? '#f3ead6' : '#f6e2b0', 3.2]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; roads.forEach(q => { g.beginPath(); q.forEach(p => g.lineTo(p.x, p.z)); g.stroke(); }); g.beginPath(); g.arc(0, 0, RING, 0, 7); g.stroke(); });
   g.beginPath(); g.arc(0, 0, PLAZA, 0, 7); g.fillStyle = '#e8957a'; g.fill(); g.beginPath(); g.arc(0, 0, PLAZA - .9, 0, 7); g.fillStyle = '#f8ebca'; g.fill();
-  const leaf = { pine: '#3d9a68', pink: '#f5a5b9', gold: '#efb846' }; (MV.trees || []).forEach(t => { const r = (t.kind === 'pine' ? 1.15 : 1.4) * t.s; g.beginPath(); g.arc(t.x + .35, t.z + .45, r, 0, 7); g.fillStyle = 'rgba(30,80,40,.2)'; g.fill(); g.beginPath(); g.arc(t.x, t.z, r, 0, 7); g.fillStyle = I.leaf ? I.leaf[0] : leaf[t.kind] || '#5fb552'; g.fill(); g.beginPath(); g.arc(t.x - .25 * r, t.z - .28 * r, r * .56, 0, 7); g.fillStyle = I.leaf ? I.leaf[1] : 'rgba(255,255,255,.28)'; g.fill(); });
+  const leaf = { pine: '#3d9a68', pink: '#f5a5b9', gold: '#efb846' }, dye = t => (S.on && (t.kind === 'pine' ? S.pine : S.all || !leaf[t.kind])) ? (Math.sin(t.x * 1.7 + t.z * 2.3) > 0 ? S.A : S.B) : null; (MV.trees || []).forEach(t => { const r = (t.kind === 'pine' ? 1.15 : 1.4) * t.s; g.beginPath(); g.arc(t.x + .35, t.z + .45, r, 0, 7); g.fillStyle = 'rgba(30,80,40,.2)'; g.fill(); g.beginPath(); g.arc(t.x, t.z, r, 0, 7); const q = dye(t); g.fillStyle = q ? snowy ? q[0] : q[+(q === S.B)] : leaf[t.kind] || '#5fb552'; g.fill(); g.beginPath(); g.arc(t.x - .25 * r, t.z - .28 * r, r * .56, 0, 7); g.fillStyle = snowy ? 'rgba(255,255,255,.92)' : q ? q[1] : 'rgba(255,255,255,.28)'; g.fill(); });
   const box = (x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
   /* 카페 */
   box(-6.4, -3.4, 12.8, 6, .5, '#fff3da'); box(-1.1, -.4, 2.2, 3, .3, '#23807b'); [-4.4, 3].forEach(x => box(x, -.2, 1.8, 1.5, .2, '#a9dbe8')); box(-7.2, -8, 14.4, 5, .8, '#23807b'); for (let i = 0; i < 9; i++) box(-7.2 + i * 1.6, -3.2, 1.6, 1.5, [0, 0, .7, .7], i % 2 ? '#fffaf0' : '#e8604c');
@@ -158,7 +158,7 @@ const buildCafe = night => {
   /* 간판 */
   [-2.3, 2.3].forEach(x => k.add(cyl(.08, .08, 1.2, 8), wood, { x, y: 5.1, z: 2.7 }));
   k.add(rbox(6, 1.5, .28, .16), wood, { y: 5.85, z: 2.75 }); k.add(rbox(6.24, 1.72, .16, .16), '#ffc145', { y: 5.85, z: 2.68 });
-  const body = k.mesh(MV.paint().clone()); mats.push(body.material); g.add(body);
+  const body = k.mesh(MV.outdoor(MV.paint().clone(), '', 0, 1)); mats.push(body.material); g.add(body);
   const sign = MV.panel(MV.canvasTex(1024, 240, (c, w, h) => {
     c.fillStyle = '#7c4b33'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff6df'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = `150px ${MV.TITLE}`; c.fillText('수학 카페', w / 2, h / 2 + 8); c.fillStyle = '#ffc966'; c.font = '700 110px Georgia, serif'; c.fillText('π', 105, h / 2); c.fillText('√', w - 105, h / 2);
@@ -190,10 +190,7 @@ const buildCafe = night => {
 MV.buildVillage = opt => {
   const scene = new T.Scene(), r = MV.seeded(20), solids = [], spots = [], seats = [];
   const L = MV.daylight(12); let town = 1, homesNow = new Map();
-  /* 섬마다 다른 색: 초록색 부분만 그 섬의 색으로 바꿉니다 */
-  const theme = { on: { value: 0 }, leaf: [{ value: new T.Color() }, { value: new T.Color() }], land: [{ value: new T.Color() }, { value: new T.Color() }] };
-  const tinted = (m, kind) => { const was = m.onBeforeCompile; m.onBeforeCompile = (s, g) => { was?.call(m, s, g); s.uniforms.uOn = theme.on; s.uniforms.uLo = theme[kind][0]; s.uniforms.uHi = theme[kind][1]; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uOn; uniform vec3 uLo; uniform vec3 uHi;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 c = diffuseColor.rgb; float g = uOn * smoothstep(0.05, 0.13, c.g - max(c.r, c.b)); diffuseColor.rgb = mix(c, mix(uLo, uHi, clamp((dot(c, vec3(0.3, 0.6, 0.1)) - ${kind === 'leaf' ? '0.15) / 0.34' : '0.36) / 0.16'}, 0.0, 1.0)), g); }`); }; m.customProgramCacheKey = () => 'tint-' + kind + (was && was !== T.Material.prototype.onBeforeCompile ? '-see' : ''); return m; };
+  let season = '', decor = null; const outdoor = MV.outdoor, fallen = MV.buildFall(); scene.add(fallen.mesh);   // 계절 색과 눈, 꽃잎은 season.js
   scene.fog = new T.Fog(L.low, MV.fogNear, 104);
 
   /* ---------- 빛과 하늘 ---------- */
@@ -226,9 +223,9 @@ MV.buildVillage = opt => {
   };
   const flat = (geo, mat, y = 0) => { const m = new T.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
   const up = { side: T.DoubleSide };
-  flat(polar(Array.from({ length: 27 }, (_, i) => R => [R * i / 26, 0]), 128, 9), tinted(new T.MeshLambertMaterial({ map: grassTex, ...up }), 'land'));
-  flat(polar([R => [R, 0], R => [R + .35, -.12], R => [R + .5, -.4]], 160, 9), tinted(new T.MeshLambertMaterial({ color: '#5ea544', ...up }), 'land'));
-  flat(polar([R => [R + .3, -.36], R => [R + 2, -.42], R => [R + 3.6, -.62], R => [R + 6, -1.3]], 128, 9), new T.MeshLambertMaterial({ color: '#f6e0ae', ...up }));
+  flat(polar(Array.from({ length: 27 }, (_, i) => R => [R * i / 26, 0]), 128, 9), outdoor(new T.MeshLambertMaterial({ map: grassTex, ...up }), 'land'));
+  flat(polar([R => [R, 0], R => [R + .35, -.12], R => [R + .5, -.4]], 160, 9), outdoor(new T.MeshLambertMaterial({ color: '#5ea544', ...up }), 'land'));
+  flat(polar([R => [R + .3, -.36], R => [R + 2, -.42], R => [R + 3.6, -.62], R => [R + 6, -1.3]], 128, 9), outdoor(new T.MeshLambertMaterial({ color: '#f6e0ae', ...up }), '', .5));
   const seaTex = MV.canvasTex(512, 512, (g, w) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); const q = MV.seeded(9); g.strokeStyle = 'rgba(110,190,215,.42)'; g.lineWidth = 7; g.lineCap = 'round'; for (let i = 0; i < 34; i++) { const x = q() * w, y = q() * w, s = 24 + q() * 34; [-w, 0, w].forEach(o => { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + s / 2, y - 12, x + o + s, y); g.stroke(); }); } }, true);
   seaTex.repeat.set(26, 26);
   const sg = new T.PlaneGeometry(300, 300, 90, 90); sg.rotateX(-PI / 2);
@@ -237,7 +234,7 @@ MV.buildVillage = opt => {
 
   /* ---------- 길 ---------- */
   const pathTex = MV.canvasTex(256, 256, (g, w) => { g.fillStyle = '#ecd3a1'; g.fillRect(0, 0, w, w); const q = MV.seeded(8); for (let i = 0; i < 46; i++) { g.fillStyle = q() < .5 ? '#e2c48c' : '#f4dfb4'; g.beginPath(); g.ellipse(q() * w, q() * w, 4 + q() * 9, 3 + q() * 5, q() * 3, 0, 7); g.fill(); } }, true);
-  const pathM = new T.MeshLambertMaterial({ map: pathTex, ...up }), edgeM = new T.MeshLambertMaterial({ color: '#cfae74', ...up });
+  const pathM = outdoor(new T.MeshLambertMaterial({ map: pathTex, ...up }), '', .62), edgeM = outdoor(new T.MeshLambertMaterial({ color: '#cfae74', ...up }), '', .85);
   const ribbon = (pts, w, loop) => {
     const P = [], U = [], N = [], I = [], n = pts.length, cols = 4;
     pts.forEach((p, i) => { const a = pts[loop ? (i - 1 + n) % n : Math.max(0, i - 1)], b = pts[loop ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; for (let j = 0; j <= cols; j++) { const o = (j / cols - .5) * w, x = p.x - dz / l * o, z = p.z + dx / l * o; P.push(x, 0, z); N.push(0, 1, 0); U.push(x / 5, z / 5); } if (i < n - 1 || loop) for (let j = 0; j < cols; j++) { const A = i * (cols + 1) + j, B = ((i + 1) % n) * (cols + 1) + j; I.push(A, A + 1, B, A + 1, B + 1, B); } });
@@ -253,7 +250,7 @@ MV.buildVillage = opt => {
     const c = w / 2, q = MV.seeded(4); g.fillStyle = '#d9b98f'; g.fillRect(0, 0, w, w);
     const rows = 14; for (let i = rows; i > 0; i--) { const R = c * i / rows, r0 = c * (i - 1) / rows, n = Math.max(6, Math.round(i * 5.6)), off = q() * 6; for (let j = 0; j < n; j++) { const a = off + j / n * PI * 2, b = off + (j + 1) / n * PI * 2, gp = 3.2 / R; g.fillStyle = i === rows ? '#e58e6f' : ['#f5dfb8', '#f0d5a8', '#f8e7c8', '#ecd0a4'][Math.floor(q() * 4)]; g.beginPath(); g.arc(c, c, R - 3, a + gp, b - gp); g.arc(c, c, r0 + 3, b - gp * 1.1, a + gp * 1.1, true); g.closePath(); g.fill(); } }
   });
-  flat(disc(PLAZA + .35, 72, 12), edgeM, .036); flat(disc(PLAZA, 72, 12), new T.MeshLambertMaterial({ map: plazaTex, ...up }), .045);
+  flat(disc(PLAZA + .35, 72, 12), edgeM, .036); flat(disc(PLAZA, 72, 12), outdoor(new T.MeshLambertMaterial({ map: plazaTex, ...up }), '', .5), .045);
   const fibTex = MV.canvasTex(1024, 1024, (g, w) => {
     const c = w / 2; g.fillStyle = '#2c918b'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); g.fillStyle = '#fff3d3'; g.beginPath(); g.arc(c, c, c - 26, 0, 7); g.fill();
     /* 한 변이 1,1,2,3,5,8인 정사각형들 */
@@ -266,10 +263,10 @@ MV.buildVillage = opt => {
   });
   const fib = flat(disc(3.3, 48, 6), new T.MeshLambertMaterial({ map: fibTex, transparent: true, ...up }), .055); fib.position.z = 9;
 
-  const k = new Kit();   // 움직이지 않는 것들
+  const k = new Kit(), tk = new Kit();   // 움직이지 않는 것들, 나무와 덤불
   /* ---------- 공터 ---------- */
   const lotTex = MV.canvasTex(256, 256, (g, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#a9dd74' : '#b6e583'; g.fillRect(i * w / 8, 0, w / 8, w); } g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 5; g.setLineDash([14, 11]); g.strokeRect(12, 12, w - 24, w - 24); });
-  const lotM = new T.MeshLambertMaterial({ map: lotTex, ...up });
+  const lotM = outdoor(new T.MeshLambertMaterial({ map: lotTex, ...up }), 'lot');
   const lots = {};
   MV.PLOTS.forEach(p => {
     const g = new T.PlaneGeometry(p.w, p.d, 8, 8); g.rotateX(-PI / 2); const m = flat(g, lotM, .02); m.position.x = p.x; m.position.z = p.z;
@@ -278,7 +275,7 @@ MV.buildVillage = opt => {
     posts.forEach(([x, z]) => { pk.add(cyl(.1, .12, .8, 8), '#a06c48', { x, y: .4, z }); pk.add(ball(.13, 10, 7), '#ffc145', { x, y: .83, z }); mine.push({ x, z, r: .14 }); });
     const rope = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, sag = -.2 * Math.sin(t * PI); pk.add(caps(.03, l / 5 - .03), '#fff3d6', { x: a[0] + dx * t, y: .72 + sag, z: a[1] + dz * t, rz: PI / 2, ry: -Math.atan2(dz, dx) }); } };
     rope(posts[5], posts[6]); rope(posts[6], posts[0]); rope(posts[0], posts[1]); rope(posts[1], posts[2]); rope(posts[2], posts[3]); rope(posts[3], posts[4]); solids.push(...mine);
-    const fence = pk.mesh(); scene.add(fence);
+    const fence = pk.mesh(MV.outPaint()); scene.add(fence);
     const sx = p.x + 2.7, sz = z1 + .15;
     k.add(cyl(.09, .11, 1.3, 8), '#8a5a3c', { x: sx, y: .65, z: sz - .06 }); k.add(rbox(1.75, 1.05, .14, .07), '#a9714b', { x: sx, y: 1.45, z: sz }); solids.push({ x: sx, z: sz, r: .3 });
     const word = (a, b) => (g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; g.fillText(a, w / 2, 58, w - 20); g.font = `27px ${MV.TITLE}`; g.fillStyle = '#c0604a'; g.fillText(b, w / 2, 112); };
@@ -355,23 +352,23 @@ MV.buildVillage = opt => {
     for (const p of MV.PLOTS) if (Math.abs(x - p.x) < p.w / 2 + m + .3 && z > p.z - p.d / 2 - m - .3 && z < p.z + p.d / 2 + m + (m > 1 ? 4.8 : 1.6)) return false;
     for (const c of curves) if (segDist(x, z, c) < 1.4 + m) return false; return !solids.some(s => s.r && Math.hypot(x - s.x, z - s.z) < s.r + m + .4);
   };
-  const atMap = (x, z) => Math.hypot(x - 3.5, z - 15.1) < 2.7;   // 섬 지도 앞은 비워 둡니다
+  const atMap = (x, z) => Math.hypot(x - 3.5, z - 15.1) < 2.7 || Math.hypot(Math.abs(x) - 5, z - 28.6) < 3 || (Math.abs(x) < 8 && z > 13 && z < 16);   // 섬 지도와 계절 장식 앞은 비워 둡니다
   let n = 0; const drawnTrees = MV.trees = [];
   for (let i = 0; i < 4000 && n < 66; i++) {
     const th = r() * PI * 2, R = shoreR(th), d = n < 42 ? R - 1.7 - r() * 4.4 : r() * R, x = Math.cos(th) * d, z = Math.sin(th) * d; if (!clear(x, z, 1.15) || (z > 24 && Math.abs(x) < 6)) continue;
     const kind = z < -26 && r() < .5 ? 'pine' : ['round', 'round', 'round', 'fruit', 'pine', 'pink', 'gold'][Math.floor(r() * 7)], s = .86 + r() * .42;
-    const off = atMap(x, z); (off ? new Kit() : k).at(x, 0, z, r() * 6, s, q => tree(q, r, kind)); solids.push({ x, z, r: .5 * s, off }); if (!off) drawnTrees.push({ x, z, s, kind }); n++;
+    const off = atMap(x, z); (off ? new Kit() : tk).at(x, 0, z, r() * 6, s, q => tree(q, r, kind)); solids.push({ x, z, r: .5 * s, off }); if (!off) drawnTrees.push({ x, z, s, kind }); n++;
   }
-  for (let i = 0, m = 0; i < 1500 && m < 38; i++) { const x = (r() - .5) * 84, z = (r() - .5) * 80; if (!clear(x, z, .55)) continue; const s = .7 + r() * .4, off = atMap(x, z); (off ? new Kit() : k).at(x, 0, z, r() * 6, s, q => { q.add(ball(1, 11, 8), '#3f9a47', { y: .3, sx: .72, sy: .52, sz: .62, top: '#8fd460' }); q.add(ball(1, 10, 7), '#3f9a47', { x: .5, y: .22, sx: .42, sy: .36, sz: .42, top: '#8fd460' }); if (m % 2) for (let j = 0; j < 5; j++) q.add(ball(.075, 6, 5), '#ff8fab', { x: Math.cos(j * 2.4) * .45, y: .56 + (j % 2) * .1, z: .22 + Math.sin(j * 2.4) * .3 }); }); solids.push({ x, z, r: .55 * s, off }); m++; }
+  for (let i = 0, m = 0; i < 1500 && m < 38; i++) { const x = (r() - .5) * 84, z = (r() - .5) * 80; if (!clear(x, z, .55)) continue; const s = .7 + r() * .4, off = atMap(x, z); (off ? new Kit() : tk).at(x, 0, z, r() * 6, s, q => { q.add(ball(1, 11, 8), '#3f9a47', { y: .3, sx: .72, sy: .52, sz: .62, top: '#8fd460' }); q.add(ball(1, 10, 7), '#3f9a47', { x: .5, y: .22, sx: .42, sy: .36, sz: .42, top: '#8fd460' }); if (m % 2) for (let j = 0; j < 5; j++) q.add(ball(.075, 6, 5), '#ff8fab', { x: Math.cos(j * 2.4) * .45, y: .56 + (j % 2) * .1, z: .22 + Math.sin(j * 2.4) * .3 }); }); solids.push({ x, z, r: .55 * s, off }); m++; }
   const fk = new Kit(), FC = ['#ff8fab', '#ffd34f', '#ffffff', '#ff7a5c', '#b795ef'];
   for (let i = 0, m = 0; i < 1500 && m < 44; i++) { const x = (r() - .5) * 82, z = (r() - .5) * 78; if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); for (let j = 0; j < q; j++) flower(fk, x + Math.cos(j * 2.4) * .34 * Math.sqrt(j), z + Math.sin(j * 2.4) * .34 * Math.sqrt(j), c, .9 + r() * .5); m++; }
   /* 나를 가리는 나무·소품은 화면에서 내 둘레만 촘촘한 점무늬로 비워 냅니다 */
-  const hole = { value: new T.Vector3(0, 0, -20) }, seeM = MV.paint().clone(); seeM.onBeforeCompile = s => {
+  const hole = { value: new T.Vector3(0, 0, -20) }, see = () => { const m = MV.paint().clone(); m.onBeforeCompile = s => {
     s.uniforms.uHole = hole; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uHole;
       float mvDot(vec2 p) { vec2 q = mod(floor(p), 4.0); float a = mod(q.x, 2.0) * 2.0 + mod(q.x + q.y, 2.0); vec2 h = floor(q * 0.5); float b = mod(h.x, 2.0) * 2.0 + mod(h.x + h.y, 2.0); return (a * 4.0 + b + 0.5) / 16.0; }
       void main() {
         vec3 mvP = -vViewPosition; if (mvP.z > uHole.z + 0.35) { float d = distance(mvP.xy / -mvP.z, uHole.xy / -uHole.z); if (smoothstep(0.066, 0.108, d) < mvDot(gl_FragCoord.xy)) discard; }`);
-  };
+  }; return m; }, decorM = outdoor(see());
   /* 섬 지도 (광장 앞)와 배 (부두 끝) */
   k.at(3.5, 0, 15.1, -.3, 1, k => { [-.85, .85].forEach(x => k.add(cyl(.08, .1, 2.2, 8), '#8a5a3c', { x, y: 1.1, z: -.1 })); k.add(rbox(2.15, 1.5, .14, .08), '#a9714b', { y: 1.5 }); k.at(0, 2.36, 0, 0, 1, k => { k.add(rbox(1.3, .12, .5, .05), '#ff6f59', { x: -.58, rz: .3 }); k.add(rbox(1.3, .12, .5, .05), '#ff6f59', { x: .58, rz: -.3 }); }); });
   scene.add(MV.panel(MV.canvasTex(512, 344, (g, w, h) => {
@@ -383,9 +380,9 @@ MV.buildVillage = opt => {
   [-.85, 0, .85].forEach(q => solids.push({ x: 3.5 + Math.cos(.3) * q, z: 15.1 + Math.sin(.3) * q, r: .34 })); spots.push({ x: 3.1, z: 16.2, r: 1.8, label: '섬 지도 보기', act: 'map' }, { x: 0, z: 46.4, r: 2.4, label: '배 타기', act: 'map' });
   const boatK = new Kit(), half = () => new T.SphereGeometry(1, 28, 9, 0, PI * 2, PI / 2, PI / 2); boatK.add(half(), '#b06d43', { y: .72, sx: 1.02, sy: .95, sz: 2.3, top: '#d8955f' }); boatK.add(cyl(1, 1, .08, 28), '#f0dcb6', { y: .56, sx: .98, sz: 2.2 }); boatK.add(torus(1, .055, 8, 36), '#fff6df', { y: .73, rx: PI / 2, sx: 1.03, sy: 2.3, sz: 1 }); [.95, -1.15].forEach(z => boatK.add(rbox(1.5, .1, .38, .04), '#c48f62', { y: .76, z })); boatK.add(cyl(.06, .08, 3.5, 10), '#8a5a3c', { y: 2.3, z: -.25 });
   { const tri = new T.Shape([new T.Vector2(0, 0), new T.Vector2(1.75, 0), new T.Vector2(0, 2.6)]); boatK.add(new T.ExtrudeGeometry(tri, { depth: .05, bevelEnabled: false }), '#fffaf0', { y: 1.15, z: -.1, x: .025, ry: -PI / 2 }); const jib = new T.Shape([new T.Vector2(0, 0), new T.Vector2(-1.15, 0), new T.Vector2(0, 2.1)]); boatK.add(new T.ExtrudeGeometry(jib, { depth: .05, bevelEnabled: false }), '#ff8f7a', { y: 1.15, z: -.42, x: .025, ry: -PI / 2 }); }
-  boatK.add(rbox(.05, .34, .6, .02), '#ffc145', { y: 3.95, z: .06 }); const boat = boatK.mesh(MV.paint()); boat.position.set(2.85, -.5, 46.3); boat.rotation.y = .08; scene.add(boat);
+  boatK.add(rbox(.05, .34, .6, .02), '#ffc145', { y: 3.95, z: .06 }); const boat = boatK.mesh(MV.outPaint()); boat.position.set(2.85, -.5, 46.3); boat.rotation.y = .08; scene.add(boat);
   boat.add(MV.panel(MV.canvasTex(128, 128, g => { g.fillStyle = '#23807b'; g.font = 'italic 900 118px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('π', 64, 62); }), .8, .8, { x: -.045, y: 1.95, z: .42, ry: -PI / 2, clear: 1 }));
-  scene.add(k.mesh(tinted(seeM, 'leaf')), fk.mesh(tinted(MV.paint().clone(), 'leaf'), false));
+  const flowers = fk.mesh(MV.paint().clone(), false); scene.add(k.mesh(outdoor(see(), 'leaf')), tk.mesh(outdoor(see(), 'tree')), flowers);
 
   /* ---------- 매 프레임 ---------- */
   const F = new T.Vector3(), DR = new T.Vector3(), HP = new T.Vector3(), RY = new T.Ray(), cafeBox = new T.Box3(new T.Vector3(-6.9, 0, -7.2), new T.Vector3(6.9, 7.6, 2.5));
@@ -404,10 +401,16 @@ MV.buildVillage = opt => {
   };
   const tint = () => { for (const id in lots) lots[id].home?.g.userData.glass.color.set('#bfe6f2').lerp(new T.Color('#ffd98a'), glow01); };
   /* 다른 섬으로 바꾸기 */
-  const setTown = n => { if (n === town) return; town = n; const I = MV.isle(n); theme.on.value = I.leaf ? 1 : 0; if (I.leaf) ['leaf', 'land'].forEach(k => I[k].forEach((c, i) => theme[k][i].value.set(c))); rul.userData.redraw(); setHomes(homesNow); };
+  const setTown = n => { if (n === town) return; town = n; dress(); rul.userData.redraw(); setHomes(homesNow); };
+  /* 계절과 섬에 맞는 색 입히기, 계절이 바뀌면 장식도 바꾸기 */
+  const dress = () => { const q = MV.scape(town, season); MV.setScape(q); fallen.set(q.fall); flowers.visible = q.snow < .9; water.material.color.set(season === 'winter' ? '#c4e8f4' : '#7fd8ea'); };
+  const setSeason = se => {
+    if (se === season) return; season = se; if (decor) { scene.remove(decor.group); decor.group.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); [[solids, decor.solids], [spots, decor.spots]].forEach(([all, mine]) => mine.forEach(q => { const i = all.indexOf(q); if (i >= 0) all.splice(i, 1); })); }
+    decor = MV.buildDecor(se, glowPos, decorM); scene.add(decor.group); solids.push(...decor.solids); spots.push(...decor.spots); dress();
+  };
   const own = id => MV.isleOf(id) === town ? lots[(id - 1) % MV.PER + 1] : null;
   const light = hour => {
-    const d = MV.daylight(hour); sky.material.uniforms.a.value = d.top; sky.material.uniforms.b.value = d.low; scene.fog.color.copy(d.low); amb.color.copy(d.amb); amb.groundColor.copy(d.gnd); amb.intensity = d.ai; sun.color.copy(d.sun); sun.intensity = d.si;
+    setSeason(MV.season()); const d = MV.daylight(hour); sky.material.uniforms.a.value = d.top; sky.material.uniforms.b.value = d.low; scene.fog.color.copy(d.low); amb.color.copy(d.amb); amb.groundColor.copy(d.gnd); amb.intensity = d.ai; sun.color.copy(d.sun); sun.intensity = d.si;
     sea.material.color.copy(d.sea).lerp(new T.Color('#ffffff'), .12); bulbM.emissiveIntensity = d.glow * 1.6; glow.material.opacity = d.glow * .8; glow.visible = d.glow > .02; cafe.userData.glass.color.set('#ffffff').lerp(new T.Color('#9fc4d6'), (1 - d.glow) * .3); cloudMat.emissiveIntensity = .25 * (1 - d.glow * .8); glow01 = d.glow; tint();
   };
   return {
@@ -430,7 +433,7 @@ MV.buildVillage = opt => {
       const far0 = Math.max(0, cam.position.y - 18), ov = MV.over, sx = focus.x * (1 - ov), sz = focus.z * (1 - ov) + 3 * ov, sd = 1 + ov * 1.1; MV.fogNear = scene.fog.near = 46 + far0 * 4; scene.fog.far = 104 + far0 * 7;
       const S = sun.shadow.camera, wide = Math.round(26 + ov * 30); if (S.right !== wide) { S.left = -wide; S.right = wide; S.top = wide - 2; S.bottom = 2 - wide; S.far = 95 + ov * 70; S.updateProjectionMatrix(); }
       sun.target.position.set(sx, 0, sz); sun.position.set(sx - 17 * sd, 34 * sd, sz + 27 * sd);
-      seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); foam.scale.set(1 + w * .008, 1, 1 + w * .008); foam.material.opacity = .55 + w * .2;
+      fallen.update(dt, focus, glow01); seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); foam.scale.set(1 + w * .008, 1, 1 + w * .008); foam.material.opacity = .55 + w * .2;
       clouds.rotation.y = time * .0035; boat.position.y = -.5 + Math.sin(time * 1.1) * .06; boat.rotation.z = Math.sin(time * .9) * .035; dode.rotation.y = time * .5; dode.position.y = 2.25 + Math.sin(time * 1.4) * .06;
       for (let i = 0; i < 40; i++) { const u = (time * .75 + i * .173) % 1, a = i * 2.4; dm.makeTranslation(8.4 + Math.cos(a) * (.6 + u * .75), 1.62 + u * .5 - u * u * 1.65, 8.6 + Math.sin(a) * (.6 + u * .75)); drops.setMatrixAt(i, dm); } drops.instanceMatrix.needsUpdate = true;
       cafe.userData.puff.forEach((p, i) => { const u = (time * .16 + i / 4) % 1; p.position.set(2.9 + Math.sin(u * 5 + i) * .35, 10.2 + u * 2.9, -2.3); p.scale.setScalar(.35 + u * 1.05); p.material.opacity = .75 * Math.sin(u * PI) * fade; });

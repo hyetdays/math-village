@@ -34,7 +34,7 @@ const buildOut = h => {
     k.add(rbox(2.3, .14, .95, .04), cream, { y: 3.12, z: f + .35 }); for (let i = 0; i < 8; i++) k.add(cyl(.035, .035, .6, 6), cream, { x: -1.05 + i * .3, y: 3.45, z: f + .78 }); k.add(caps(.05, 2.2), cream, { y: 3.76, z: f + .78, rz: PI / 2 }); [-1.1, 1.1].forEach(x => k.add(caps(.05, .8), cream, { x, y: 3.76, z: f + .38, rx: PI / 2 }));
   }
   rear = 1; k.at(0, 0, 0, PI, 1, () => { const q = h.k ? 1.6 : 1.3; win(-q, 1.6, h.k ? 1.1 : .8, 1); win(q, 1.6, h.k ? 1.1 : .8, 1); }); rear = 0;
-  const body = k.mesh(MV.paint().clone()); g.add(body); const gm = new T.MeshBasicMaterial({ color: '#bfe6f2' });
+  const body = k.mesh(MV.outdoor(MV.paint().clone(), '', 0, 1)); g.add(body); const gm = new T.MeshBasicMaterial({ color: '#bfe6f2' });
   panes.forEach(([a, x, y, z, round, b, back]) => { const m = new T.Mesh(round ? new T.CircleGeometry(a, 24) : new T.PlaneGeometry(a, b), gm); m.position.set(back ? -x : x, y, back ? -z : z); if (back) m.rotation.y = PI; g.add(m); });
   g.userData.mats = [body.material, gm]; g.userData.glass = gm; return g;
 };
@@ -48,7 +48,7 @@ MV.buildYard = (p, h) => {
   for (let i = 0; f + 1.1 + i * .62 < z1 + .3; i++) k.add(cyl(.36, .38, .07, 14), i % 2 ? '#f0d5a8' : '#e6c592', { x: p.x + (i % 2 ? .12 : -.12), y: .05, z: f + 1.1 + i * .62, sz: .8 });
   k.add(cyl(.05, .06, .9, 8), wood, { x: p.x - 1.75, y: .45, z: z1 - .5 }); k.add(rbox(.36, .32, .5, .12), MV.ROOFS[h.rf], { x: p.x - 1.75, y: 1.02, z: z1 - .5 }); k.add(rbox(.04, .2, .05, .01), yel, { x: p.x - 1.55, y: 1.16, z: z1 - .58 }); solids.push({ x: p.x - 1.75, z: z1 - .5, r: .22 });
   const col = ['#ff8fab', '#ffd34f', '#fff', '#b795ef']; for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, x = p.x + s * (3.1 + (i % 3) * .42), z = f + .7 + Math.floor(i / 2) * .34; k.add(cyl(.018, .022, .28, 5), '#4d9a45', { x, y: .14, z }); for (let j = 0; j < 5; j++) { const a = j * PI * .4; k.add(ball(1, 6, 4), col[i % 4], { x: x + Math.cos(a) * .08, y: .3, z: z + Math.sin(a) * .08, sx: .066, sy: .03, sz: .066 }); } k.add(ball(.04, 6, 5), yel, { x, y: .315, z }); }
-  const m = k.mesh(); return { mesh: m, solids };
+  const m = k.mesh(MV.outPaint()); return { mesh: m, solids };
 };
 
 /* ---------- 집 안 ---------- */

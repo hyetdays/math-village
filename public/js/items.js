@@ -1,5 +1,5 @@
 /* 집과 소품 목록
- * 값(p)은 모두 점수이고 10점 단위입니다. 새 소품은 ITEMS에 한 줄 추가하면 가게에 나옵니다.
+ * 값(p)은 모두 점수이고 10점 단위입니다. 늘 파는 소품은 ITEMS에, 계절 상품은 goods.js에 한 줄 추가하면 가게에 나옵니다.
  * w·d: 차지하는 바닥 크기, wall: 뒷벽에 거는 것(y: 높이), rug: 깔개, seat: 앉는 자리 [x, z, 방향, 높이]
  * make(k, add): k에 조각을 더하고, 그림이 필요한 것은 add(메시)로 붙입니다. 정면은 +z입니다. */
 (() => {
@@ -64,7 +64,7 @@ MV.ITEMS = [
   { id: 'w1', n: '줄무늬 벽지', p: 30, c: 4, paper: 'wp' }, { id: 'w2', n: '물방울 벽지', p: 30, c: 4, paper: 'wp' }, { id: 'w3', n: '모눈종이 벽지', p: 40, c: 4, paper: 'wp' }, { id: 'w4', n: '밤하늘 벽지', p: 50, c: 4, paper: 'wp' },
   { id: 'f1', n: '체크 타일', p: 30, c: 4, paper: 'fl' }, { id: 'f2', n: '삼각형 마루', p: 40, c: 4, paper: 'fl' }, { id: 'f3', n: '벌집 타일', p: 40, c: 4, paper: 'fl' }, { id: 'f4', n: '포근한 카펫', p: 30, c: 4, paper: 'fl' },
 ];
-const byId = new Map(MV.ITEMS.map(i => [i.id, i])); MV.item = id => byId.get(id);
+const byId = new Map(MV.ITEMS.map(i => [i.id, i])); MV.item = id => byId.get(id); MV.addGoods = l => l.forEach(i => { MV.ITEMS.push(i); byId.set(i.id, i); });   // 계절 상품은 goods.js
 MV.MAX_PUT = 40;
 
 /* 벽지·바닥 무늬. [그리기, 한 장이 덮는 크기] */
@@ -88,12 +88,12 @@ MV.PAPER = {
 MV.PER = 8; MV.ISLES = 25;
 MV.isleOf = plot => Math.ceil(plot / MV.PER);
 MV.openIsles = plots => { const used = new Set(plots); let n = 1; used.forEach(p => { n = Math.max(n, MV.isleOf(p)); }); while (n < MV.ISLES && n * MV.PER - used.size < 3) n++; return n; };
-/* leaf: 나뭇잎의 어두운 색과 밝은 색, land: 땅의 어두운 색과 밝은 색 */
+/* leaf: 나뭇잎의 어두운 색과 밝은 색, land: 땅의 어두운 색과 밝은 색, fall: 늘 흩날리는 것, snow: 늘 쌓여 있는 눈 */
 const ISLE = [
   { n: '수학 마을', c: '#83cb5b' },
-  { n: '벚꽃 섬', c: '#ffb3c8', leaf: ['#e47f9f', '#ffd6e0'], land: ['#93d077', '#a8dc88'] },
-  { n: '단풍 섬', c: '#f0903c', leaf: ['#c9502a', '#f9b548'], land: ['#c3ab50', '#d8c56e'] },
-  { n: '눈꽃 섬', c: '#d8f0fa', leaf: ['#8fbfd2', '#ffffff'], land: ['#dfeef6', '#f8fcff'] },
+  { n: '벚꽃 섬', c: '#ffb3c8', fall: 'petal', leaf: ['#e47f9f', '#ffd6e0'], land: ['#93d077', '#a8dc88'] },
+  { n: '단풍 섬', c: '#f0903c', fall: 'leaf', leaf: ['#c9502a', '#f9b548'], land: ['#c3ab50', '#d8c56e'] },
+  { n: '눈꽃 섬', c: '#d8f0fa', fall: 'snow', snow: .6, leaf: ['#8fbfd2', '#ffffff'], land: ['#dfeef6', '#f8fcff'] },
   { n: '라벤더 섬', c: '#b79cf0', leaf: ['#7a5fc0', '#cbb7f4'], land: ['#94c07c', '#abd091'] },
   { n: '레몬 섬', c: '#ffe04d', leaf: ['#c7a91f', '#fff07c'], land: ['#a6d05a', '#c2e172'] },
   { n: '민트 섬', c: '#6fe0c6', leaf: ['#1c958d', '#93ead6'], land: ['#7ccca4', '#9bdeb9'] },

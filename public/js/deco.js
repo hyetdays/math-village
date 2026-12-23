@@ -27,26 +27,39 @@ $('bd-go').onclick = () => {
 };
 
 /* ---------- 꾸미기 ---------- */
-let Z = null, cat = 0; const D = MV.deco = { on: false, hold: null };
+let Z = null, cat = 's'; const D = MV.deco = { on: false, hold: null };
 const bag = () => MV.ITEMS.filter(i => !i.paper && MV.stock(home(), i.id) > 0);
-D.open = zone => { Z = zone; D.on = true; cat = 0; $('deco').hidden = false; document.body.classList.add('decorating'); draw(); bar(); };
+D.open = zone => { Z = zone; D.on = true; cat = 's'; $('deco').hidden = false; document.body.classList.add('decorating'); draw(); bar(); $('dc-list').scrollTop = 0; };
 D.close = () => { if (!D.on) return; cancel(); D.on = false; $('deco').hidden = true; document.body.classList.remove('decorating'); document.activeElement?.blur?.(); };
 $('b-deco').onclick = () => { if (D.on) D.close(); else D.open(MV.game.me.zone); }; $('dc-x').onclick = D.close;
-const tabs = [...MV.CATS, '보관함'];
-tabs.forEach((t, i) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { cat = i; draw(); $('dc-list').scrollTop = 0; }; $('dc-tabs').append(b); });
+/* 칸: 's'는 계절 상품, 숫자는 늘 파는 것, 'bag'은 보관함 */
+const TABS = [['s', '계절 상품'], ...MV.CATS.map((t, i) => [i, t]), ['bag', '보관함']];
+TABS.forEach(([key, t]) => { const b = el('button', key === 's' ? 'season' : '', t); b.type = 'button'; b.onclick = () => { cat = key; draw(); $('dc-list').scrollTop = 0; }; $('dc-tabs').append(b); });
+/* 지금 가게에 있는 계절 상품과 이번 계절에 곧 나올 것. 새로 나온 것이 앞에 옵니다. */
+MV.seasonGoods = f => { const l = MV.ITEMS.filter(i => i.s && (!f || f(i))), a = l.filter(i => MV.onSale(i)); return [...a.filter(i => MV.isNew(i)), ...a.filter(i => !MV.isNew(i)), ...l.filter(i => MV.soon(i))]; };
+MV.seasonNote = () => { return el('p', 'note', `${MV.SEASONS[MV.season()].m[1]}월까지만 팔아요. 산 것은 계속 쓸 수 있어요.`); };
+MV.seasonMark = (b, it) => { if (MV.soon(it)) { b.disabled = true; b.classList.add('soon'); b.lastChild.className = ''; b.lastChild.textContent = `${it.s[0]}월에 나와요`; } else if (MV.isNew(it)) b.append(el('i', 'new', '새 상품')); };
+/* 주소로 다른 계절을 미리 보는 중이면 살 수 없습니다 */
+MV.canBuy = it => MV.inMonths(it.s, MV.monthOf(Date.now() + MV.clockGap)); MV.notNow = it => `${it.s[0]}월부터 ${it.s[1]}월까지만 파는 상품이에요`;
 const draw = () => {
-  const h = home(), cash = net.cash(); if (!h) return; [...$('dc-tabs').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === cat); if (i === 5) b.textContent = `보관함 ${bag().reduce((s, x) => s + MV.stock(h, x.id), 0)}`; });
-  const L = $('dc-list'), list = cat === 5 ? bag() : MV.ITEMS.filter(i => i.c === cat); L.textContent = '';
+  const h = home(), cash = net.cash(); if (!h) return; [...$('dc-tabs').children].forEach((b, i) => { const key = TABS[i][0]; b.setAttribute('aria-pressed', key === cat); if (key === 'bag') b.textContent = `보관함 ${bag().reduce((s, x) => s + MV.stock(h, x.id), 0)}`; if (key === 's') b.textContent = `${MV.SEASONS[MV.season()].n} 상품`; });
+  const L = $('dc-list'), list = cat === 'bag' ? bag() : cat === 's' ? MV.seasonGoods() : MV.ITEMS.filter(i => i.c === cat || (cat === 4 && i.s && i.paper && h.own[i.id])); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());
   if (!list.length) L.append(el('p', 'none', '보관함이 비어 있어요. 놓인 소품을 누르고 보관함에 넣을 수 있어요'));
   list.forEach(it => {
     const b = el('button'), n = it.paper ? h.own[it.id] || 0 : MV.stock(h, it.id), used = it.paper && h[it.paper] === it.id, pic = el('img'); pic.alt = ''; pic.src = MV.itemShot(it.id); b.type = 'button';
-    b.append(pic, el('b', '', it.n), el('span', n || used ? 'have' : it.p > cash ? 'poor' : '', used ? '쓰는 중' : n ? it.paper ? '가지고 있어요' : `보관함에 ${n}개` : won(it.p))); b.onclick = () => take(it); L.append(b);
+    b.append(pic, el('b', '', it.n), el('span', n || used ? 'have' : it.p > cash ? 'poor' : '', used ? '쓰는 중' : n ? it.paper ? '가지고 있어요' : `보관함에 ${n}개` : won(it.p))); if (it.s && !n && !used) MV.seasonMark(b, it); b.onclick = () => take(it); L.append(b);
   });
+};
+/* 새 상품 소식은 한 달에 한 번만 알립니다 */
+MV.goodsNews = () => {
+  if (MV.preview || ui.busy() || D.on) return; const m = MV.month(), key = `${new Date(Date.now() + MV.clockGap + 324e5).getUTCFullYear()}-${m}`, l = MV.ITEMS.filter(i => MV.isNew(i, m)); try { if (!l.length || localStorage.getItem('math-village-goods') === key) return; localStorage.setItem('math-village-goods', key); } catch { return; }
+  ui.toast(`${m}월 새 상품 ${l.length}가지가 나왔어요! ${home()?.plot ? '집 안에서 꾸미기를 눌러 구경해 보세요' : '집을 지으면 들여놓을 수 있어요'}`, 7000); MV.sfx('ok');
 };
 const free = id => { const [W, H] = Z.size, it = MV.item(id), c = []; for (let x = 0; x <= W / 2; x += .5) for (let z = 0; z <= (it.wall ? 0 : H / 2); z += .5) for (const s of [1, -1]) for (const q of [-1, 1]) c.push([x * s, z * q - (it.wall ? 0 : .5)]); c.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const [x, z] of c) { const [X, Y] = Z.clampTo(id, x, z, 0); if (Z.fits(id, X, Y, 0)) return [X, Y]; } return Z.clampTo(id, 0, 0, 0); };
 const take = it => {
   cancel(); const h = home(), have = it.paper ? h.own[it.id] : MV.stock(h, it.id) > 0;
   if (it.paper && h[it.paper] === it.id) { save({ [it.paper]: it.paper === 'wp' ? 'w0' : 'f0' }); ui.toast('처음 모습으로 되돌렸어요'); draw(); return; }
+  if (!have && !MV.canBuy(it)) { ui.toast(MV.notNow(it), 4500); MV.sfx('no'); return; }
   if (!have && it.p > net.cash()) { ui.toast(`${won(it.p - net.cash())} 더 모으면 살 수 있어요`); MV.sfx('no'); return; }
   if (!it.paper && h.put.length >= MV.MAX_PUT) { ui.toast(`소품은 ${MV.MAX_PUT}개까지 놓을 수 있어요`); return; }
   if (it.paper) { D.hold = { id: it.id, idx: -1, fresh: !have, paper: it.paper }; Z.set(Z.owner, { ...h, [it.paper]: it.id }); }

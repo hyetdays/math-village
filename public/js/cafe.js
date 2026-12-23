@@ -134,13 +134,13 @@ MV.buildCafeIn = opt => {
   const boss = new MV.Avatar({ sp: 6, fur: 0, top: 1, sym: 7, acc: 0 }); boss.root.position.set(-4.7, .5, -6.25); boss.root.scale.setScalar(1.12); scene.add(boss.root);
   spots.push({ x: -7.7, z: -3, r: 2.3, label: '메뉴판 보기', act: 'menu' }, { x: -4.55, z: -3, r: 1.5, label: '점장에게 말 걸기', act: 'boss' }, { x: -1, z: -3, r: 2.6, label: '순위 보기', act: 'rank' });
 
-  let sig = '';
+  let sig = '', dressed = '', trim = null;
   return {
     id: 'c', name: '수학 카페', scene, solids, spots, seats, clicks, boss, boards: { menu: mb, rank: rb },
     spawn: { x: DX, z: 5.6, ry: PI }, out: { x: DX, z: 5.6, ry: PI },
     door: p => Math.abs(p.x - DX) < 1.3 && p.z > 7.95 ? 'v' : null, doorAt: { x: DX, z: 8.1 },
     ground: () => 0, bound: p => { p.z = Math.min(p.z, 8.4); },
-    light: hour => { const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.95, 1.45, d.glow); amb.intensity = lerp(2.15, 1.85, d.glow); warm.intensity = lerp(16, 40, d.glow); },
+    light: hour => { const se = MV.season(); if (se !== dressed) { if (trim) { scene.remove(trim); } dressed = se; scene.add(trim = MV.dressCafe(se)); } const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.95, 1.45, d.glow); amb.intensity = lerp(2.15, 1.85, d.glow); warm.intensity = lerp(16, 40, d.glow); },
     setRank(rows) { const s = JSON.stringify(rows.slice(0, MV.TOP).map(r => [r.n, r.pt, r.me])); if (s === sig) return; sig = s; const d = drawRank(rows); rankT.userData.redraw(d); document.fonts?.load('40px Jua', rows.slice(0, MV.TOP).map(r => r.n).join('') + '점0123456789').then(() => { if (sig === s) rankT.userData.redraw(d); }).catch(() => {}); },
     update(dt, focus) { const dx = focus.x - boss.root.position.x, dz = focus.z - boss.root.position.z, near = Math.hypot(dx, dz) < 6.5; boss.root.rotation.y = MV.angLerp(boss.root.rotation.y, near ? clamp(Math.atan2(dx, dz), -.9, .9) : Math.sin(boss.t * .3) * .4, 1 - Math.exp(-dt * 5)); boss.update(dt, 0, false); },
   };
