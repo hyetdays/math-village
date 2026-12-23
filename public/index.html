@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>수학 마을</title>
+<meta name="description" content="링크만 누르면 들어오는 수학 마을. 카페에서 문제를 풀고, 점수를 모아 집을 지어요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="수학 마을">
+<meta property="og:description" content="카페에서 문제를 풀고, 점수를 모아 집을 지어요. 로그인 없이 바로 들어와요.">
+<meta property="og:image" content="/og.jpg" data-abs="/og.jpg">
+<meta property="og:url" content="/" data-abs="/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="/css/game.css">
+</head>
+<body class="title">
+<canvas id="view" aria-label="수학 마을 3D 화면"></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<!-- 시작 화면 -->
+<h1 id="logo">수학 마을</h1>
+<form id="maker" autocomplete="off">
+  <h2>내 캐릭터 만들기</h2>
+  <label for="nick">이름</label>
+  <div class="row"><input id="nick" maxlength="10" placeholder="마을에서 쓸 이름" enterkeyhint="done"><button type="button" id="dice" class="plain">무작위</button></div>
+  <fieldset><legend>동물</legend><div id="p-sp" class="chips"></div></fieldset>
+  <fieldset><legend>털 색</legend><div id="p-fur" class="dots"></div></fieldset>
+  <fieldset><legend>옷 색</legend><div id="p-top" class="dots"></div></fieldset>
+  <fieldset><legend>옷에 새길 기호</legend><div id="p-sym" class="chips"></div></fieldset>
+  <fieldset><legend>꾸미기</legend><div id="p-acc" class="chips"></div></fieldset>
+  <div class="keep"><span>이어하기 코드 <b id="cd-me"></b></span><button type="button" id="cd-copy" class="plain">복사</button><button type="button" id="cd-open" class="plain">다른 코드로 이어하기</button><p>이 기기에서는 저절로 이어져요. 다른 기기에서 하려면 코드를 적어 두세요. 코드를 아는 사람은 내 캐릭터로 들어올 수 있으니 남에게 보여 주지 마세요.</p></div>
+  <button id="enter" class="main" disabled>마을을 여는 중</button>
+</form>
+
+<!-- 놀이 화면 -->
+<div id="hud">
+  <div id="place"><b id="where">수학 마을</b><span id="clock"></span></div>
+  <div id="tools">
+    <button id="b-people" class="tool" aria-label="함께 있는 사람"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.5 20c.6-4.4 3.6-6.4 7.5-6.4s6.9 2 7.5 6.4z"/><path d="M16 4.3a4 4 0 0 1 0 7.4M18.3 14.2c2.5.8 3.9 2.7 4.2 5.8h-3"/></svg><span id="count">1</span></button>
+    <button id="b-sound" class="tool" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none"/><path class="off" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
+    <button id="b-look" class="tool" aria-label="캐릭터 바꾸기"><svg viewBox="0 0 24 24"><path d="M8 3l4 2.5L16 3l6 4-2.5 4.5L17.5 10.5V21h-11V10.5L4.5 11.5 2 7z"/></svg></button>
+    <button id="b-share" class="tool" aria-label="친구에게 링크 보내기"><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8" fill="none"/></svg></button>
+  </div>
+  <button id="mine" aria-label="순위 보기"><span id="m-name"></span><b id="m-pt">0점</b><span id="m-rank"></span><span id="m-cash"></span></button>
+  <div id="turn" role="group" aria-label="화면 돌리기"><button id="b-left" class="tool" aria-label="화면 왼쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M6.5 8.5A7.5 7.5 0 1 1 4.6 14" fill="none"/><path d="M5.5 3.5v5.5H11z"/></svg></button><button id="b-front" class="tool" hidden>정면</button><button id="b-right" class="tool" aria-label="화면 오른쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M17.5 8.5A7.5 7.5 0 1 0 19.4 14" fill="none"/><path d="M18.5 3.5v5.5H13z"/></svg></button></div>
+  <button id="act" hidden><kbd>E</kbd><span></span></button>
+  <button id="b-say" class="tool" aria-label="말하기"><svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.7 2 11.3c0 2.6 1.5 5 3.8 6.5L5 22l4.6-2.7c.8.2 1.6.2 2.4.2 5.5 0 10-3.7 10-8.2S17.5 3 12 3z"/></svg></button>
+  <button id="b-deco" class="main" hidden>꾸미기</button>
+  <button id="b-book" class="tool" aria-label="개념 책 펼치기" hidden><svg viewBox="0 0 24 24"><path d="M12 6C9.5 4 6 3.6 2.5 4v14.5c3.5-.4 7 0 9.5 2 2.5-2 6-2.4 9.5-2V4C18 3.6 14.5 4 12 6z"/><path d="M12 6v14.5" fill="none"/></svg></button>
+  <div id="stick" hidden><i></i></div>
+</div>
+<form id="say" hidden><div id="quick" class="chips"></div><div class="row"><input id="talk" maxlength="40" placeholder="하고 싶은 말" autocomplete="off" enterkeyhint="send" aria-label="하고 싶은 말"><button class="main">말하기</button></div></form>
+<div id="toast" role="status"></div>
+<div id="wipe"></div>
+
+<!-- 말풍선 창 -->
+<section id="npc" class="sheet" role="dialog" aria-modal="true" aria-labelledby="npc-n" hidden><b id="npc-n"></b><p id="npc-t"></p><div class="btns" id="npc-b"></div></section>
+
+<!-- 메뉴판, 순위 -->
+<section id="menu" class="cover" role="dialog" aria-modal="true" aria-labelledby="menu-h" hidden><div class="board"><h2 id="menu-h">메뉴판</h2><button class="x" aria-label="닫기">닫기</button><p>음료를 고르면 그 학년의 문제가 나와요. 맞히면 적힌 점수가 쌓여요</p><div id="items"></div></div></section>
+<section id="rank" class="cover" role="dialog" aria-modal="true" aria-labelledby="rank-h" hidden><div class="board"><h2 id="rank-h">순위</h2><button class="x" aria-label="닫기">닫기</button><ol id="rows"></ol><p id="rank-me"></p></div></section>
+
+<!-- 집 짓기 -->
+<section id="build" class="cover" role="dialog" aria-modal="true" aria-labelledby="bd-h" hidden><div class="ticket"><header><div><h2 id="bd-h"></h2><span id="bd-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div class="plan"><img id="bd-pic" alt="지어질 집의 모습"><div><div id="bd-types"></div><div class="paint"><div><h3>벽 색</h3><div id="bd-wall" class="dots"></div></div><div><h3>지붕 색</h3><div id="bd-roof" class="dots"></div></div></div></div></div>
+  <button id="bd-go" class="main"></button></div></section>
+
+<!-- 집 꾸미기 -->
+<aside id="deco" aria-labelledby="dc-h" hidden><header><h2 id="dc-h">꾸미기</h2><span id="dc-cash"></span><button id="dc-x">닫기</button></header><div id="dc-tabs" class="chips"></div><div id="dc-list"></div></aside>
+<div id="hold" role="group" aria-labelledby="h-name" hidden><div><b id="h-name"></b><span id="h-tip" role="status"></span></div><button id="h-turn" class="plain">돌리기</button><button id="h-store" class="plain">보관함에 넣기</button><button id="h-no" class="plain">취소</button><button id="h-put" class="main"></button></div>
+
+<!-- 문제 -->
+<section id="quiz" class="cover" role="dialog" aria-modal="true" aria-labelledby="q-name" hidden>
+  <div class="ticket">
+    <header><span id="q-cup"></span><div><h2 id="q-name"></h2><span id="q-grade"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+    <div id="q-body"><span id="q-unit"></span><div id="q-text"></div><div id="q-fig"></div></div>
+    <form id="q-form"><div id="q-ans"></div></form>
+    <div id="q-end" hidden><b id="q-res"></b><p id="q-sol"></p><div class="btns"><button id="q-more" class="main">한 잔 더</button><button id="q-menu" class="plain">메뉴판으로</button></div></div>
+  </div>
+</section>
+<!-- 스터디룸 책장과 개념 책 -->
+<section id="books" class="cover" role="dialog" aria-modal="true" aria-labelledby="bs-h" hidden><div class="case"><h2 id="bs-h">개념 책장</h2><button class="x" aria-label="닫기">닫기</button><p>꺼낼 책을 골라요. 들고 다니다가 언제든 다시 펼칠 수 있어요</p><div id="vols"></div><button id="putback" class="plain" hidden>들고 있는 책 꽂아 두기</button></div></section>
+<section id="book" class="cover" role="dialog" aria-modal="true" aria-labelledby="bk-name" hidden><div class="tome"><header><button id="bk-case" type="button">책장으로</button><button id="bk-toc" type="button">차례</button><b id="bk-name"></b><button class="x" aria-label="닫기">닫기</button></header><div id="bk-pages" class="pages"></div><nav><button id="bk-prev" type="button">이전</button><span id="bk-no" aria-live="polite"></span><button id="bk-next" type="button" data-first="1">다음</button></nav></div></section>
+<section id="codes" class="cover" role="dialog" aria-modal="true" aria-labelledby="cd-h" hidden><div class="ticket"><header><div><h2 id="cd-h">다른 코드로 이어하기</h2></div><button class="x" aria-label="닫기">닫기</button></header><form id="cd-form"><label for="cd-in">전에 쓰던 기기에 적힌 코드를 넣으면 그 캐릭터의 점수와 집을 이어서 할 수 있어요.</label><input id="cd-in" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="ABCDE-FGHJK"><p id="cd-msg" role="status"></p><button class="main">이어하기</button></form></div></section>
+<section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="pp"></ul></div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="/js/problems.js"></script>
+<script>if (!window.THREE) document.getElementById('enter').textContent = '3D 파일을 불러오지 못했어요. 새로고침해 주세요';</script>
+<script src="/js/concepts.js"></script>
+<script src="/js/util.js"></script>
+<script src="/js/avatar.js"></script>
+<script src="/js/items.js"></script>
+<script src="/js/home.js"></script>
+<script src="/js/village.js"></script>
+<script src="/js/cafe.js"></script>
+<script src="/js/net.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/deco.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/server-ui.js"></script>
+</body>
+</html>

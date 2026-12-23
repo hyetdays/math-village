@@ -1,0 +1,217 @@
+/* 놀이 진행: 화면, 조작, 카메라, 다른 사람 그리기 */
+(() => {
+const MV = window.MV, T = window.THREE; if (!T || !MV.buildVillage) return;
+const $ = id => document.getElementById(id), { clamp, lerp, angLerp, net, ui } = MV, PI = Math.PI, R = .36;
+const canvas = $('view'), touch = matchMedia('(hover:none)').matches, small = Math.min(innerWidth, innerHeight) < 600;
+
+let gl; try { gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { $('enter').textContent = '이 기기에서는 3D 화면을 열 수 없어요'; return; }
+let ratio = Math.min(devicePixelRatio || 1, touch ? 1.6 : 2); gl.setPixelRatio(ratio); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
+const cam = new T.PerspectiveCamera(36, 1, .3, 400), opt = { shadow: touch || small ? 1024 : 2048 };
+const village = MV.buildVillage(opt); let cafe = null; const zones = { get v() { return village; }, get c() { return cafe ||= makeCafe(); } };
+/* 집 안은 처음 들어갈 때 만들고, 주인이 고치면 바로 따라 바뀝니다. */
+const rooms = {}, room = id => { const p = +id.slice(1), o = net.homes.get(p); if (!o) return null; const z = rooms[id] ||= MV.buildHome(p, opt), sig = [o.id, o.n, o.h.v].join(); if (z.sig !== sig) { z.sig = sig; z.set(o, o.h); z.light(hour()); } return z; };
+const zoneOf = id => id === 'v' ? village : id === 'c' ? zones.c : /^h[1-8]$/.test(id) ? room(id) : null;
+const makeCafe = () => { const z = MV.buildCafeIn(opt); z.setRank(net.rows); z.light(hour()); return z; };
+
+/* 시각: 기기의 실제 시각을 따릅니다 */
+let fakeHour = null; const hour = () => { if (fakeHour !== null) return fakeHour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+
+const me = { x: 0, z: 12.9, ry: 0, v: 0, zone: village, seat: null, avatar: null, goal: null, say: null, book: null }; let mode = 'title', zoom = 1, time = 0;
+
+/* ---------- 이름표 ---------- */
+const tag = (name, cls) => { const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); d.className = `tag ${cls || ''}`; p.hidden = true; b.textContent = name; d.append(p, b); $('tags').append(d); return { d, b, p, say(t) { p.textContent = t; p.hidden = !t; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } }; };
+const V = new T.Vector3(); const place = (t, x, y, z, on) => {
+  if (on) { V.set(x, y, z); if (me.zone === village) V.y -= MV.bendDrop(V, cam); V.project(cam); on = V.z < 1 && Math.abs(V.x) < 1.15 && Math.abs(V.y) < 1.2; }
+  if (t.on !== on) { t.on = on; t.d.style.display = on ? '' : 'none'; } if (on) t.d.style.transform = `translate(${((V.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - V.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+};
+
+/* ---------- 다른 사람들 ---------- */
+const others = new Map();
+const onPeers = list => {
+  const seen = new Set();
+  for (const p of list) {
+    seen.add(p.key); let o = others.get(p.key); const d = p.d;
+    if (!o) { o = { x: d.x, z: d.z, ry: d.r, v: 0, zid: null, avatar: new MV.Avatar(d.look), tag: tag(d.n, ''), sayId: d.say?.id, lookSig: JSON.stringify(d.look) }; others.set(p.key, o); }
+    if (o.tag.b.textContent !== d.n) o.tag.b.textContent = d.n;
+    const s = JSON.stringify(d.look); if (s !== o.lookSig) { o.lookSig = s; o.avatar.set(d.look); }
+    if (o.zid !== d.s || Math.hypot(o.x - d.x, o.z - d.z) > 7) { o.x = d.x; o.z = d.z; o.ry = d.r; } if (o.zid !== d.s) { o.zid = d.s; o.avatar.root.removeFromParent(); }
+    o.d = d; o.avatar.hold(d.cup); o.avatar.carry(d.bk, d.rd);
+    if (d.say?.id !== o.sayId) { o.sayId = d.say?.id; if (d.say) { o.tag.say(d.say.t); if (d.say.e) o.avatar.emote(d.say.e); clearTimeout(o.sayT); o.sayT = setTimeout(() => o.tag.say(''), 6000); if (d.s === me.zone.id) MV.sfx('pop'); } }
+  }
+  others.forEach((o, k) => { if (!seen.has(k)) { o.avatar.dispose(); o.tag.d.remove(); others.delete(k); } }); ui.people(list);
+};
+
+/* ---------- 조작 ---------- */
+const keys = new Set(), KM = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+const typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
+addEventListener('keydown', e => {
+  if (mode === 'play' && !typing() && !ui.busy() && !e.ctrlKey && !e.metaKey && MV.deco.key(e)) { e.preventDefault(); return; }
+  if (mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return; MV.wakeAudio(); if (typing() || ui.busy()) return;
+  if (e.code === 'KeyQ' || e.code === 'KeyR') turnStep(e.code === 'KeyQ' ? -1 : 1);
+  if (KM[e.code]) { keys.add(KM[e.code]); e.preventDefault(); } if (e.key === 'Shift') keys.add('run');
+  if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) { e.preventDefault(); doAct(); } if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); ui.sayPanel(true); }
+});
+addEventListener('keyup', e => { if (KM[e.code]) keys.delete(KM[e.code]); if (e.key === 'Shift') keys.delete('run'); }); addEventListener('blur', () => keys.clear());
+const ptr = new Map(); let stick = null, pinch = 0, twist = 0, midX = 0, spin = null;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  if (mode === 'play' && (e.button === 2 || e.button === 1)) { e.preventDefault(); spin = { id: e.pointerId, x: e.clientX }; try { canvas.setPointerCapture(e.pointerId); } catch {} canvas.style.cursor = 'grabbing'; return; }
+  MV.wakeAudio(); window.focus(); document.activeElement?.blur?.(); if (mode !== 'play') return; $('say').hidden = true; try { canvas.setPointerCapture(e.pointerId); } catch {}
+  ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), far: false }); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); twist = Math.atan2(b.y - a.y, b.x - a.x); midX = (a.x + b.x) / 2; a.far = b.far = true; stick = null; $('stick').hidden = true; }
+});
+canvas.addEventListener('pointermove', e => {
+  if (spin?.id === e.pointerId) { turnTo(yawT - (e.clientX - spin.x) * .0075); spin.x = e.clientX; return; }
+  const p = ptr.get(e.pointerId); if (!p) { if (!touch && mode === 'play') hover(e); return; } p.x = e.clientX; p.y = e.clientY;
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoom = clamp(zoom * pinch / d, .65, 1.45); pinch = d; const t = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2; let q = t - twist; if (q > PI) q -= PI * 2; if (q < -PI) q += PI * 2; turnTo(yawT + q - (mx - midX) * .006); twist = t; midX = mx; return; }
+  const dx = p.x - p.x0, dy = p.y - p.y0, l = Math.hypot(dx, dy); if (l > 12) p.far = true; if (MV.deco.hold) { if (p.far) MV.deco.drag(aim(p.x, p.y)); return; }
+  if (p.far) { const k = Math.min(1, l / 52); stick = { x: dx / (l || 1) * k, z: dy / (l || 1) * k }; me.goal = null; const s = $('stick'); s.hidden = false; s.style.left = p.x0 + 'px'; s.style.top = p.y0 + 'px'; s.firstChild.style.transform = `translate(${stick.x * 40}px,${stick.z * 40}px)`; }
+});
+const lift = e => { if (spin?.id === e.pointerId) { spin = null; canvas.style.cursor = ''; return; } const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; stick = null; $('stick').hidden = true; if (p && !p.far && e.type === 'pointerup' && performance.now() - p.t < 500 && mode === 'play') tap(e.clientX, e.clientY); };
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('wheel', e => { zoom = clamp(zoom * Math.exp(e.deltaY * .0011), .65, 1.45); e.preventDefault(); }, { passive: false });
+
+const ray = new T.Raycaster(), M2 = new T.Vector2(); const aim = (x, y) => { ray.setFromCamera(M2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); return ray; };
+const boardAt = (x, y) => { if (!me.zone.clicks) return null; aim(x, y); const h = ray.intersectObjects(me.zone.clicks.map(c => c.mesh), false)[0]; return h ? me.zone.clicks.find(c => c.mesh === h.object).act : null; };
+const hover = e => { canvas.style.cursor = boardAt(e.clientX, e.clientY) ? 'pointer' : ''; };
+/* 화면에서 칠판이 놓인 자리: 그 자리에서부터 커지며 열립니다 */
+const boardRect = act => { const m = me.zone.boards?.[act]; if (!m) return null; const { width: w, height: h } = m.geometry.parameters, a = new T.Vector3(-w / 2, h / 2, 0).applyMatrix4(m.matrixWorld).project(cam), b = new T.Vector3(w / 2, -h / 2, 0).applyMatrix4(m.matrixWorld).project(cam); return { x: (a.x + b.x + 2) / 4 * innerWidth, y: (2 - a.y - b.y) / 4 * innerHeight, w: (b.x - a.x) / 2 * innerWidth }; };
+/* 여러 지점을 차례로 지나가기 */
+const walk = (pts, to, last) => [...pts, to].reduceRight((next, [x, z]) => ({ x, z, t: 0, next }), last);
+/* 건물 뒤나 옆에 있으면 가까운 쪽 옆으로 돌아 앞으로 나옵니다 */
+const around = (x, side, back, front) => { const s = me.x >= x ? 1 : -1, p = []; if (me.z < back + 1.2) p.push([x + s * side, back]); if (me.z < front) p.push([x + s * side, front]); return p; };
+const tap = (x, y) => {
+  const b = boardAt(x, y); if (b) { ui[b](boardRect(b)); return; }
+  aim(x, y); if (MV.deco.on && MV.deco.tap(ray)) return;
+  const H = me.zone === village && village.hitHome(ray.ray); if (H) { if (me.seat) stand(); const yard = Math.abs(me.x - H.x) < 4.4 && me.z > H.z && me.z < H.z + 2.6, at = { x: H.x, z: H.z + .2, t: 0 }; me.goal = yard ? at : walk(H.z + 3.4 > me.z ? around(H.x, 5.7, H.z - 6.4, H.z + 3.7) : [], [H.x, H.z + 3.4], at); return; }
+  const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -.02) return; let drop = 0; for (let i = 0; i < 6; i++) { V.copy(d).multiplyScalar((-drop - o.y) / d.y).add(o); if (me.zone !== village) break; V.y = 0; drop = MV.bendDrop(V, cam); }
+  let g = { x: V.x, z: V.z, t: 0 }; const caf = me.zone === village && village.hitCafe(ray.ray);
+  if (caf) { const at = { x: 0, z: 2.2, t: 0 }; g = me.z < 3.4 && (me.z < 2.2 || Math.abs(me.x) > 6) ? walk(around(0, 8.3, -9.2, 4.5), [0, 4.5], at) : me.z > 3.4 && Math.abs(me.x) > 1.2 ? walk([], [0, me.z < 5 ? 4.5 : 3.6], at) : at; }
+  const s = me.zone.seats.find(s => Math.hypot(s.x - g.x, s.z - g.z) < .62); if (s && !taken(s)) g = { x: s.x, z: s.z, t: 0, seat: s }; me.goal = g; if (me.seat) stand();
+};
+
+/* ---------- 앉기, 말 걸기 ---------- */
+const taken = s => [...others.values()].some(o => o.zid === me.zone.id && o.d.sit && Math.hypot(o.d.x - s.x, o.d.z - s.z) < .5);
+const sit = s => { me.seat = s; me.x = s.x; me.z = s.z; me.ry = s.ry; me.goal = null; }; const stand = () => { const s = me.seat; me.seat = null; me.x = s.ox; me.z = s.oz; };
+let near = null; const RUN = { books: () => ui.books(), menu: () => ui.menu(boardRect('menu')), rank: () => ui.rank(boardRect('rank')), boss: () => ui.talk('부엉 점장', '어서 와요! 메뉴판에서 음료를 고르면 그 학년의 문제가 나와요. 맞히면 음료 한 잔과 점수를 드려요. 고학년 음료일수록 점수가 커요. 점수를 모아 5위 안에 들면 오른쪽 칠판에 이름이 올라가고, 모은 점수로 공터에 집도 지을 수 있어요.', [['메뉴판 보기', () => ui.menu(boardRect('menu'))], ['순위 보기', () => ui.rank(boardRect('rank')), 'plain']]) };
+/* 공터 표지판: 빈 땅이면 집 짓기, 내 집이면 고치기, 남의 집이면 문패 */
+const atPlot = id => {
+  const o = net.homes.get(id), h = net.me.home; if (!o && !(h && h.plot)) return { label: '이 자리에 집 짓기', run: () => ui.build(id) }; if (o?.me) return { label: '내 집 고치기', run: () => ui.build(id) };
+  return o ? { label: '문패 보기', run: () => ui.talk(`${o.n}네 집`, '문으로 들어가면 집 안을 구경할 수 있어요.') } : { label: '표지판 읽기', run: () => ui.talk(`공터 ${id}`, '아직 비어 있는 땅이에요. 집은 한 사람이 한 채씩 지을 수 있어요.') };
+};
+const findNear = () => {
+  if (MV.deco.on) return null; if (me.seat) return { label: '일어나기', run: stand }; let best = null, bd = 1;
+  for (const s of me.zone.spots) { const d = Math.hypot(s.x - me.x, s.z - me.z) / s.r; if (d < bd) { bd = d; best = s.act === 'plot' ? atPlot(s.plot) : { label: s.act === 'books' && me.book ? '책 바꾸거나 꽂기' : s.label, run: s.act ? RUN[s.act] : () => ui.talk(...s.say) }; } }
+  for (const s of me.zone.seats) { const d = Math.hypot(s.x - me.x, s.z - me.z) / 1.15; if (d < bd && !taken(s)) { bd = d; best = { label: '앉기', run: () => sit(s) }; } } return best;
+};
+const doAct = () => { if (near && !ui.busy()) { near.run(); near = undefined; } }; $('act').onclick = () => { doAct(); document.activeElement?.blur?.(); };
+
+/* ---------- 개념 책 들고 다니기 ---------- */
+const takeBook = id => { me.book = id; ui.carrying(id); near = undefined; };
+
+/* ---------- 문 드나들기 ---------- */
+let moving = false; const go = (id, at) => {
+  if (moving) return; const to = zoneOf(id), from = me.zone; if (!to) return; moving = true; MV.deco.close(); if (id === 'v' && me.book) { takeBook(null); ui.toast('책은 책장에 꽂아 두었어요'); } me.goal = null; keys.clear(); $('wipe').classList.add('on'); MV.sfx('door');
+  setTimeout(() => { const z = to, p = at || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; z.scene.add(me.avatar.root); snap = true; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
+};
+
+/* ---------- 집 ---------- */
+let greeted = false; const mineHere = () => { const o = me.zone.plot && net.homes.get(me.zone.plot), m = !!o?.me; $('b-deco').hidden = !m; if (m && !greeted && !o.h.put.length) { greeted = true; setTimeout(() => ui.toast('꾸미기를 누르면 모은 점수로 소품을 살 수 있어요', 5000), 700); } };
+let popAt = 0; const build = (h, fresh) => { popAt = fresh; const ok = net.setHome(h); popAt = 0; if (ok && fresh) me.avatar.emote('jump'); return ok; };
+const onHomes = m => { village.setHomes(m, popAt); if (me.zone.plot && mode === 'play') { const z = room(me.zone.id); if (!z) go('v', village.spawn); else { $('where').textContent = z.name; mineHere(); } } near = undefined; ui.money(); };
+
+/* ---------- 말하기, 보상 ---------- */
+let sayN = 0, sayT; const speak = (t, e) => { me.tag.say(t); if (e) me.avatar.emote(e); net.send({ say: { id: `${Date.now().toString(36)}${sayN++}`, t: t.slice(0, 40), e } }); clearTimeout(sayT); sayT = setTimeout(() => { me.tag.say(''); net.send({ say: null }); }, 6000); };
+const reward = m => { net.earn(m.pt, m.id); me.avatar.hold(m.id); me.avatar.emote('jump'); me.cup = m.id; net.send({ cup: m.id }); };
+
+/* ---------- 위치 보내기 ---------- */
+let sent = '', sentT = 0; const pos = () => ({ s: me.zone.id, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.ry.toFixed(2), m: +me.v.toFixed(1), sit: me.seat ? me.seat.h : 0, bk: me.book, rd: me.book && ui.busy() === 'book' ? 1 : 0 });
+const pushPos = force => { const p = pos(), s = JSON.stringify(p); if (!force && (s === sent || time - sentT < .085)) return; sent = s; sentT = time; net.send(p); };
+
+/* ---------- 카메라 ---------- */
+const look = new T.Vector3(), eye = new T.Vector3(), cl = new T.Vector3(); let snap = true;
+/* 화면 돌리기. yaw: 지금 각도, yawT: 가려는 각도 (0이면 남쪽에서 봄).
+ * 마을은 한 바퀴 다 돌고, 앞벽이 없는 실내는 조금만 돕니다. */
+let yaw = 0, yawT = 0, cy = 0, cr = 1, ch = 1; const swing = () => me.zone === village ? Infinity : me.zone.plot ? .38 : .6;
+const turnTo = a => { const m = swing(); yawT = MV.deco.on ? 0 : clamp(a, -m, m); $('b-front').hidden = Math.abs(Math.sin(yawT / 2)) < .03; };
+const turnStep = d => { const s = me.zone === village ? PI / 4 : swing() / 2; turnTo((Math.round(yawT / s) + d) * s); MV.sfx('pop'); };
+$('b-left').onclick = () => { turnStep(-1); document.activeElement?.blur?.(); }; $('b-right').onclick = () => { turnStep(1); document.activeElement?.blur?.(); };
+$('b-front').onclick = () => { turnTo(Math.round(yawT / (PI * 2)) * PI * 2); document.activeElement?.blur?.(); };
+const resize = () => { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize);
+const camera = dt => {
+  const tall = clamp((1.25 - cam.aspect) / .75, 0, 1), w = innerWidth, h = innerHeight; let fov;
+  if (mode === 'title') {
+    const side = w > 640 && w > h, pw = side ? Math.min(404, w * .46) : 0, ph = side ? 0 : h * .55; cam.setViewOffset(w, h, pw / 2, ph / 2, w, h);
+    fov = side ? 44 : 50; const s = Math.sin(time * .16) * .35; eye.set(-.9 + s, 1.9, side ? 18.4 : 21.6); look.set(side ? .1 : -.1, side ? 2.6 : 1.55, 6);
+  } else {
+    if (cam.view && !MV.deco.on) cam.clearViewOffset(); fov = lerp(30, 44, tall);
+    if (me.zone === village) { const z = zoom * lerp(1, 1.1, tall); look.set(me.x - Math.sin(yaw) * .8, 1.3, me.z - Math.cos(yaw) * .8); eye.set(look.x, 1.3 + 9.6 * z, look.z + 16.2 * z); }
+    else if (me.zone.plot) {
+      const [W, D] = me.zone.size; fov = lerp(34, 46, tall);
+      if (MV.deco.on) { const side = w > 640 && w > h, pw = side ? 372 : 0, ph = side ? 0 : h * .46, tn = Math.tan(fov * PI / 360), L = Math.max((W / 2 + .8) * h / ((w - pw) * tn), (D * .34 + 2.2) * h / ((h - ph) * tn)); cam.setViewOffset(w, h, pw / 2, ph / 2, w, h); look.set(0, 1, -.2); eye.set(0, 1 + L * .62, L * .79); }
+      else { const z = zoom * lerp(1, 1.08, tall); look.set(clamp(me.x, -W / 2 + 2.6, W / 2 - 2.6) * lerp(.7, 1, tall), 1.35, me.z * .35 - .5); eye.set(look.x, 1.35 + 6.2 * z, look.z + 12 * z); }
+    }
+    else { const q = clamp((1.6 - me.z) / 3.6, 0, 1) * clamp((7.5 - me.x) / 1.5, 0, 1), fx = clamp(me.x, lerp(-8.6, -12.6, tall), lerp(11.8, 15.4, tall)), fz = Math.min(me.z, 4.2), z = zoom * lerp(1, 1.08, tall); fov = lerp(36, 46, tall); look.set(fx, lerp(3, 1.9, tall) + q * .3, fz - q * 1.2); eye.set(fx, 1.5 + (7.4 - q * 1.6) * z, fz + 14.2 * z); }
+  }
+  const k = snap ? 1 : 1 - Math.exp(-dt * 7), ex = eye.x - look.x, ez = eye.z - look.z; if (MV.deco.on && yawT) turnTo(0); yaw = snap ? yawT : lerp(yaw, yawT, 1 - Math.exp(-dt * 9));
+  cl.lerp(look, k); cy = mode === 'title' ? (snap ? Math.atan2(ex, ez) : angLerp(cy, Math.atan2(ex, ez), k)) : snap ? yaw : angLerp(cy, yaw, 1 - Math.exp(-dt * 24)); cr = lerp(cr, Math.hypot(ex, ez), k); ch = lerp(ch, eye.y - look.y, k); snap = false;
+  cam.position.set(cl.x + Math.sin(cy) * cr, cl.y + ch, cl.z + Math.cos(cy) * cr); cam.lookAt(cl); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
+};
+
+/* ---------- 한 걸음 ---------- */
+let stepT = 0, clockT = 0, lightT = 99;
+const step = dt => {
+  time += dt; const Z = me.zone; lightT += dt; if (lightT > 20) { lightT = 0; village.light(hour()); cafe?.light(hour()); if (me.zone.plot) me.zone.light(hour()); }
+  if (mode === 'play' && !moving) {
+    let dx = 0, dz = 0, sp = 4.7; const free = !ui.busy() && !MV.deco.hold;
+    if (free) { dx = keys.has('r') - keys.has('l'); dz = keys.has('d') - keys.has('u'); if (dx || dz) { me.goal = null; const l = Math.hypot(dx, dz); dx /= l; dz /= l; if (keys.has('run')) sp = 7.4; } else if (stick) { dx = stick.x; dz = stick.z; sp = 6.4; } if (dx || dz) { const c = Math.cos(yaw), s = Math.sin(yaw), x = dx * c + dz * s; dz = -dx * s + dz * c; dx = x; } }
+    if (me.goal && free) { const g = me.goal, ex = g.x - me.x, ez = g.z - me.z, l = Math.hypot(ex, ez); g.t += dt; if (l < Math.max(g.seat ? .95 : .14, me.v * dt * 1.1)) { if (g.seat) sit(g.seat); else me.goal = g.next || null; } else { dx = ex / l; dz = ez / l; sp = l > 6 ? 6.2 : 4.7; if (g.t > .5) { if (g.lx !== undefined && Math.hypot(me.x - g.lx, me.z - g.lz) < .25) me.goal = null; g.lx = me.x; g.lz = me.z; g.t = 0; } } }
+    const mag = Math.min(1, Math.hypot(dx, dz)); if (mag > .1 && me.seat) stand();
+    if (!me.seat) {
+      const v = mag > .1 ? sp * mag : 0; me.v = lerp(me.v, v, 1 - Math.exp(-dt * 14)); if (me.v < .03) me.v = 0;
+      if (mag > .1) { me.ry = angLerp(me.ry, Math.atan2(dx, dz), 1 - Math.exp(-dt * 13)); me.dx = dx / mag; me.dz = dz / mag; }
+      if (me.v) { const n = Math.max(1, Math.ceil(me.v * dt / .2)); for (let i = 0; i < n; i++) { me.x += (me.dx || 0) * me.v * dt / n; me.z += (me.dz || 0) * me.v * dt / n; MV.collide(me, R, Z.solids); Z.bound(me); } stepT += dt * me.v; if (stepT > 1.55) { stepT = 0; MV.sfx('step'); } }
+      const D = Z.door(me); if (D) go(D);
+    } else me.v = 0;
+    const n = ui.busy() ? null : findNear(); if (n?.label !== near?.label || near === undefined) { const b = $('act'); b.hidden = !n; if (n) b.lastChild.textContent = n.label; } near = n; pushPos();
+  }
+  if (me.avatar) { const a = me.avatar; a.root.visible = !MV.deco.hold; a.carry(me.book, ui.busy() === 'book'); a.root.position.set(me.x, Z.ground(me.x, me.z) + (me.seat ? me.seat.h : 0), me.z); a.root.rotation.y = me.ry; a.update(dt, me.v, !!me.seat); }
+  others.forEach(o => { const on = o.zid === Z.id && mode === 'play'; if (on) { if (o.avatar.root.parent !== Z.scene) Z.scene.add(o.avatar.root); const px = o.x, pz = o.z, k = 1 - Math.exp(-dt * 10); o.x = lerp(o.x, o.d.x, k); o.z = lerp(o.z, o.d.z, k); o.ry = angLerp(o.ry, o.d.r, k); const sp = dt ? Math.hypot(o.x - px, o.z - pz) / dt : 0; o.v = lerp(o.v, o.d.sit ? 0 : sp < .15 ? 0 : sp, .3); o.avatar.root.position.set(o.x, Z.ground(o.x, o.z) + o.d.sit, o.z); o.avatar.root.rotation.y = o.ry; o.avatar.update(dt, o.v, !!o.d.sit); } else if (o.avatar.root.parent) o.avatar.root.removeFromParent(); });
+  camera(dt); Z.update(dt, me, cam);
+  if (mode === 'play') {
+    const top = a => a.look.sp === 2 ? 2.35 : a.look.acc === 3 ? 2.1 : 1.98; place(me.tag, me.x, top(me.avatar) + (me.seat ? me.seat.h : 0), me.z, !MV.deco.hold);
+    others.forEach(o => place(o.tag, o.x, top(o.avatar) + (o.d.sit || 0), o.z, o.zid === Z.id)); if (cafe) place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe);
+    clockT -= dt; if (clockT < 0) { clockT = 5; const d = new Date(), h = d.getHours(); $('clock').textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
+  }
+  gl.render(Z.scene, cam);
+};
+const bossTag = tag('부엉 점장', 'boss'); bossTag.d.style.display = 'none'; bossTag.on = false; me.tag = tag('', 'me');
+
+/* ---------- 시작 ---------- */
+const first = net.me.look || MV.randomLook(); me.avatar = new MV.Avatar(first); village.scene.add(me.avatar.root); $('nick').value = net.me.n;
+ui.maker(first, l => { me.avatar.set(l); me.avatar.emote('jump'); });
+const enter = at => {
+  net.profile($('nick').value || net.me.n || '친구', ui.look); me.tag.b.textContent = net.me.n; mode = 'play'; document.body.classList.remove('title'); document.activeElement?.blur?.(); me.goal = null;
+  let p = at || (me.back || village.spawn); const z0 = p.zone && zoneOf(p.zone); if (p.zone && !z0) p = village.spawn; if (z0) { me.zone = z0; z0.scene.add(me.avatar.root); } mineHere(); $('where').textContent = me.zone.name; me.x = p.x; me.z = p.z; me.ry = p.ry; me.back = null; snap = !!at; near = undefined; net.enter({ ...pos(), cup: me.cup || null }); ui.setRank(net.rows); ui.people(net.peers);
+};
+$('maker').onsubmit = e => { e.preventDefault(); const n = $('nick'); if (!n.value.trim()) { n.focus(); n.placeholder = '이름을 먼저 적어 주세요'; return; } MV.wakeAudio(); MV.sfx('door'); const again = !!me.back; enter(); if (!again) setTimeout(() => ui.toast(touch ? '화면을 끌면 걷고, 두 손가락으로 돌리면 화면이 돌아가요. 가운데 카페로 들어가 보세요!' : '방향키나 WASD로 걷고, Q와 R로 화면을 돌려요. 가운데 카페로 들어가 보세요!', 6500), 500); };
+$('b-look').onclick = () => { if (moving) return; MV.deco.close(); turnTo(0); me.back = { zone: me.zone.id, x: me.x, z: me.z, ry: me.ry }; if (me.seat) { me.back.x = me.seat.ox; me.back.z = me.seat.oz; me.seat = null; } me.zone = village; village.scene.add(me.avatar.root); me.x = 0; me.z = 12.9; me.ry = 0; me.v = 0; mode = 'title'; snap = true; $('act').hidden = true; $('enter').textContent = '마을로 돌아가기'; document.body.classList.add('title'); };
+
+MV.game = { turnTo, turnStep, yaw: () => yaw, reward, speak, build, zoneOf, village, takeBook, book: () => me.book, zoneId: () => me.zone.id, step, me, paused: false, go, zones, others, enter, setHour: h => { fakeHour = h; lightT = 99; }, gl, cam };
+const handlers = { onPeers, onHomes, onRefused: why => { MV.deco.close(); ui.toast(why === 'taken' ? '방금 다른 친구가 이 자리에 집을 지었어요. 다른 공터를 골라 주세요' : why === 'poor' ? '점수가 모자라요' : '집을 저장하지 못했어요. 다시 해 주세요', 6000); }, onLost: () => ui.toast('이 자리에 다른 집이 먼저 지어졌어요. 쓴 점수는 그대로예요. 다른 공터 표지판에서 옮겨 지어 주세요', 8000), onRank: rows => { ui.setRank(rows); cafe?.setRank(rows); }, onState: s => { if (net.server && mode === 'play') ui.toast(s === 'on' ? '서버와 다시 연결됐어요' : s === 'full' ? '지금은 마을이 꽉 찼어요. 자리가 나면 연결할게요' : '연결이 끊겼어요. 다시 잇는 중이에요', 4000); if (s === 'solo' && mode === 'play') ui.toast('지금은 혼자 둘러보는 중이에요', 4000); }, onRejoin: () => net.enter({ ...pos(), cup: me.cup || null }), onProfile: m => { if (mode === 'title') { $('nick').value = m.n; ui.look = { ...m.look }; ui.maker(m.look, l => { me.avatar.set(l); me.avatar.emote('jump'); }); me.avatar.set(m.look); } } };
+net.start(handlers);
+
+resize(); let last = performance.now(), slow = 0, cnt = 0;
+const loop = now => {
+  requestAnimationFrame(loop); if (MV.game.paused || document.hidden) { last = now; return; } const raw = (now - last) / 1000; last = now; step(Math.min(raw, .06));
+  /* 느린 기기에서는 해상도를 조금씩 낮춥니다 */
+  if (raw < .4) { slow += raw; if (++cnt === 90) { if (slow / 90 > 1 / 34 && ratio > .8) { ratio = Math.max(.8, ratio * .8); gl.setPixelRatio(ratio); resize(); } slow = 0; cnt = 0; } }
+};
+const boot = d => {
+  village.light(hour()); step(0); requestAnimationFrame(loop); $('enter').disabled = false; $('enter').textContent = '마을로 들어가기';
+  if (d && d.v === 1 && d.in && net.me.n) { me.cup = d.cup; me.avatar.hold(d.cup); if (d.book && d.zone === 'c') takeBook(d.book); enter({ zone: d.zone, x: d.x, z: d.z, ry: d.ry }); if (d.quiz) ui.quiz(d.quiz.id, d.quiz.p, d.quiz.from); else if (d.read && me.book === d.read.id) ui.openBook(d.read.id, d.read.page); }
+  setTimeout(() => { zones.c; }, 900);
+};
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 1, in: mode === 'play', zone: me.zone.id, x: me.seat ? me.seat.ox : me.x, z: me.seat ? me.seat.oz : me.z, ry: me.ry, cup: me.cup || null, book: me.book, read: ui.readState(), quiz: ui.quizState() }));
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+Promise.all([document.fonts.load('40px Jua', '수학마을카페공터네곱셈구구집지을자리메뉴판순위스터디룸나가는곳에스프레소아메리카노라떼푸치모콜드브루첫번째가비어있요문제를맞히면이름올라오늘도한걸음!0123456789'), document.fonts.load('700 40px Gaegu', '초등중학고년123456,오늘의문제맞히면음료한잔!')]).then(MV.fontsReady).catch(() => {});
+})();

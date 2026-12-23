@@ -1,0 +1,108 @@
+/* 수학 마을 서버 (Cloudflare Workers + Durable Object)
+ * - 주소로 들어온 사람에게 게임 화면(public 폴더)을 보냅니다.
+ * - /ws 로 들어온 사람들을 마을 하나(Village)에 모아 위치와 말풍선을 나누고, 점수와 집을 저장합니다.
+ * 로그인은 없습니다. 기기마다 만들어지는 "이어하기 코드"가 열쇠이고, 남에게는 그 코드로 만든 id만 보입니다. */
+import { DurableObject } from 'cloudflare:workers';
+
+import { POINTS, num, int, text, nameOf, lookOf, cleanHome, spent } from './rules.js';
+
+const MAX_PEOPLE = 100;
+
+/* 다른 사람에게 보일 내 모습. 정해진 항목만 받습니다. */
+const FIELD = {
+  s: v => /^(v|c|h[1-8])$/.test(v) ? v : 'v', x: v => num(v, -60, 60), z: v => num(v, -60, 60), r: v => num(v, -100, 100), m: v => num(v, 0, 10), sit: v => num(v, 0, 1),
+  cup: v => v in POINTS ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0,
+  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think'].includes(v.e) ? v.e : null } : null,
+};
+const MOVE = new Set(['x', 'z', 'r', 'm']);
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === '/ws') {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('게임이 쓰는 주소예요.', { status: 426 });
+      const from = req.headers.get('Origin'); if (from && new URL(from).host !== url.host) return new Response('다른 사이트에서는 들어올 수 없어요.', { status: 403 });
+      return env.VILLAGE.get(env.VILLAGE.idFromName('main'), { locationHint: 'apac' }).fetch(req);
+    }
+    const res = await env.ASSETS.fetch(req);
+    if (url.pathname !== '/' || !res.ok) return res;
+    /* 카카오톡 같은 곳에서 링크 미리 보기가 나오도록 그림 주소를 완성합니다. */
+    return new HTMLRewriter().on('meta[data-abs]', { element(e) { e.setAttribute('content', url.origin + e.getAttribute('data-abs')); } }).transform(res);
+  },
+};
+
+export class Village extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql; this.mem = new Map(); this.moved = new Map(); this.tick = 0; this.rate = new Map(); this.pace = new Map(); this.wrong = { n: 0, t: 0 };
+    this.sql.exec('CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, n TEXT NOT NULL, a TEXT NOT NULL, pt INTEGER NOT NULL DEFAULT 0, sv INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL DEFAULT 0, home TEXT, t INTEGER NOT NULL)');
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+  async fetch() {
+    const [client, server] = Object.values(new WebSocketPair()), k = crypto.randomUUID().slice(0, 13); this.ctx.acceptWebSocket(server, [k]);
+    if (this.ctx.getWebSockets().length > MAX_PEOPLE) { server.send('{"t":"full"}'); server.close(4001, 'full'); return new Response(null, { status: 101, webSocket: client }); }
+    server.serializeAttachment({ k }); return new Response(null, { status: 101, webSocket: client });
+  }
+  /* 접속마다 기억하는 것: 접속 번호 k, 사람 id, 모습 p. 서버가 잠들었다 깨어나도 이어지도록 keep으로 접속에 붙여 둡니다. */
+  key(ws) { return this.ctx.getTags(ws)[0]; }
+  at(ws) { const k = this.key(ws); let a = this.mem.get(k); if (!a) { a = ws.deserializeAttachment(); if (a) this.mem.set(k, a); } return a; }
+  keep(ws, a) { ws.serializeAttachment(a); }
+  /* 움직임은 0.09초마다 한 묶음으로 보냅니다. 같은 곳에 있는 사람 모두에게 똑같은 글 하나면 되어서 사람이 많아도 가볍습니다. */
+  move(k, d) { this.moved.set(k, { ...this.moved.get(k), ...d }); this.tick ||= setTimeout(() => this.flush(), 90); }
+  flush() {
+    this.tick = 0; const at = {}, in_ = {}; for (const w of this.ctx.getWebSockets()) { const a = this.at(w); if (!a?.p) continue; (in_[a.p.s] ||= []).push(w); const d = this.moved.get(a.k); if (d) { (at[a.p.s] ||= []).push([a.k, d]); this.keep(w, a); } }
+    this.moved.clear(); for (const z in at) if (in_[z].length > 1) { const s = JSON.stringify({ t: 'mv', l: at[z] }); in_[z].forEach(w => this.send(w, s)); }
+  }
+  row(id) { const r = this.sql.exec('SELECT * FROM players WHERE id = ?', id).toArray()[0]; return r ? { ...r, a: JSON.parse(r.a), home: r.home ? JSON.parse(r.home) : null } : null; }
+  send(ws, m) { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch {} }
+  all(m, not) { const s = JSON.stringify(m); for (const w of this.ctx.getWebSockets()) { if (w === not) continue; const a = this.at(w); if (a?.id) this.send(w, s); } }
+  peers(not) { const l = []; for (const w of this.ctx.getWebSockets()) { if (w === not) continue; const a = this.at(w); if (a?.p) l.push({ k: a.k, by: a.id, d: a.p }); } return l; }
+  me(ws, a, r) { this.send(ws, { t: 'me', id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
+
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 8000) return;
+    /* 한 사람이 보낼 수 있는 양: 1초에 25개, 몰아서 60개까지 */
+    const now = Date.now(), id = this.key(ws), q = this.rate.get(id) || { n: 60, t: now }; q.n = Math.min(60, q.n + (now - q.t) * .025); q.t = now; this.rate.set(id, q); if (q.n < 1) return; q.n--;
+    let m; try { m = JSON.parse(raw); } catch { return; } const a = this.at(ws); if (!m || !a) return;
+    if (m.t === 'hi') {
+      const code = String(m.code || '').toUpperCase(); if (!/^[0-9A-HJKMNP-TV-Z]{10}$/.test(code)) return;
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('math-village:' + code)); a.id = [...new Uint8Array(h)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join(''); a.p = null; this.keep(ws, a);
+      this.send(ws, { t: 'all', rank: this.sql.exec('SELECT id, n, pt, sv FROM players WHERE pt > 0 ORDER BY pt DESC, sv DESC LIMIT 300').toArray(), homes: this.sql.exec('SELECT id, n, home FROM players WHERE home IS NOT NULL').toArray().map(r => ({ id: r.id, n: r.n, h: JSON.parse(r.home) })), peers: this.peers(ws) });
+      this.me(ws, a, this.row(a.id)); return;
+    }
+    if (!a.id) return;
+    if (m.t === 'enter') {
+      const n = nameOf(m.n), l = lookOf(m.a), old = this.row(a.id); this.sql.exec('INSERT INTO players (id, n, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET n = excluded.n, a = excluded.a, t = excluded.t', a.id, n, JSON.stringify(l), now);
+      a.p = { n, a: l }; this.patch(a.p, m.p); a.p.s ||= 'v'; this.keep(ws, a); this.all({ t: 'p', k: a.k, by: a.id, d: a.p }, ws);
+      if (old && old.n !== n) { if (old.pt) this.all({ t: 'score', id: a.id, n, pt: old.pt, sv: old.sv }); if (old.home) this.all({ t: 'house', id: a.id, n, h: old.home }); } return;
+    }
+    if (m.t === 'p' && a.p) {
+      const was = a.p.s, d = this.patch(a.p, m.d); if (!d) return; if (Object.keys(d).every(k => MOVE.has(k))) return this.move(a.k, d);
+      const all = { ...this.moved.get(a.k), ...d }; this.moved.delete(a.k); this.keep(ws, a); this.all({ t: 'p', k: a.k, by: a.id, d: all }, ws); if (a.p.s !== was) this.send(ws, { t: 'peers', peers: this.peers(ws) }); return;
+    }
+    if (m.t === 'earn') {
+      const r = this.row(a.id), seq = int(m.seq, 0, 1e9), pts = Object.hasOwn(POINTS, m.g) ? POINTS[m.g] : 0; if (!r) return;
+      /* 같은 기록은 한 번만 받습니다. 너무 빠르면(4초에 하나, 몰아서 15개까지) 받지 않고, 게임이 잠시 뒤 다시 보냅니다. */
+      const w = this.pace.get(a.id) || { n: 15, t: now }; w.n = Math.min(15, w.n + (now - w.t) / 4000); w.t = now; this.pace.set(a.id, w);
+      if (pts && seq > r.seq && w.n >= 1) { w.n--; r.seq = seq; r.pt += pts; r.sv += 1; this.sql.exec('UPDATE players SET pt = ?, sv = ?, seq = ?, t = ? WHERE id = ?', r.pt, r.sv, seq, now, a.id); this.all({ t: 'score', id: a.id, n: r.n, pt: r.pt, sv: r.sv }); }
+      /* 같은 코드로 창을 여러 개 열었으면 모두에게 알립니다 */
+      for (const w2 of this.ctx.getWebSockets()) { const b = this.at(w2); if (b?.id === a.id) this.me(w2, b, r); } return;
+    }
+    if (m.t === 'home') {
+      const r = this.row(a.id), h = cleanHome(m.h); if (!r || !h) return; const o = r.home, no = why => this.send(ws, { t: 'no', why, h: o });
+      if (o) { if (h.k < o.k) h.k = o.k; for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else h.t = now;
+      if (!h.plot) return no('plot'); if (spent(h) > r.pt) return no('poor');
+      if (!o?.plot && this.sql.exec("SELECT id FROM players WHERE home IS NOT NULL AND json_extract(home, '$.plot') = ? AND id != ?", h.plot, a.id).toArray().length) return no('taken');
+      h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); return;
+    }
+    /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */
+    if (m.t === 'admin') { const c = this.env.ADMIN_CODE, f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; if (c && c.length >= 8 && f.n < 10 && m.code === c) { a.adm = 1; this.keep(ws, a); } this.me(ws, a, this.row(a.id)); if (!a.adm) { f.n++; this.send(ws, { t: 'noadm' }); } return; }
+    if (m.t === 'del' && a.adm) { const id = String(m.id); this.sql.exec('DELETE FROM players WHERE id = ?', id); this.all({ t: 'gone', id }); for (const w of this.ctx.getWebSockets()) if (w !== ws && this.at(w)?.id === id) w.close(4003, 'removed'); }
+  }
+  /* 바뀐 항목만 골라 넣고, 실제로 바뀐 것을 돌려줍니다 */
+  patch(p, d) {
+    if (!d || typeof d !== 'object') return null; const out = {}; for (const k in FIELD) if (k in d) { const v = d[k] === null ? null : FIELD[k](d[k]); if (JSON.stringify(v) === JSON.stringify(p[k] ?? null)) continue; if (v === null) delete p[k]; else p[k] = v; out[k] = v; } return Object.keys(out).length ? out : null;
+  }
+  leave(ws) { const a = this.at(ws); if (a?.p) { a.p = null; this.keep(ws, a); this.all({ t: 'bye', k: a.k }, ws); } const k = this.key(ws); this.mem.delete(k); this.moved.delete(k); this.rate.delete(k); }
+  webSocketClose(ws, code) { this.leave(ws); try { ws.close(code === 1006 || code === 1005 ? 1000 : code); } catch {} }
+  webSocketError(ws) { this.leave(ws); }
+}

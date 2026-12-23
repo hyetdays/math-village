@@ -1,0 +1,137 @@
+/* 화면 위에 뜨는 것들: 메뉴판, 순위, 문제, 말하기, 캐릭터 만들기 */
+(() => {
+const MV = window.MV, $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const ui = MV.ui = {}; let open = null, back = null;
+
+/* ---------- 수식 ---------- */
+const math = s => String(s).split('$').map((t, i) => { if (!(i % 2)) return t; try { return window.katex.renderToString(t, { throwOnError: false, strict: false }); } catch { return `<i>${t.replace(/\\dfrac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\\[a-z]+|[{}]/g, ' ')}</i>`; } }).join('');
+
+/* ---------- 창 열고 닫기 ---------- */
+const show = ui.show = (id, rect) => {
+  if (open) $(open).hidden = true; else back = document.activeElement;
+  open = id; const n = $(id); n.hidden = false; $('say').hidden = true;
+  const b = n.querySelector('.board');
+  if (b) { const w = innerWidth, h = innerHeight; b.style.setProperty('--fx', rect ? `${rect.x - w / 2}px` : '0px'); b.style.setProperty('--fy', rect ? `${rect.y - h / 2}px` : '0px'); b.style.setProperty('--fs', rect ? Math.max(.12, Math.min(1, rect.w / b.offsetWidth)) : .6); }
+  n.scrollTop = 0; (n.querySelector('[data-first]') || n.querySelector('button'))?.focus({ preventScroll: true }); MV.sfx('pop');
+};
+ui.close = () => { if (!open) return; $(open).hidden = true; open = null; if (back && back !== document.body && back.isConnected) back.focus?.({ preventScroll: true }); document.activeElement?.blur?.(); quiz = null; };
+ui.busy = () => open; ui.quizState = () => quiz && !quiz.done ? { id: quiz.id, p: quiz.p, from: quiz.from } : null;
+document.querySelectorAll('.cover').forEach(c => { c.querySelector('.x').onclick = ui.close; c.addEventListener('pointerdown', e => { if (e.target === c && c.id !== 'quiz') ui.close(); }); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (open) ui.close(); else if (!$('say').hidden) ui.sayPanel(false); } if (e.key === 'Tab' && open) { const f = [...$(open).querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent); if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || !$(open).contains(a))) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (a === f[f.length - 1] || !$(open).contains(a))) { e.preventDefault(); f[0].focus(); } } });
+
+let tT; ui.toast = (t, ms = 3200) => { const n = $('toast'); n.textContent = t; n.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => n.classList.remove('on'), ms); };
+
+/* ---------- 이야기 창 ---------- */
+ui.talk = (name, text, btns = []) => {
+  $('npc-n').textContent = name; $('npc-t').textContent = text; const b = $('npc-b'); b.textContent = '';
+  [...btns, ['닫기', ui.close, 'plain']].forEach(([t, f, c], i) => { const n = el('button', c || 'main', t); n.onclick = f; if (!i) n.dataset.first = 1; b.append(n); }); show('npc');
+};
+
+/* ---------- 메뉴판 ---------- */
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+const cupSvg = (m, line = '#fffaf0', fill = 'rgba(255,250,240,.12)') => {
+  const d = hex(m.drink), s = `fill="none" stroke="${line}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"`, steam = `<path d="M38 20c-4-5 4-7 0-13M50 20c-4-5 4-7 0-13" ${s} opacity=".7"/>`;
+  if (m.cup === 'ice') return `<svg viewBox="0 0 100 86" aria-hidden="true"><path d="M31 24h38l-5 54H36z" fill="${fill}"/><path d="M33 38h34l-3.5 38h-27z" fill="${d}" stroke="${line}" stroke-width="1"/><path d="M31 24h38l-5 54H36zM56 22l6-18 9-2" ${s}/><rect x="39" y="32" width="11" height="11" rx="2" transform="rotate(12 44 37)" fill="${fill}" stroke="${line}" stroke-width="2.6"/><rect x="51" y="36" width="10" height="10" rx="2" transform="rotate(-14 56 41)" fill="${fill}" stroke="${line}" stroke-width="2.6"/></svg>`;
+  if (m.cup === 'demi') return `<svg viewBox="0 0 100 86" aria-hidden="true">${steam}<path d="M30 36h32c0 20-5 30-16 30S30 56 30 36z" fill="${fill}"/><ellipse cx="46" cy="36" rx="16" ry="4.5" fill="${d}"/><path d="M30 36h32c0 20-5 30-16 30S30 56 30 36zM62 42c12-2 11 13-2 13M22 74h48" ${s}/></svg>`;
+  const top = m.cup === 'foam' ? `<path d="M22 34c0-9 11-7 13-11 5-6 17-6 21 0 4 2 14 1 14 11z" fill="#fff8ea" stroke="${line}" stroke-width="3"/>` : m.cup === 'cream' ? `<path d="M24 34c-3-9 9-9 11-13 1-6 6-7 11-13 5 6 9 8 10 13 3 4 14 4 11 13z" fill="#fff8ea" stroke="${line}" stroke-width="3"/>` : `<ellipse cx="46" cy="34" rx="24" ry="6" fill="${d}"/>`;
+  return `<svg viewBox="0 0 100 86" aria-hidden="true">${m.cup === 'mug' ? steam : ''}<path d="M22 34h48c0 25-8 37-24 37S22 59 22 34z" fill="${d}" opacity="${m.cup === 'mug' ? .25 : .8}"/>${top}<path d="M22 34h48c0 25-8 37-24 37S22 59 22 34zM69 41c16-3 15 18-4 17M14 80h64" ${s}/>${m.id === 'm12' ? `<path d="M46 38c-3-4-9-1-6 2l6 5 6-5c3-3-3-6-6-2z" transform="translate(0 -6) scale(1 .9)" fill="${line}"/>` : ''}</svg>`;
+};
+MV.MENU.forEach(m => { const b = el('button'); b.innerHTML = cupSvg(m); b.append(el('b', '', m.name), el('span', '', m.grade), el('small', '', `${m.pt}점`)); b.onclick = () => ui.quiz(m.id); $('items').append(b); });
+ui.menu = rect => show('menu', rect);
+
+/* ---------- 순위 ---------- */
+const drawRows = rows => {
+  const o = $('rows'); o.textContent = '';
+  if (!rows.length) o.append(el('li', 'none', '아직 아무도 없어요. 첫 문제를 맞혀 보세요!'));
+  rows.slice(0, MV.net.admin ? 200 : MV.TOP).forEach((r, i) => { const li = el('li', r.me ? 'me' : ''), n = el('span', '', r.n); n.append(el('small', '', `${r.sv}문제`)); li.append(el('i', '', i + 1), n, el('b', '', `${r.pt.toLocaleString('ko-KR')}점`)); li.lastChild.style.fontWeight = 400; MV.rowExtra?.(li, r.me ? null : r.id); o.append(li); });
+  const k = rows.findIndex(r => r.me), far = (i, t) => { const d = rows[i].pt - rows[k].pt; return d ? `${t}와 ${d.toLocaleString('ko-KR')}점 차이예요` : `${t}와 점수가 같아요`; }; $('rank-me').textContent = k < 0 ? '문제를 맞히면 내 이름이 순위에 올라가요' : k >= MV.TOP ? `나는 지금 ${k + 1}위, 모은 점수 ${rows[k].pt.toLocaleString('ko-KR')}점이에요. ${far(MV.TOP - 1, `${MV.TOP}위`)}` : k ? `나는 지금 ${k + 1}위, ${far(k - 1, '바로 위')}` : '지금 1위예요!';
+};
+let rowsNow = []; ui.setRank = rows => { rowsNow = rows; if (open === 'rank') drawRows(rows); const k = rows.findIndex(r => r.me); $('m-pt').textContent = `${MV.net.me.pt.toLocaleString('ko-KR')}점`; $('m-rank').textContent = k < 0 ? '아직 순위 없음' : `지금 ${k + 1}위`; $('m-name').textContent = MV.net.me.n; ui.money?.(); };
+ui.rank = rect => { drawRows(rowsNow); show('rank', rect); }; $('mine').onclick = () => ui.rank();
+
+/* ---------- 문제 ---------- */
+let quiz = null; const OK = ['정답이에요!', '완벽해요!', '바로 그거예요!', '멋지게 풀었어요!'];
+const num = v => String(v).replace('-', '−');
+const lead = c => c.startsWith('T:') ? c.slice(2) : math(`$${c}$`);
+/* from: 개념 책에서 넘어온 문제면 { units, page } */
+ui.quiz = (id, saved, from = null) => {
+  const m = MV.MENU.find(v => v.id === id); if (!m) return; const p = saved || MV.makeProblem(id, undefined, from?.units); quiz = { id, m, p, from, done: false };
+  $('q-cup').innerHTML = cupSvg(m, '#17414a', '#e6f1ea'); $('q-name').textContent = m.name; $('q-grade').textContent = `${m.grade} (${m.pt}점)`; $('q-unit').textContent = p.u; $('q-text').innerHTML = math(p.q); $('q-fig').innerHTML = p.fig || ''; $('q-end').hidden = true;
+  const a = $('q-ans'); a.textContent = ''; a.hidden = false;
+  if (p.choices) {
+    const g = el('div', 'opts'); p.choices.forEach((c, i) => { const b = el('button'); b.type = 'button'; b.innerHTML = `<i>${i + 1}</i><span>${lead(c)}</span>`; b.onclick = () => finish(i === p.correct, i); g.append(b); }); g.firstChild.dataset.first = 1; a.append(g);
+  } else {
+    const g = el('div', 'num'), L = el('div'), f = el('div', 'field'), inp = el('input'); Object.assign(inp, { id: 'ans', type: 'text', inputMode: 'none', autocomplete: 'off', maxLength: 10 }); inp.setAttribute('aria-label', '정답 입력'); inp.dataset.first = 1; inp.placeholder = '정답';
+    inp.oninput = () => { inp.value = inp.value.replace(/[−–]/g, '-').replace(/[^0-9.\-]/g, '').replace(/(?!^)-/g, '').replace(/(\..*)\./g, '$1'); go.disabled = !/\d/.test(inp.value); };
+    f.append(inp); if (p.unit) f.append(el('span', '', p.unit)); const go = el('button', 'main', '정답 확인'); go.type = 'submit'; go.disabled = true; L.append(f, go);
+    const k = el('div', 'keys');['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'].forEach(c => { const b = el('button', '', c); b.type = 'button'; b.style.setProperty('--o', '1234567890−.'.indexOf(c)); b.onclick = () => { if (c === '−') inp.value = inp.value.startsWith('-') ? inp.value.slice(1) : '-' + inp.value; else if (inp.value.length < 10) inp.value += c; inp.oninput(); }; if (c === '−') b.setAttribute('aria-label', '음수 부호'); k.append(b); });
+    const del = el('button', '', '지우기'); del.type = 'button'; del.className = 'del'; del.onclick = () => { inp.value = inp.value.slice(0, -1); inp.oninput(); }; k.append(del); g.append(L, k); a.append(g);
+  }
+  const s = el('button', '', '다른 문제로 바꾸기'); s.type = 'button'; s.id = 'skip'; s.onclick = () => ui.quiz(id, null, from); a.append(s); $('q-menu').textContent = from ? '책으로' : '메뉴판으로'; show('quiz');
+};
+$('q-form').onsubmit = e => { e.preventDefault(); if (!quiz || quiz.done || quiz.p.choices) return; const v = $('ans').value; if (!/\d/.test(v)) return; finish(Math.abs(Number(v) - quiz.p.a) < 1e-9); };
+const finish = (ok, i) => {
+  if (!quiz || quiz.done) return; quiz.done = true; const { p, m } = quiz, was = MV.net.myRank();
+  if (p.choices) { [...document.querySelectorAll('.opts button')].forEach((b, k) => { b.disabled = true; if (k === p.correct) b.classList.add('good'); else if (k === i) b.classList.add('bad'); }); $('skip').remove(); } else $('q-ans').hidden = true;
+  const end = $('q-end'); end.hidden = false; end.classList.toggle('no', !ok); let sol = p.choices ? '' : `정답은 ${num(p.a)}${p.unit || ''}입니다. `;
+  if (ok) { MV.game.reward(m); const now = MV.net.myRank(); $('q-res').textContent = `${OK[Math.floor(Math.random() * OK.length)]} +${m.pt}점`; sol = `모은 점수는 모두 ${MV.net.me.pt.toLocaleString('ko-KR')}점이에요. ` + (was && now < was ? `${was}위에서 ${now}위로 올라갔어요! ` : ''); confetti(); MV.sfx('ok'); }
+  else { $('q-res').textContent = '아쉬워요, 다시 도전해요'; MV.sfx('no'); }
+  $('q-sol').innerHTML = ''; if (sol) $('q-sol').append(sol); $('q-sol').insertAdjacentHTML('beforeend', math(p.sol));
+  $('q-more').textContent = ok ? '한 잔 더' : '다시 도전'; $('q-more').focus({ preventScroll: true }); end.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
+$('q-more').onclick = () => quiz && ui.quiz(quiz.id, null, quiz.from); $('q-menu').onclick = () => { const q = quiz; if (q?.from) ui.openBook(q.id, q.from.page); else ui.menu(); };
+const confetti = () => { const c = ['#ffc94d', '#23807b', '#ff6f59', '#4f86e8', '#8f6ad1'], s = ['+', '−', '×', '÷', 'π', '=', '√']; for (let i = 0; i < 20; i++) { const n = el('span', 'fly', s[i % 7]), a = i / 20 * 6.283, r = 170 + Math.random() * 190; n.style.cssText = `left:50%;top:44%;color:${c[i % 5]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r - 70}px;--a:${Math.random() * 400 - 200}deg;z-index:9`; $('quiz').append(n); setTimeout(() => n.remove(), 1400); } };
+
+/* ---------- 개념 책장 ---------- */
+let read = null; const marks = {}; ui.readState = () => open === 'book' ? read : null;
+MV.BOOKS.forEach(b => { const n = el('button', 'vol'); n.style.setProperty('--c', b.color); n.append(el('i', '', b.mark), el('b', '', b.grade.replace(/ (?=\d학년$)/, '\u00a0').replace(' ', '\n')), el('span', '', `개념 ${b.list.length}개`)); n.onclick = () => { MV.game.takeBook(b.id); ui.openBook(b.id, marks[b.id] ?? 0); }; n.dataset.id = b.id; $('vols').append(n); });
+ui.books = () => { const h = MV.game.book(); [...$('vols').children].forEach(n => { n.classList.toggle('held', n.dataset.id === h); n.lastChild.textContent = n.dataset.id === h ? '들고 있음' : `개념 ${MV.book(n.dataset.id).list.length}개`; }); $('putback').hidden = !h; show('books'); };
+$('putback').onclick = () => { MV.game.takeBook(null); ui.close(); ui.toast('책을 책장에 꽂았어요'); };
+ui.carrying = id => { const b = $('b-book'), k = id && MV.book(id); b.hidden = !k; if (k) { b.style.setProperty('--c', k.color); b.setAttribute('aria-label', `${k.grade} 개념 책 펼치기`); } };
+$('b-book').onclick = () => { const id = MV.game.book(); if (id) ui.openBook(id, marks[id] ?? 0); };
+
+/* ---------- 펼친 책 ---------- page 0은 차례, 1부터 개념 */
+const leaf = (...n) => { const d = el('div', 'leaf'); d.append(...n); return d; }, rich = (t, c, s) => { const n = el(t, c); n.innerHTML = math(s); return n; };
+ui.openBook = (id, page = 0) => {
+  const b = MV.book(id); if (!b) return; const n = b.list.length, was = open === 'book' && read?.id === id ? read.page : null; page = Math.max(0, Math.min(n, page | 0)); read = { id, page }; marks[id] = page;
+  $('book').style.setProperty('--c', b.color); $('bk-name').textContent = b.grade; $('bk-no').textContent = page ? `${page} / ${n}` : '차례'; $('bk-prev').disabled = !page; $('bk-next').disabled = page === n; $('bk-toc').hidden = !page; const P = $('bk-pages');
+  if (!page) {
+    const half = Math.ceil(n / 2), part = (from, to) => { const o = el('ol'); o.start = from + 1; b.list.slice(from, to).forEach((c, i) => { const l = el('li'), x = el('button'); x.append(el('b', '', c.t), el('span', '', c.g)); x.onclick = () => ui.openBook(id, from + i + 1); l.append(x); o.append(l); }); return o; };
+    P.replaceChildren(leaf(el('h2', '', '차례'), part(0, half)), leaf(part(half, n))); P.className = 'pages toc';
+  } else {
+    const c = b.list[page - 1], L = leaf(el('span', 'when', c.g), el('h2', '', c.t), rich('p', '', c.s)), R = leaf(el('h3', '', '꼭 기억하기')), u = el('ul'); if (c.fig) { const f = el('div', 'fig'); f.innerHTML = c.fig; L.append(f); }
+    c.f.forEach(t => u.append(rich('li', '', t))); R.append(u, el('h3', '', '예제'), rich('p', 'ex', c.q), rich('p', 'an', c.a));
+    if (c.u) { const g = el('button', 'main', '이 개념 문제 풀기'); g.onclick = () => ui.quiz(id, null, { units: c.u, page }); R.append(g); } P.replaceChildren(L, R); P.className = 'pages';
+  }
+  P.scrollTop = 0; if (was !== null && was !== page) { const f = el('div', page > was ? 'turn fwd' : 'turn back'); P.append(f); f.onanimationend = () => f.remove(); setTimeout(() => f.remove(), 700); MV.sfx('page'); $((page === n || page < was) && page ? 'bk-prev' : 'bk-next').focus({ preventScroll: true }); } else if (was === null) show('book');
+};
+$('bk-prev').onclick = () => ui.openBook(read.id, read.page - 1); $('bk-next').onclick = () => ui.openBook(read.id, read.page + 1); $('bk-toc').onclick = () => ui.openBook(read.id, 0); $('bk-case').onclick = () => ui.books();
+addEventListener('keydown', e => { if (open !== 'book') return; if (e.key === 'ArrowRight') { e.preventDefault(); if (!$('bk-next').disabled) $('bk-next').click(); } if (e.key === 'ArrowLeft') { e.preventDefault(); if (!$('bk-prev').disabled) $('bk-prev').click(); } });
+
+/* ---------- 함께 있는 사람 ---------- */
+ui.people = list => { $('count').textContent = list.length + 1; if (open === 'people') fillPeople(list); };
+const fillPeople = list => {
+  const u = $('pp'); u.textContent = ''; const add = (n, look, s, me, id) => { const li = el('li'), i = el('i'); i.style.background = MV.LOOK.fur[look.fur]; li.append(i, el('b', '', me ? `${n} (나)` : n), el('span', '', s === 'c' ? '수학 카페' : s[0] === 'h' ? `${MV.net.homes.get(+s.slice(1))?.n ?? '친구'}네 집` : '마을')); li.children[1].style.fontWeight = 400; MV.rowExtra?.(li, id); u.append(li); };
+  add(MV.net.me.n, MV.net.me.look, MV.game.zoneId(), true); list.forEach(p => add(p.d.n, p.d.look, p.d.s, false, p.by));
+  $('pp-s').textContent = MV.net.state === 'on' ? `지금 ${list.length + 1}명이 마을에 있어요` : MV.net.state === 'solo' ? '지금은 혼자 둘러보는 중이에요. 초대받은 계정으로 로그인하면 함께 있을 수 있어요' : '다른 사람들과 연결하는 중이에요';
+};
+$('b-people').onclick = () => { fillPeople(MV.net.peers); show('people'); };
+
+/* ---------- 말하기 ---------- */
+const QUICK = [['안녕!', 'wave'], ['같이 풀자!', 'jump'], ['정답!', 'jump'], ['음…', 'think'], ['힌트 줘!', 'think'], ['최고야!', 'jump'], ['고마워!', 'wave'], ['잘 가!', 'wave']];
+QUICK.forEach(([t, e]) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { MV.game.speak(t, e); ui.sayPanel(false); }; $('quick').append(b); });
+ui.sayPanel = v => { const s = $('say'); s.hidden = v === undefined ? !s.hidden : !v; if (!s.hidden && matchMedia('(hover:hover)').matches) $('talk').focus(); else if (s.hidden) document.activeElement?.blur?.(); };
+$('b-say').onclick = () => ui.sayPanel(); $('say').onsubmit = e => { e.preventDefault(); const t = $('talk').value.trim(); if (t) MV.game.speak(t, null); $('talk').value = ''; ui.sayPanel(false); };
+
+const snd = () => { document.body.classList.toggle('mute', MV.muted()); $('b-sound').setAttribute('aria-label', MV.muted() ? '소리 켜기' : '소리 끄기'); };
+$('b-sound').onclick = () => { MV.setMuted(!MV.muted()); snd(); MV.sfx('pop'); }; snd();
+
+/* ---------- 캐릭터 만들기 ---------- */
+ui.maker = (look, onChange) => {
+  ui.look = { ...look };
+  const mark = () => ['sp', 'fur', 'top', 'sym', 'acc'].forEach(k => [...$('p-' + k).children].forEach((b, i) => b.setAttribute('aria-pressed', i === ui.look[k])));
+  const NAMES = { fur: ['갈색', '크림색', '밤색', '주황색', '하얀색', '하늘빛 회색', '진회색', '노란색', '분홍색'], top: ['산호색', '청록색', '노란색', '파란색', '보라색', '분홍색', '초록색', '남색'] };
+  if (!$('p-sp').children.length) ['sp', 'fur', 'top', 'sym', 'acc'].forEach(k => MV.LOOK[k].forEach((v, i) => { const b = el('button'); b.type = 'button'; if (k === 'fur' || k === 'top') { b.style.setProperty('--c', v); b.setAttribute('aria-label', NAMES[k][i]); } else b.textContent = v; b.onclick = () => { ui.look[k] = i; mark(); onChange(ui.look); }; $('p-' + k).append(b); }));
+  $('dice').onclick = () => { ui.look = MV.randomLook(); mark(); onChange(ui.look); }; mark();
+};
+})();

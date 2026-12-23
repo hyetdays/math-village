@@ -1,0 +1,8 @@
+/* 서버의 점수·값 표가 게임과 같은지 확인합니다: npm test */
+import fs from 'node:fs';
+import * as S from '../src/rules.js';
+const js = f => fs.readFileSync(new URL('../public/js/' + f, import.meta.url), 'utf8'), bad = [], eq = (a, b, w) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${w}: 서버 ${JSON.stringify(a)} / 게임 ${JSON.stringify(b)}`); };
+const items = Object.fromEntries([...js('items.js').matchAll(/\{ id: '(\w+)', n: '[^']+', p: (\d+)/g)].map(m => [m[1], +m[2]])), sort = o => Object.fromEntries(Object.entries(o).sort());
+eq(sort(S.PRICES), sort(items), '소품값'); eq(S.HOUSES, [...js('items.js').matchAll(/\{ n: '[^']+', p: (\d+), w:/g)].map(m => +m[1]), '집값'); eq(S.POINTS, Object.fromEntries([...js('problems.js').matchAll(/\{ id: '(\w+)', name: '[^']+', grade: '[^']+', pt: (\d+)/g)].map(m => [m[1], +m[2]])), '점수');
+const h = S.cleanHome({ plot: 3, k: 1, own: { pot: 1, hack: 9 }, put: [['pot', 1, 1, 0], ['pot', 2, 2, 0], ['piano', 0, 0, 0]], wp: 'w1' }); eq(h.put.length, 1, '가진 만큼만 놓기'); eq(h.wp, 'w0', '안 산 벽지'); eq(S.spent(h), 210, '쓴 점수');
+if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log(`값 확인 완료: 소품 ${Object.keys(items).length}개, 집 ${S.HOUSES.length}종, 메뉴 ${Object.keys(S.POINTS).length}개`);
