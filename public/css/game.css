@@ -112,6 +112,12 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 #q-cup svg{width:56px;display:block}
 #q-body{margin-top:16px;border-top:3px dotted var(--line);padding-top:16px}
 #q-unit{display:inline-block;background:#d9efe6;border-radius:14px;padding:2px 13px;font-size:15px}
+#q-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#q-hint{min-height:42px;padding:4px 16px;border-radius:21px;background:#ffe9a8;color:#6b4a08;font:400 17px/1 var(--t)}#q-hint:hover{background:#ffdf85}
+#q-tip{margin-top:12px;background:#fff6d8;border-radius:18px;padding:12px 16px;display:grid;gap:10px}
+#q-tip p{margin:0;font-size:17px;line-height:1.75;overflow-x:auto;overflow-y:hidden;word-break:keep-all}#q-tip p:has(.mfrac){line-height:2.5}
+#q-tip b{display:inline-block;font:400 15px/1.7 var(--t);background:#ffd976;border-radius:12px;padding:0 10px;margin-right:8px;vertical-align:1px}
+#q-note{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--soft);word-break:keep-all}
 #q-text{font-size:clamp(20px,2.7vw,24px);line-height:1.85;margin-top:8px;overflow-x:auto;overflow-y:hidden;word-break:keep-all}
 #q-text .katex{font-size:1.1em}
 #q-fig svg{display:block;margin:6px auto 0;max-width:100%;height:auto}
@@ -240,6 +246,7 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
   .num{grid-template-columns:minmax(0,1fr);gap:12px}.num .main{margin-top:10px}
   .keys{grid-template-columns:repeat(5,1fr)}.keys button{order:var(--o)}.keys .del{order:20}
   #q-fig svg{max-height:min(172px,25vh)}
+  #q-note{font-size:13px;margin-top:6px}#q-ans{margin-top:10px}#q-body{margin-top:12px;padding-top:12px}
   #toast{left:14px;translate:0 0;max-width:calc(100vw - 100px);font-size:16px}
   #act{bottom:calc(var(--d) + 76px);font-size:19px;min-height:54px}
   #place b{font-size:18px}#clock{font-size:14px}

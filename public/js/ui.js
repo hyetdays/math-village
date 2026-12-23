@@ -54,9 +54,16 @@ let quiz = null; const OK = ['정답이에요!', '완벽해요!', '바로 그거
 const num = v => String(v).replace('-', '−');
 const lead = c => c.startsWith('T:') ? c.slice(2) : math(`$${c}$`);
 /* from: 개념 책에서 넘어온 문제면 { units, page } */
+/* 힌트: 누를 때마다 개념 → 첫걸음 → 접기. 점수는 깎이지 않습니다. */
+const NAME = ['개념', '첫걸음'], tips = () => {
+  const { id, p } = quiz, all = MV.hint(id, p), n = quiz.hint || 0, b = $('q-hint'), t = $('q-tip'), L = MV.lesson(id, p); b.hidden = quiz.done || !all.length; b.textContent = !n ? '힌트 보기' : n < all.length ? '힌트 하나 더' : '힌트 접기'; b.setAttribute('aria-expanded', n > 0);
+  t.textContent = ''; t.hidden = !n; all.slice(0, n).forEach((s, i) => { const d = el('p'); d.append(el('b', '', NAME[i])); d.insertAdjacentHTML('beforeend', math(s)); t.append(d); });
+  $('q-note').hidden = !L || !!quiz.from; if (L) $('q-note').textContent = `스터디룸 『${L.grade}』 책의 ‘${L.t}’에서 더 공부할 수 있어요`;
+};
+$('q-hint').onclick = () => { if (!quiz || quiz.done) return; quiz.hint = ((quiz.hint || 0) + 1) % (MV.hint(quiz.id, quiz.p).length + 1); tips(); if (quiz.hint) $('q-tip').lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 ui.quiz = (id, saved, from = null) => {
   const m = MV.MENU.find(v => v.id === id); if (!m) return; const p = saved || MV.makeProblem(id, undefined, from?.units); quiz = { id, m, p, from, done: false };
-  $('q-cup').innerHTML = cupSvg(m, '#17414a', '#e6f1ea'); $('q-name').textContent = m.name; $('q-grade').textContent = `${m.grade} (${m.pt}점)`; $('q-unit').textContent = p.u; $('q-text').innerHTML = math(p.q); $('q-fig').innerHTML = p.fig || ''; $('q-end').hidden = true;
+  $('q-cup').innerHTML = cupSvg(m, '#17414a', '#e6f1ea'); $('q-name').textContent = m.name; $('q-grade').textContent = `${m.grade} (${m.pt}점)`; $('q-unit').textContent = p.u; $('q-text').innerHTML = math(p.q); $('q-fig').innerHTML = p.fig || ''; tips(); $('q-end').hidden = true;
   const a = $('q-ans'); a.textContent = ''; a.hidden = false;
   if (p.choices) {
     const g = el('div', 'opts'); p.choices.forEach((c, i) => { const b = el('button'); b.type = 'button'; b.innerHTML = `<i>${i + 1}</i><span>${lead(c)}</span>`; b.onclick = () => finish(i === p.correct, i); g.append(b); }); g.firstChild.dataset.first = 1; a.append(g);
@@ -71,7 +78,7 @@ ui.quiz = (id, saved, from = null) => {
 };
 $('q-form').onsubmit = e => { e.preventDefault(); if (!quiz || quiz.done || quiz.p.choices) return; const v = $('ans').value; if (!/\d/.test(v)) return; finish(Math.abs(Number(v) - quiz.p.a) < 1e-9); };
 const finish = (ok, i) => {
-  if (!quiz || quiz.done) return; quiz.done = true; const { p, m } = quiz, was = MV.net.myRank();
+  if (!quiz || quiz.done) return; quiz.done = true; tips(); const { p, m } = quiz, was = MV.net.myRank();
   if (p.choices) { [...document.querySelectorAll('.opts button')].forEach((b, k) => { b.disabled = true; if (k === p.correct) b.classList.add('good'); else if (k === i) b.classList.add('bad'); }); $('skip').remove(); } else $('q-ans').hidden = true;
   const end = $('q-end'); end.hidden = false; end.classList.toggle('no', !ok); let sol = p.choices ? '' : `정답은 ${num(p.a)}${p.unit || ''}입니다. `;
   if (ok) { MV.game.reward(m); const now = MV.net.myRank(); $('q-res').textContent = `${OK[Math.floor(Math.random() * OK.length)]} +${m.pt}점`; sol = `모은 점수는 모두 ${MV.net.me.pt.toLocaleString('ko-KR')}점이에요. ` + (was && now < was ? `${was}위에서 ${now}위로 올라갔어요! ` : ''); confetti(); MV.sfx('ok'); }
@@ -118,9 +125,9 @@ const fillPeople = list => {
 $('b-people').onclick = () => { fillPeople(MV.net.peers); show('people'); };
 
 /* ---------- 섬 지도 ---------- */
-ui.isles = () => { show('isles'); ui.isleList(); };
+ui.isles = () => { show('isles'); ui.isleList(); }; $('b-map').onclick = () => ui.isles();
 ui.isleList = () => {
-  if (open !== 'isles') return; const { net, game } = MV, u = $('il'), n = MV.openIsles(net.homes.keys()), here = MV.outside(game.zoneId()) || game.village.town, mine = net.me.home?.plot, crowd = {}; u.textContent = '';
+  if (open !== 'isles') return; const { net, game } = MV, u = $('il'), n = MV.openIsles(net.homes.keys()), here = MV.outside(game.zoneId()), mine = net.me.home?.plot, crowd = {}; u.textContent = '';
   [...net.peers.map(p => p.d.s), game.zoneId()].forEach(s => { const i = MV.outside(s) || (s[0] === 'h' ? MV.isleOf(+s.slice(1)) : 0); if (i) crowd[i] = (crowd[i] || 0) + 1; });
   for (let i = 1; i <= n; i++) {
     const I = MV.isle(i), who = []; for (let j = 1; j <= MV.PER; j++) { const o = net.homes.get((i - 1) * MV.PER + j); if (o) who.push(o.me ? '내 집' : `${o.n}네`); } const left = MV.PER - who.length;

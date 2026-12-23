@@ -5,7 +5,7 @@ export const HOUSES = [100, 200, 400];
 export const PRICES = { chair: 20, table: 30, desk: 50, bed: 80, sofa: 70, shelf: 60, closet: 60, fire: 120, cook: 110, pot: 10, plant: 30, lamp: 30, globe: 40, fish: 60, tv: 90, piano: 150, bear: 40, xmas: 70, rugr: 30, rugs: 30, cushion: 20, solids: 50, abacus: 60, board: 50, spiral: 80, mobius: 120, scope: 90, robot: 140, frame: 40, clock: 30, neon: 100, times: 30, flags: 30, wshelf: 40, w1: 30, w2: 30, w3: 40, w4: 50, f1: 30, f2: 40, f3: 40, f4: 30 };
 export const MAX_PUT = 40;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '2';
+export const VERSION = '3';
 /* 섬 하나에 공터 8곳. 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, PLOTS = PER * ISLES;
 export const openIsles = plots => { const used = new Set(plots); let n = 1; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };

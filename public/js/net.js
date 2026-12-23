@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '2', fresh = v => { if (!v || v === VER) return; try { if (sessionStorage.getItem('mv-ver') === v) return; sessionStorage.setItem('mv-ver', v); } catch { return; } cb.onNews?.(); setTimeout(() => location.reload(), 2500); };
+const VER = '3', fresh = v => { if (!v || v === VER) return; try { if (sessionStorage.getItem('mv-ver') === v) return; sessionStorage.setItem('mv-ver', v); } catch { return; } cb.onNews?.(); setTimeout(() => location.reload(), 2500); };
 
 /* ---------- 이 기기에 남기는 것 ---------- */
 const KEY = 'math-village-me', ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', GOOD = /^[0-9A-HJKMNP-TV-Z]{10}$/;

@@ -41,6 +41,7 @@
   <div id="place"><b id="where">수학 마을</b><span id="clock"></span></div>
   <div id="tools">
     <button id="b-people" class="tool" aria-label="함께 있는 사람"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.5 20c.6-4.4 3.6-6.4 7.5-6.4s6.9 2 7.5 6.4z"/><path d="M16 4.3a4 4 0 0 1 0 7.4M18.3 14.2c2.5.8 3.9 2.7 4.2 5.8h-3"/></svg><span id="count">1</span></button>
+    <button id="b-map" class="tool" aria-label="섬 지도 보기"><svg viewBox="0 0 24 24"><path d="M9 4.5L3 7v13l6-2.5 6 2.5 6-2.5v-13L15 7z" fill="none"/><path d="M9 4.5v13M15 7v13" fill="none"/></svg></button>
     <button id="b-sound" class="tool" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none"/><path class="off" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
     <button id="b-look" class="tool" aria-label="캐릭터 바꾸기"><svg viewBox="0 0 24 24"><path d="M8 3l4 2.5L16 3l6 4-2.5 4.5L17.5 10.5V21h-11V10.5L4.5 11.5 2 7z"/></svg></button>
     <button id="b-share" class="tool" aria-label="친구에게 링크 보내기"><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8" fill="none"/></svg></button>
@@ -77,7 +78,7 @@
 <section id="quiz" class="cover" role="dialog" aria-modal="true" aria-labelledby="q-name" hidden>
   <div class="ticket">
     <header><span id="q-cup"></span><div><h2 id="q-name"></h2><span id="q-grade"></span></div><button class="x" aria-label="닫기">닫기</button></header>
-    <div id="q-body"><span id="q-unit"></span><div id="q-text"></div><div id="q-fig"></div></div>
+    <div id="q-body"><div id="q-top"><span id="q-unit"></span><button type="button" id="q-hint" aria-controls="q-tip" aria-expanded="false">힌트 보기</button></div><div id="q-text"></div><div id="q-fig"></div><div id="q-tip" role="status" hidden></div><p id="q-note"></p></div>
     <form id="q-form"><div id="q-ans"></div></form>
     <div id="q-end" hidden><b id="q-res"></b><p id="q-sol"></p><div class="btns"><button id="q-more" class="main">한 잔 더</button><button id="q-menu" class="plain">메뉴판으로</button></div></div>
   </div>
@@ -94,6 +95,7 @@
 <script src="/js/problems.js"></script>
 <script>if (!window.THREE) document.getElementById('enter').textContent = '3D 파일을 불러오지 못했어요. 새로고침해 주세요';</script>
 <script src="/js/concepts.js"></script>
+<script src="/js/hints.js"></script>
 <script src="/js/util.js"></script>
 <script src="/js/avatar.js"></script>
 <script src="/js/items.js"></script>
