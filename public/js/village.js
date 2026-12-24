@@ -365,7 +365,7 @@ MV.buildVillage = opt => {
       const fence = pk.mesh(MV.outPaint()); G.add(fence);
       const sx = p.x + 2.7, sz = z1 + .15;
       k.add(cyl(.09, .11, 1.3, 8), '#8a5a3c', { x: sx, y: .65, z: sz - .06 }); k.add(rbox(1.75, 1.05, .14, .07), '#a9714b', { x: sx, y: 1.45, z: sz }); put.push({ x: sx, z: sz, r: .3 });
-      const word = (a, b) => (g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; g.fillText(a, w / 2, 58, w - 20); g.font = `27px ${MV.TITLE}`; g.fillStyle = '#c0604a'; g.fillText(b, w / 2, 112); };
+      const word = (a, b) => (g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; const wide = g.measureText(a).width; if (wide > w - 20) g.font = `${Math.max(32, Math.floor(62 * (w - 20) / wide))}px ${MV.TITLE}`; g.fillText(a, w / 2, 58, w - 20); g.font = `27px ${MV.TITLE}`; g.fillStyle = '#c0604a'; g.fillText(b, w / 2, 112); };
       const tx = signs[p.id] ||= MV.canvasTex(256, 144, word(`공터 ${p.id}`, '집 지을 자리')); G.add(MV.panel(tx, 1.55, .87, { x: sx, y: 1.45, z: sz + .08 }));
       see2.push({ x: sx, z: sz + .9, r: 1.5, act: 'plot', get plot() { return (town - 1) * MV.PER + p.id; } }); see2.push({ x: p.x - 1.75, z: p.z + p.d / 2 + .5, r: 1.4, act: 'mail', get plot() { return (town - 1) * MV.PER + p.id; } }); lots[p.id] = { p, fence, mine, tx, word, home: null, sig: '' };
     });
@@ -425,10 +425,10 @@ MV.buildVillage = opt => {
   const dropHome = L => { if (L.home) { L.home.objs.forEach(m => { scene.remove(m); m.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); }); L.home.solids.forEach(q => { const i = solids.indexOf(q); if (i >= 0) solids.splice(i, 1); }); L.home = null; } };
   const setHomes = (homes, pop) => {
     homesNow = homes; for (const p of D.PLOTS) {
-      const id = (town - 1) * MV.PER + p.id, L = lots[p.id], o = homes.get(id), sig = o ? [id, o.n, o.h.k, o.h.wl, o.h.rf].join() : `공터 ${id}`; if (sig === L.sig) continue; L.sig = sig;
+      const id = (town - 1) * MV.PER + p.id, L = lots[p.id], o = homes.get(id), sig = o ? [id, o.n, o.h.nm, o.h.k, o.h.wl, o.h.rf].join() : `공터 ${id}`; if (sig === L.sig) continue; L.sig = sig;
       dropHome(L);
       L.fence.visible = !o; L.mine.forEach(q => { q.off = !!o; });
-      const say = o ? [`${o.n}네`, '집'] : [`공터 ${id}`, '집 지을 자리'], d = L.word(...say); L.tx.userData.redraw(d); document.fonts?.load('40px Jua', say.join('')).then(() => { if (L.sig === sig) L.tx.userData.redraw(d); }).catch(() => {});
+      const say = o ? o.h.nm ? [o.h.nm, `${o.n}네 집`] : [`${o.n}네`, '집'] : [`공터 ${id}`, '집 지을 자리'], d = L.word(...say); L.tx.userData.redraw(d); document.fonts?.load('40px Jua', say.join('')).then(() => { if (L.sig === sig) L.tx.userData.redraw(d); }).catch(() => {});
       if (!o) continue; const B = MV.homeBox(p, o.h), g = MV.buildOut(o.h), y = MV.buildYard(p, o.h), box = { x0: B.x - B.w / 2 - .1, x1: B.x + B.w / 2 + .1, z0: B.z - B.d / 2 - .1, z1: B.front }; g.position.set(B.x, 0, B.z); scene.add(g, y.mesh);
       const sd = [box, ...y.solids]; solids.push(...sd); L.home = { g, objs: [g, y.mesh], solids: sd, B, fade: 1, pop: pop === id ? 0 : 1, hit: new T.Box3(new T.Vector3(box.x0, 0, box.z0), new T.Vector3(box.x1, MV.HOMES[o.h.k].h, box.z1 + .6)) };
     }

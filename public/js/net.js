@@ -4,16 +4,16 @@
  * 지갑 = 모은 점수 - 쓴 점수(집값 + 소품값). 순위는 모은 점수로 정합니다. */
 (() => {
 const MV = window.MV, num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d;
-const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').trim().slice(0, 10) || '이름 없는 친구'; MV.cleanName = cleanName;
+const cleanName = s => MV.veil(String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '')).trim().slice(0, 10) || '이름 없는 친구'; MV.cleanName = cleanName;
 const LK = ['sp', 'fur', 'top', 'sym', 'acc'], packLook = l => LK.map(k => l[k]), openLook = a => { const l = MV.cleanLook(Object.fromEntries(LK.map((k, i) => [k, Array.isArray(a) ? a[i] : 0]))); if (l.sp > 5) l.sp = 0; return l; };
 const cleanPeer = p => ({
   n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -60, 60), z: num(p.z, -60, 60), r: num(p.r, -100, 100), m: num(p.m, 0, 10), sit: p.sit ? num(p.sit, 0, 1) : 0,
   cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1,
-  say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: String(p.say.t ?? '').slice(0, 40), e: ['wave', 'jump', 'think', 'heart', 'water'].includes(p.say.e) ? p.say.e : null } : null,
+  say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: MV.veil(String(p.say.t ?? '').slice(0, 40)), e: ['wave', 'jump', 'think', 'heart', 'water'].includes(p.say.e) ? p.say.e : null } : null,
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '19', fresh = v => {
+const VER = '20', fresh = v => {
   if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
 };
@@ -77,11 +77,11 @@ net.gift = (to, item, bag, msg) => {
 net.report = (id, why, k) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('report', { t: 'report', id, why, k: k || 0 }); }; net.judge = (id, act) => tell({ t: 'judge', id, act }); net.hand = (from, to) => tell({ t: 'hand', from, to });
 /* 방명록 읽기(before가 있으면 그 앞의 글들), 쓰기, 지우기. 결과는 onNote로 옵니다. */
 net.notes = (to, before) => ask('notes', { t: 'notes', to, b: before || 0 }) && up; net.write = (to, msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('write', { t: 'write', to, msg, st }); }; net.erase = k => ask('erase', { t: 'erase', k }); net.un = 0;
-const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: String(o.msg ?? '').slice(0, 80), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });
+const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: MV.veil(String(o.msg ?? '').slice(0, 80)), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });
 /* 출석 도장. last: 마지막으로 찍은 날, n: 지금까지 찍은 수. 결과는 onStamp로 옵니다. */
 MV.STAMPS = [5, 5, 5, 5, 5, 5, 20]; net.att = null; net.today = () => Math.floor((Date.now() + (MV.clockGap || 0) + 324e5) / 864e5); net.stamp = () => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('stamp', { t: 'stamp' }); };
 net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('open', { t: 'open', k }, me.box.find(g => g.k === k)?.item); return true; };
-const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: String(g.msg ?? '').slice(0, 30) }));
+const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: MV.veil(String(g.msg ?? '').slice(0, 30)) }));
 
 /* ---------- 다른 사람들 ---------- 한꺼번에 모아서 그립니다 */
 let peerT = 0; const showPeers = () => { if (peerT) return; peerT = setTimeout(() => { peerT = 0; net.peers = [...folk.entries()].map(([k, f]) => ({ key: k, by: f.by, isMe: f.by === net.id, d: f.d ||= cleanPeer(f.p) })); cb.onPeers?.(net.peers); }, 45); };

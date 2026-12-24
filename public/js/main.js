@@ -143,7 +143,7 @@ const atMail = id => { const o = MV.guestbook && net.homes.get(id); return o ? {
 const atPlot = id => {
   const o = net.homes.get(id), h = net.me.home; if (!o && !(h && h.plot)) return { label: '이 자리에 집 짓기', run: () => ui.build(id) }; if (o?.me) return { label: '내 집 고치기', run: () => ui.build(id) };
   if (o && MV.giftTo) return { label: '선물 주기', gift: true, run: () => MV.giftTo(o.id, o.n) };
-  if (o) return { label: '문패 보기', run: () => ui.talk(`${o.n}네 집`, `문으로 들어가면 집 안을 구경할 수 있어요.${h?.plot ? '' : ' 집을 지을 빈 공터는 섬 지도에서 찾을 수 있어요.'}`, [...(MV.giftTo ? [[`${o.n}에게 선물하기`, () => MV.giftTo(o.id, o.n)]] : []), ...(h?.plot ? [] : [['섬 지도 보기', () => ui.isles(), MV.giftTo ? 'plain' : 'main']])]) };
+  if (o) return { label: '문패 보기', run: () => ui.talk(MV.homeName(o), `${o.h.nm ? `${o.n}네 집이에요. ` : ''}문으로 들어가면 집 안을 구경할 수 있어요.${h?.plot ? '' : ' 집을 지을 빈 공터는 섬 지도에서 찾을 수 있어요.'}`, [...(MV.giftTo ? [[`${o.n}에게 선물하기`, () => MV.giftTo(o.id, o.n)]] : []), ...(h?.plot ? [] : [['섬 지도 보기', () => ui.isles(), MV.giftTo ? 'plain' : 'main']])]) };
   return net.move ? { label: '여기로 이사하기', run: () => ui.talk(`공터 ${id}`, '이 자리로 이사할까요? 집과 소품은 그대로 옮겨지고, 점수는 들지 않아요. 지금 살던 자리는 다시 빈 공터가 돼요.', [['이사하기', () => moveTo(id)]]) } : { label: '표지판 읽기', run: () => ui.talk(`공터 ${id}`, '아직 비어 있는 땅이에요. 집은 한 사람이 한 채씩 지을 수 있어요.') };
 };
 const findNear = () => {
@@ -172,7 +172,7 @@ const board = (n, plot) => { if (moving) return; if (me.seat) stand(); const fro
 const steer = pts => { me.goal = pts.reduceRight((next, [x, z]) => ({ x, z, t: 0, next }), null); };
 /* n번 섬까지 저절로 가기. 가까우면 천천히, 멀면 빨리 가서 4~8초쯤 걸립니다. */
 const course = (n, plot) => { const I = sea.isles.get(n); if (!I) return; const at = sea.close(me); if (at?.n === n) { arrive(n, plot); return; } const d = sea.dock(n), pts = sea.route(me.x, me.z, d.x, d.z); let len = 0, p = [me.x, me.z]; pts.forEach(q => { len += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; }); me.trip = { n, plot, len, sp: clamp(len / 6, 2.9, 7.2), gone: 0 }; near = undefined; steer(pts); ui.toast(`${MV.isle(n).n}까지 배를 타고 가요!`, 3500); MV.sfx('door'); };
-const arrive = (n, plot) => { if (moving) return; if (me.seat) stand(); me.trip = null; const cafe = plot === 'c', big = plot === 'm', gym = plot === 'g', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : gym ? village.gymAt : big ? village.markAt || village.dock : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : gym ? '운동 놀이터예요. 타고 싶은 기구를 눌러 보세요!' : big ? `${village.mark?.n} 앞이에요` : !plot ? `${MV.isle(n).n}에 도착했어요` : o ? o.me ? '내 집 앞이에요' : `${o.n}네 집 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
+const arrive = (n, plot) => { if (moving) return; if (me.seat) stand(); me.trip = null; const cafe = plot === 'c', big = plot === 'm', gym = plot === 'g', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : gym ? village.gymAt : big ? village.markAt || village.dock : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : gym ? '운동 놀이터예요. 타고 싶은 기구를 눌러 보세요!' : big ? `${village.mark?.n} 앞이에요` : !plot ? `${MV.isle(n).n}에 도착했어요` : o ? `${MV.homeName(o)} 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
 /* 하늘에서 보기 */
 const sky = () => { if (wide()) { setZoom(SKY); turnTo(Math.round(yawT / (PI * 2)) * PI * 2); } };
 
@@ -186,7 +186,7 @@ const onMoved = () => { popAt = 0; near = undefined; me.avatar.emote('jump'); MV
 const onHomes = m => { village.setHomes(m, popAt); if (me.zone.sea) sea.setHomes(m); ui.isleList?.(); fullHere(); if (me.zone.plot && mode === 'play') { const z = room(me.zone.id); if (!z && me.zone.floor === 2 && net.homes.has(me.zone.plot)) go('h' + me.zone.plot); else if (!z) { go('v'); ui.toast('이 집은 다른 곳으로 이사했어요. 섬 지도에서 찾아보세요', 5000); } else { $('where').textContent = z.name; mineHere(); } } near = undefined; ui.money(); };
 
 /* ---------- 말하기, 보상 ---------- */
-let sayN = 0, sayT; const speak = (t, e) => { if (MV.hush?.()) return; me.tag.say(t); if (e) me.avatar.emote(e); net.send({ say: { id: `${Date.now().toString(36)}${sayN++}`, t: t.slice(0, 40), e } }); clearTimeout(sayT); sayT = setTimeout(() => { me.tag.say(''); net.send({ say: null }); }, 6000); };
+let sayN = 0, sayT; const speak = (t, e) => { if (MV.hush?.()) return; t = MV.veil?.(t.slice(0, 40)) ?? t; me.tag.say(t); if (e) me.avatar.emote(e); net.send({ say: { id: `${Date.now().toString(36)}${sayN++}`, t: t.slice(0, 40), e } }); clearTimeout(sayT); sayT = setTimeout(() => { me.tag.say(''); net.send({ say: null }); }, 6000); };
 /* 손에 간식 들기 */
 const treat = id => { me.avatar.hold(id); me.cup = id; net.send({ cup: id }); };
 /* 머리 위로 떠오르는 점수 */
@@ -300,7 +300,7 @@ const bossTag = tag('부엉 점장', 'boss'); bossTag.d.style.display = 'none'; 
 const first = net.me.look || MV.randomLook(); me.avatar = new MV.Avatar(first); village.scene.add(me.avatar.root); $('nick').value = net.me.n;
 ui.maker(first, l => { me.avatar.set(l); me.avatar.emote('jump'); });
 const enter = at => {
-  net.profile($('nick').value || net.me.n || '친구', ui.look); me.tag.b.textContent = net.me.n; mode = 'play'; document.body.classList.remove('title'); document.activeElement?.blur?.(); me.goal = null;
+  const typed = $('nick').value; net.profile(typed || net.me.n || '친구', ui.look); if (MV.veil && MV.veil(typed) !== typed) setTimeout(() => ui.toast('이름에 쓸 수 없는 말은 **로 가렸어요. 옷 모양 단추를 누르면 바꿀 수 있어요', 6500), 1200); me.tag.b.textContent = net.me.n; mode = 'play'; document.body.classList.remove('title'); document.activeElement?.blur?.(); me.goal = null;
   let p = at || (me.back || village.spawn); const z0 = p.zone && zoneOf(p.zone); if (p.zone && !z0) p = village.spawn; if (z0) { if (z0 === village) z0.setTown(MV.outside(p.zone)); me.zone = z0; z0.scene.add(me.avatar.root); } mineHere(); $('where').textContent = me.zone.name; me.x = p.x; me.z = p.z; me.ry = p.ry; me.back = null; snap = !!at; near = undefined; net.enter({ ...pos(), cup: me.cup || null }); ui.setRank(net.rows); ui.people(net.peers); setTimeout(() => MV.townHello?.(), 600); setTimeout(() => MV.helpHello?.(), 700); setTimeout(() => MV.stampHello?.(), 1100); setTimeout(() => MV.giftHello?.(), 2600); setTimeout(() => MV.noteHello?.(), net.me.box?.length ? 9000 : 2700); setTimeout(() => MV.goodsNews(), 11000);
 };
 $('maker').onsubmit = e => { e.preventDefault(); const n = $('nick'); if (!n.value.trim()) { n.focus(); n.placeholder = '이름을 먼저 적어 주세요'; return; } MV.wakeAudio(); MV.sfx('door'); const again = !!me.back; enter(); if (!again && !MV.newcomer?.()) setTimeout(() => { if (!way.known) ui.toast(touch ? '가고 싶은 곳을 톡 누르면 저절로 걸어가요!' : '가고 싶은 곳을 마우스로 누르면 저절로 걸어가요!', 6000); }, 500); };

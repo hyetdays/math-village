@@ -73,7 +73,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
     door: p => two && p.x > W / 2 + .2 && (floor === 2 ? p.z > hz + 1.1 : p.z < zt + .7) ? (floor === 2 ? 'h' : 'u') + plot : floor === 1 && Math.abs(p.x) < 1 && p.z > D / 2 - .5 ? 'v' : null, doorAt: { x: 0, z: D / 2 },
     light: hour => { const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.85, 1.4, d.glow); amb.intensity = lerp(2.2, 1.95, d.glow); }, update() {},
     set(owner, h) {
-      Z.owner = owner; Z.name = `${owner.n}네 집${floor === 2 ? ' 2층' : ''}`; const key = h => h && [h.k, h.rf, h[K.wp], h[K.fl]].join(), old = key(home), M = MV.HOMES[h.k]; home = h; [W, D] = floor === 2 ? M.up : M.room; two = !!M.up; X1 = W / 2 + (two ? BAY : 0); zt = -D / 2 + .9; hz = -D / 2 + 1.5; Z.spots.length = 0;
+      Z.owner = owner; Z.name = `${MV.homeName(owner, '')}${floor === 2 ? ' 2층' : ''}`; const key = h => h && [h.k, h.rf, h[K.wp], h[K.fl]].join(), old = key(home), M = MV.HOMES[h.k]; home = h; [W, D] = floor === 2 ? M.up : M.room; two = !!M.up; X1 = W / 2 + (two ? BAY : 0); zt = -D / 2 + .9; hz = -D / 2 + 1.5; Z.spots.length = 0;
       if (floor === 2) { Z.spawn = { x: W / 2 + BAY / 2, z: -D / 2 + .7, ry: -PI / 2 }; Z.spots.push({ x: W / 2 + .2, z: hz - .8, r: 1.5, act: 'down', label: '1층으로 내려가기' }); }
       else { Z.spawn = { x: 0, z: D / 2 - 1.5, ry: PI }; Z.spots.push({ x: 1.8, z: D / 2 - .7, r: 2.2, act: 'mail', plot }); if (two) Z.spots.push({ x: W / 2 + .3, z: zs + .9, r: 1.8, act: 'up', label: '2층으로 올라가기' }); }
       if (key(h) !== old) shell(); fill();

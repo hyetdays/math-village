@@ -124,12 +124,15 @@ MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outsid
 /* ---------- 집 자료 다듬기 ----------
  * { plot, t: 지은 때, v: 마지막으로 고친 때, k: 집 종류, hs: 지어 본 집들, wl·rf: 색, wp·fl: 벽지·바닥, own: {소품: 개수}, put: [[소품, x, z, 방향]], 2층은 wp2·fl2·put2 } */
 const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, int = (v, a, b) => Math.floor(num(v, a, b, a));
+/* 집주인이 정한 집 이름(없으면 빈 글). homeName은 화면에 쓸 이름: 정한 이름, 없으면 ‘하늘네 집’. mine은 내 집일 때 쓸 말 */
+MV.cleanHomeName = s => { s = String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, ''); return (MV.veil?.(s) ?? s).trim().slice(0, 10).trim(); };
+MV.homeName = (o, mine = '내 집') => !o ? '친구네 집' : o.h?.nm || (o.me && mine ? mine : `${o.n}네 집`);
 MV.cleanHome = h => {
   if (!h || typeof h !== 'object') return null; const own = {}, k = int(h.k, 0, MV.HOMES.length - 1), hs = [...new Set([...(Array.isArray(h.hs) ? h.hs.slice(0, 50).map(v => int(v, 0, MV.HOMES.length - 1)) : []), k])].sort((a, b) => a - b);
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (byId.has(id)) own[id] = int(n, 0, 99);
   const list = l => (Array.isArray(l) ? l.slice(0, MV.MAX_PUT) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]);
   const paper = (v, c) => typeof v === 'string' && v[0] === c && MV.PAPER[v] ? v : c + '0';
-  return { plot: int(h.plot, 0, MV.PER * MV.ISLES), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [] };
+  return { nm: MV.cleanHomeName(h.nm), plot: int(h.plot, 0, MV.PER * MV.ISLES), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [] };
 };
 /* 지금까지 쓴 점수: 집값 + 산 소품값 */
 MV.spent = h => h ? MV.paidHome(h) + Object.entries(h.own).reduce((s, [id, n]) => s + (byId.get(id)?.p || 0) * n, 0) : 0;

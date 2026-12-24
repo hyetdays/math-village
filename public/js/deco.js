@@ -34,7 +34,7 @@ const drawBuild = () => {
 $('bd-go').onclick = () => {
   const h = home(), fresh = !h || !h.plot, next = { own: {}, put: [], put2: [], wp: 'w0', fl: 'f0', wp2: 'w0', fl2: 'f0', ...(h || {}), k: B.k, wl: B.wl, rf: B.rf, hs: [...(h?.hs || []), B.k] }; if (fresh) { next.plot = B.plot; next.t = Date.now(); if (net.homes.get(B.plot)) { drawBuild(); return; } }
   if (h && h.k !== B.k) { const { put, put2 } = MV.refit(h, B.k); Object.assign(next, { put, put2 }); }
-  if (!MV.game.build(next, fresh || h.k !== B.k ? B.plot : 0)) { if (net.why) ui.toast(net.why, 5000); drawBuild(); return; } ui.close(); MV.sfx('buy'); setTimeout(() => MV.sfx('ok'), 260); ui.toast(fresh ? '집이 지어졌어요! 문으로 들어가 소품을 들여놓아 보세요' : h.k !== B.k ? MV.HOMES[B.k].up ? '새 집이에요! 안에 들어가면 2층으로 가는 계단이 있어요' : '새 집으로 바꿨어요!' : '집을 새로 고쳤어요', 5000);
+  if (!MV.game.build(next, fresh || h.k !== B.k ? B.plot : 0)) { if (net.why) ui.toast(net.why, 5000); drawBuild(); return; } ui.close(); MV.sfx('buy'); setTimeout(() => MV.sfx('ok'), 260); ui.toast(fresh ? '집이 지어졌어요! 문으로 들어가 꾸며 보고, 표지판에서 집 이름도 지어 보세요' : h.k !== B.k ? MV.HOMES[B.k].up ? '새 집이에요! 안에 들어가면 2층으로 가는 계단이 있어요' : '새 집으로 바꿨어요!' : '집을 새로 고쳤어요', 5000);
 };
 
 /* ---------- 꾸미기 ---------- */

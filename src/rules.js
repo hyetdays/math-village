@@ -1,5 +1,6 @@
 /* 점수, 값, 자료 다듬기 규칙 */
 /* 게임(public/js)의 값과 같아야 합니다. test/check.mjs 가 확인합니다. */
+import { veil } from './words.js';
 export const POINTS = { e34: 10, e56: 20, m12: 30, m3: 40, h1: 50, h23: 60 };
 /* 문제 말고 점수가 오르는 일: 화분에 물 주기, 계절 가게의 놀이, 수달 퀴즈, 길에 떨어진 보물 */
 export const EXTRA = { water: 1, stall: 5, otter: 10, gem: 5, isle: 10, tour: 50 };
@@ -21,7 +22,7 @@ export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
 export const onSale = (id, m, T = SALE) => { const s = Object.hasOwn(T, id) && T[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 40;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '19';
+export const VERSION = '20';
 /* 섬 하나에 공터 8곳. 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, PLOTS = PER * ISLES;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
@@ -29,9 +30,8 @@ export const openIsles = plots => { const used = new Set(plots); let n = START; 
 export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || s === 'v' || /^v([2-9]|1\d|2[0-5])$/.test(s) || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
 
 export const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, int = (v, a, b) => Math.floor(num(v, a, b, a));
-const BAD = /시\s*발|씨\s*발|ㅅㅂ|병\s*신|ㅂㅅ|개\s*새\s*끼|좆|지\s*랄|fuck|shit|bitch/gi;
 const PHONE = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g;   // 전화번호는 가립니다
-export const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').replace(BAD, '♥♥').replace(PHONE, '(번호 가림)').trim().slice(0, n);
+export const text = (s, n) => veil(String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '')).replace(PHONE, '(번호 가림)').trim().slice(0, n);   // 욕 가리기는 words.js
 export const nameOf = s => text(s, 10) || '이름 없는 친구';
 export const lookOf = a => [6, 9, 8, 8, 6].map((n, i) => int(Array.isArray(a) ? a[i] : 0, 0, n - 1));
 
@@ -41,7 +41,7 @@ export const cleanHome = h => {
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (Object.hasOwn(PRICES, id) && int(n, 0, 99)) left[id] = own[id] = int(n, 0, 99);
   const list = l => { const put = []; for (const p of Array.isArray(l) ? l.slice(0, MAX_PUT) : []) if (Array.isArray(p) && !/^[wf]\d$/.test(p[0]) && left[p[0]] > 0) { left[p[0]]--; put.push([p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]); } return put; };
   const paper = (v, c) => v === c + '0' || (typeof v === 'string' && v[0] === c && own[v]) ? v : c + '0';
-  return { plot: int(h.plot, 0, PLOTS), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: UP.includes(k) ? list(h.put2) : [] };
+  return { ...(text(h.nm, 10) ? { nm: text(h.nm, 10) } : {}), plot: int(h.plot, 0, PLOTS), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: UP.includes(k) ? list(h.put2) : [] };
 };
 /* 선물할 수 있는 것은 벽지와 바닥을 뺀 소품입니다. 선물이 아니면 0 */
 export const giftPrice = id => Object.hasOwn(PRICES, id) && !/^[wf]\d$/.test(id) ? PRICES[id] : 0;

@@ -82,6 +82,7 @@
 
 <!-- 집 짓기 -->
 <section id="build" class="cover" role="dialog" aria-modal="true" aria-labelledby="bd-h" hidden><div class="ticket"><header><div><h2 id="bd-h"></h2><span id="bd-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div id="bd-nm" hidden><span>문패 이름<b></b></span><button type="button" class="plain">이름 바꾸기</button></div>
   <div class="plan"><div class="see"><img id="bd-pic" alt="지어질 집의 모습"><div id="bd-now"><b id="bd-n"></b><span id="bd-d"></span></div></div><div><div class="paint"><div><h3>벽 색</h3><div id="bd-wall" class="dots"></div></div><div><h3>지붕 색</h3><div id="bd-roof" class="dots"></div></div></div></div></div>
   <div id="bd-types"></div>
  <div id="bd-end"><p id="bd-fit" hidden></p><button id="bd-go" class="main"></button></div><p id="bd-tip" class="tip" hidden>이사하고 싶으면 빈 공터의 표지판 앞에서 ‘여기로 이사하기’를 눌러요. 집과 소품이 그대로 옮겨지고 점수는 들지 않아요.</p></div></section>
@@ -121,6 +122,7 @@
   <div id="fr-end" hidden><img id="fr-pic" alt=""><b id="fr-r" role="status"></b><p id="fr-rs"></p><div class="btns"><button id="fr-more" type="button" class="main">한 번 더</button><button id="fr-x" type="button" class="plain">그만하기</button></div></div></div></section>
 <section id="otter" class="cover" role="dialog" aria-modal="true" aria-labelledby="ot-h" hidden><div class="ticket"><header><img id="ot-pic" alt=""><div><h2 id="ot-h">수달의 퀴즈</h2><span id="ot-p">맞히면 10점이에요!</span></div><button class="x" aria-label="닫기">닫기</button></header>
   <div class="time"><i id="ot-t"></i></div><p id="ot-q"></p><div id="ot-a" class="opts"></div><div id="ot-end" hidden><b id="ot-r" role="status"></b><p id="ot-s"></p><button id="ot-x" type="button" class="main">좋아요</button></div></div></section>
+<section id="hname" class="cover" role="dialog" aria-modal="true" aria-labelledby="hn-h" hidden><div class="ticket"><header><div><h2 id="hn-h">집 이름 짓기</h2></div><button class="x" aria-label="닫기">닫기</button></header><form id="hn-form"><div id="hn-sign"><div><b id="hn-b"></b><span id="hn-o"></span></div></div><label for="hn-in">문패에 걸 이름을 10글자까지 써 주세요</label><div id="hn-row"><input id="hn-in" maxlength="10" autocomplete="off" placeholder="별빛 하우스"><span id="hn-c"></span></div><div id="hn-l" role="group" aria-label="이런 이름은 어때요?"></div><p id="hn-m" role="status"></p><button id="hn-go" class="main">이 이름으로 하기</button><button id="hn-x" type="button" class="plain">원래 이름으로 돌리기</button></form></div></section>
 <section id="trip" class="cover" role="dialog" aria-modal="true" aria-labelledby="tr-h" hidden><div class="ticket"><header><div><h2 id="tr-h">어느 섬으로 갈까요?</h2><span id="tr-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="tr"></ul><button id="tr-map" type="button" class="plain">지도로 보기</button></div></section>
 <section id="shot" class="cover" role="dialog" aria-modal="true" aria-labelledby="sh-h" hidden><div class="ticket"><header><div><h2 id="sh-h">사진이 나왔어요!</h2></div><button class="x" aria-label="닫기">닫기</button></header><img id="sh-img" alt="방금 찍은 사진"><div class="btns"><button id="sh-save" type="button" class="main" data-first="1">저장하기</button><button id="sh-share" type="button" class="plain">공유하기</button><button id="sh-again" type="button" class="plain">다시 찍기</button><button id="sh-end" type="button" class="plain">그만 찍기</button></div>
   <p id="sh-tip" class="tip" role="status"></p></div></section>
@@ -152,6 +154,7 @@
 <script src="/js/gym.js"></script>
 <script src="/js/village.js"></script>
 <script src="/js/cafe.js"></script>
+<script src="/js/words.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/deco.js"></script>
@@ -172,6 +175,7 @@
 <script src="/js/photo.js"></script>
 <script src="/js/today.js"></script>
 <script src="/js/trip.js"></script>
+<script src="/js/house-name.js"></script>
 <script src="/js/bgm.js"></script>
 </body>
 </html>
