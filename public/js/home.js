@@ -124,8 +124,8 @@ MV.buildHome = (plot, opt, floor = 1) => {
     items.forEach(m => things.remove(m)); items = []; Z.seats.length = 0; Z.solids.length = 0;
     Z.solids.push({ x0: -20, x1: -W / 2, z0: -20, z1: 20 }, { x0: X1, x1: 20, z0: -20, z1: 20 }, { x0: -20, x1: 20, z0: -20, z1: -D / 2 }); if (floor === 1) Z.solids.push({ x0: -20, x1: -1.05, z0: D / 2, z1: 20 }, { x0: 1.05, x1: 20, z0: D / 2, z1: 20 }); if (two) Z.solids.push(floor === 1 ? { x0: W / 2 - .05, x1: W / 2 + .1, z0: -20, z1: zs + .1 } : { x0: W / 2 - .05, x1: W / 2 + .1, z0: hz, z1: 20 });
     home[K.put].forEach(([id, x, z, r]) => {
-      const it = MV.item(id), m = MV.makeItem(id); place(m, it, x, z, r); things.add(m); items.push(m); if (it.wall || it.rug) return;
-      const [w, d] = size(it, r), tiny = id === 'cushion'; if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
+      const it = MV.item(id), m = MV.makeItem(id); place(m, it, x, z, r); things.add(m); items.push(m); if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
+      const [w, d] = size(it, r), tiny = id === 'cushion' || (it.fit !== undefined && MV.FITS[it.fit].soft); if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
       (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
     });
   };

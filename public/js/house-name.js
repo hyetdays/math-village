@@ -10,6 +10,9 @@ const save = nm => { if (!net.setHome({ ...net.me.home, nm })) { $('hn-m').textC
 $('hn-form').onsubmit = e => { e.preventDefault(); const v = MV.cleanHomeName($('hn-in').value); if (v && v !== now()) save(v); }; $('hn-x').onclick = () => save('');
 $('bd-nm').querySelector('button').onclick = () => MV.nameHouse();
 const old = ui.build; ui.build = plot => { old(plot); const h = net.me.home; $('bd-nm').hidden = !h?.plot; $('bd-nm').querySelector('b').textContent = h?.nm || owner(); };
+/* 새 홈트 기구: 내 집에 들어왔을 때 한 번만 알려 줍니다 */
+const FIT = 'math-village-fit'; let fit = false, ft = 0; try { fit = localStorage.getItem(FIT) === '1'; } catch {}
+MV.steps.push((dt, Z, mode) => { if (fit || mode !== 'play' || ui.busy() || MV.deco.on || !Z.plot || Z.plot !== net.me.home?.plot || $('toast').classList.contains('on')) return; ft += dt; if (ft < 6) return; fit = true; try { localStorage.setItem(FIT, '1'); } catch {} ui.toast('가게에 홈트 기구가 들어왔어요! 꾸미기의 ‘홈트’ 칸에서 골라 집에서 운동해 보세요', 7000); });
 /* 이미 집이 있는 사람에게 한 번만 알려 줍니다 */
 const KEY = 'math-village-house-name'; let told = false, t = 0; try { told = localStorage.getItem(KEY) === '1'; } catch {}
 MV.steps.push((dt, Z, mode) => { if (told || mode !== 'play' || !net.id || ui.busy() || !net.me.home?.plot || $('toast').classList.contains('on')) return; t += dt; if (t < 25) return; told = true; try { localStorage.setItem(KEY, '1'); } catch {} if (!now()) ui.toast('이제 집에 이름을 지어 줄 수 있어요! 내 집 표지판에서 ‘내 집 고치기’를 눌러 보세요', 7500); });

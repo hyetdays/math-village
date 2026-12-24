@@ -2,7 +2,7 @@
 (() => {
 const MV = window.MV, { net, ui } = MV, $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const won = n => `${n.toLocaleString('ko-KR')}점`, last = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; }, obj = s => s + (last(s) ? '을' : '를');
-const stock = id => net.me.home ? MV.stock(net.me.home, id) : 0, goods = MV.ITEMS.filter(i => !i.paper), CATS = [['bag', '보관함'], ['s', '계절 상품'], ...MV.CATS.slice(0, 4).map((t, i) => [i, t])];
+const stock = id => net.me.home ? MV.stock(net.me.home, id) : 0, goods = MV.ITEMS.filter(i => !i.paper), CATS = [['bag', '보관함'], ['s', '계절 상품'], ...MV.TABS.filter(t => t[0] !== 4)];
 let G = null, cat = 's';
 
 /* ---------- 보내기 ---------- */

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import * as S from '../src/rules.js';
 const js = f => fs.readFileSync(new URL('../public/js/' + f, import.meta.url), 'utf8'), bad = [], eq = (a, b, w) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${w}: 서버 ${JSON.stringify(a)} / 게임 ${JSON.stringify(b)}`); };
-const items = Object.fromEntries([...(js('items.js') + js('goods.js')).matchAll(/\{ id: '(\w+)', n: '[^']+', p: (\d+)/g)].map(m => [m[1], +m[2]])), sort = o => Object.fromEntries(Object.entries(o).sort());
+const items = Object.fromEntries([...(js('items.js') + js('goods.js') + js('fit.js')).matchAll(/\{ id: '(\w+)', n: '[^']+', p: (\d+)/g)].map(m => [m[1], +m[2]])), sort = o => Object.fromEntries(Object.entries(o).sort());
 eq(sort(S.PRICES), sort(items), '소품값'); const homes = [...js('items.js').matchAll(/\{ n: '[^']+', p: (\d+), w: [\d.]+, d: [\d.]+, room: \[\d+, \d+\](, up: \[\d+, \d+\])?, h: [\d.]+(?:, s: \[(\d+), (\d+)\])? \}/g)]; eq(S.HOUSES, homes.map(m => +m[1]), '집값'); eq(S.UP, homes.flatMap((m, i) => m[2] ? [i] : []), '이층집'); eq(S.HOUSE_SALE, Object.fromEntries(homes.flatMap((m, i) => m[3] ? [[i, [+m[3], +m[4]]]] : [])), '계절 집'); eq(S.POINTS, Object.fromEntries([...js('problems.js').matchAll(/\{ id: '(\w+)', name: '[^']+', grade: '[^']+', pt: (\d+)/g)].map(m => [m[1], +m[2]])), '점수');
 eq(sort(S.SALE), sort(Object.fromEntries([...js('goods.js').matchAll(/\{ id: '(\w+)', n: '[^']+', p: \d+, c: 5, s: \[(\d+), (\d+)\]/g)].map(m => [m[1], [+m[2], +m[3]]]))), '파는 달');
 const C = {}; new Function('window', 'location', js('season.js').replace(/if \(!T\) return;[\s\S]*$/, '})();'))(C, { search: '' });

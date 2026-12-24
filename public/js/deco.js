@@ -44,7 +44,7 @@ D.open = zone => { Z = zone; D.on = true; cat = 's'; $('deco').hidden = false; d
 D.close = () => { if (!D.on) return; cancel(); D.on = false; $('deco').hidden = true; document.body.classList.remove('decorating'); document.activeElement?.blur?.(); };
 $('b-deco').onclick = () => { if (D.on) D.close(); else D.open(MV.game.me.zone); }; $('dc-x').onclick = D.close;
 /* 칸: 's'는 계절 상품, 숫자는 늘 파는 것, 'bag'은 보관함 */
-const TABS = [['s', '계절 상품'], ...MV.CATS.map((t, i) => [i, t]), ['bag', '보관함']];
+const TABS = [['s', '계절 상품'], ...MV.TABS, ['bag', '보관함']];
 TABS.forEach(([key, t]) => { const b = el('button', key === 's' ? 'season' : '', t); b.type = 'button'; b.onclick = () => { cat = key; draw(); $('dc-list').scrollTop = 0; }; $('dc-tabs').append(b); });
 /* 지금 가게에 있는 계절 상품과 이번 계절에 곧 나올 것. 새로 나온 것이 앞에 옵니다. */
 MV.seasonGoods = f => { const l = MV.ITEMS.filter(i => i.s && (!f || f(i))), a = l.filter(i => MV.onSale(i)); return [...a.filter(i => MV.isNew(i)), ...a.filter(i => !MV.isNew(i)), ...l.filter(i => MV.soon(i))]; };
