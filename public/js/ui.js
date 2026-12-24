@@ -146,6 +146,7 @@ const mapInfo = () => {
     if (mine && !n) btn('내 집으로 가기', sail(MV.isleOf(mine), mine), 'plain').id = 'il-home'; box.append(t, b); return;
   }
   if (pick === 'c') { say('수학 카페', c.c ? `지금 ${c.c}명이 안에 있어요` : '지금은 안에 아무도 없어요'); btn('카페 앞으로 가기', sail(seeIsle, 'c')); }
+  else if (pick === 'g') { say('운동 놀이터', '그네와 시소, 트램펄린, 자전거를 친구와 함께 탈 수 있어요'); btn('운동하러 가기', sail(seeIsle, 'g')); }
   else if (pick === 'm') { say(look.big.n, look.big.say[1].split(/(?<=[.!?]) /)[0]); btn('보러 가기', sail(seeIsle, 'm')); }
   else if (o) { say(o.me ? '내 집' : `${o.n}네 집`, MV.HOMES[o.h.k].n); btn('집 앞으로 가기', sail(seeIsle, pick)); if (!o.me && MV.giftTo) btn('선물 주기', () => MV.giftTo(o.id, o.n), 'plain'); if (MV.guestbook) btn(o.me ? '방명록 보기' : '방명록 쓰기', () => MV.guestbook(o.id, o.n), 'plain'); }
   else if (pick) { say(`공터 ${pick}`, mine ? '비어 있는 자리예요. 이사 올 수도 있어요' : '비어 있는 자리예요. 여기에 집을 지을 수 있어요'); btn('이 자리로 가기', sail(seeIsle, pick)); }
@@ -159,6 +160,7 @@ const mapNames = () => {
   if (!seeIsle) { const n = MV.openIsles(net.homes.keys()), o = MV.seaBox(n); for (let i = 1; i <= n; i++) { const [x, z] = MV.seaAt(i), b = el('button', (i === hereNow() ? 'mine' : '') + (pick === i ? ' on' : '')); b.type = 'button'; b.dataset.id = i; b.style.left = `${MV.seaX(x, n)}%`; b.style.top = `${MV.seaZ(z + 4.4, n)}%`; b.style.setProperty('--h', `${50 * 9 / o.span}%`); b.setAttribute('aria-pressed', pick === i); b.append(el('span', '', MV.isle(i).n)); b.onclick = () => { pick = pick === i ? 0 : i; mapNames(); mapInfo(); box.querySelector(`[data-id="${i}"]`)?.focus({ preventScroll: true }); MV.sfx('pop'); }; box.append(b); } return; } box.style.setProperty('--h', `${460 / D.span}%`); const add = (id, x, z, name, c, label) => { const b = el('button', c + (pick === id ? ' on' : '')); b.type = 'button'; b.dataset.id = id; b.style.left = `${MV.mapX(x, seeIsle)}%`; b.style.top = `${MV.mapZ(z, seeIsle)}%`; b.setAttribute('aria-label', label); b.setAttribute('aria-pressed', pick === id); b.append(el('span', '', name)); b.onclick = () => { pick = pick === id ? 0 : id; mapNames(); mapInfo(); box.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); MV.sfx('pop'); }; box.append(b); };
   add('c', 0, -4.2, '수학 카페', 'cafe', '수학 카페');
   if (D.look) add('m', D.mark[0], D.mark[1] - 4.4, D.look.big.n, 'cafe', D.look.big.n);
+  add('g', D.gym[0], D.gym[1] - 4.6, '운동 놀이터', 'cafe', '운동 놀이터');
   D.PLOTS.forEach(p => { const id = (seeIsle - 1) * MV.PER + p.id, o = net.homes.get(id); add(id, p.x + (D.id === 1 && Math.abs(p.x) < 12 ? Math.sign(p.x) * .9 : 0), p.z + (p.up ? 4.4 : -4), o ? o.me ? '내 집' : o.n : `공터 ${id}`, (o ? o.me ? 'mine' : '' : 'lot') + (p.up ? ' up' : ''), o ? o.me ? '내 집' : `${o.n}네 집` : `공터 ${id}`); });
 };
 /* 섬 목록에 넣는 작은 섬 모양 */

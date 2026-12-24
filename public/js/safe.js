@@ -11,7 +11,7 @@ const hide = (id, n, on) => { if (on) hid[id] = n; else delete hid[id]; save(); 
 
 /* ---------- 사람 창 ---------- note: 방명록 글에서 열었으면 그 글 */
 let P = null, why = -1, from = null;
-MV.person = (id, n, note) => { P = { id, n, note: note || null }; why = -1; from = ui.busy(); ui.show('person'); draw(); };
+MV.person = (id, n, note) => { P = { id, n, note: note || null }; why = -1; from = ui.busy(); ui.show('person'); draw(); hand(); };
 MV.moreBtn = (li, id, n) => { if (!id || id === net.id) return; const b = el('button', 'more'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></svg>'; b.setAttribute('aria-label', `${n} 숨기기나 신고하기`); b.onclick = () => MV.person(id, n); li.append(b); if (MV.hidden(id)) { li.classList.add('hid'); li.querySelector('span').append(el('em', '', '숨김')); } };
 WHY.forEach((t, i) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { why = i; draw(); MV.sfx('pop'); }; $('ps-why').append(b); });
 const draw = () => {
@@ -21,6 +21,12 @@ const draw = () => {
 const done = () => { if (from === 'people') $('b-people').click(); else if (from === 'guest' && MV.guestAgain?.(true)) return; else ui.close(); };
 $('ps-hide').onclick = () => { const { id, n } = P, on = !MV.hidden(id); hide(id, n, on); done(); ui.toast(on ? `${n}의 모습과 말을 숨겼어요. 사람 목록에서 다시 볼 수 있어요` : `이제 ${n}의 모습과 말이 다시 보여요`, 5000); };
 $('ps-form').onsubmit = e => { e.preventDefault(); if (!P || why < 0 || P.wait) return; if (!net.report(P.id, why, P.note?.k)) { ui.toast(net.why, 5000); return; } P.wait = true; draw(); const p = P; setTimeout(() => { if (!p.wait) return; p.wait = false; net.forget('report'); if (P === p) draw(); ui.toast('연결이 느려서 신고를 보내지 못했어요. 다시 눌러 주세요', 6000); }, 25000); };
+
+/* ---------- 기록 이어 주기 ---------- 관리자만: 코드를 잊은 친구의 예전 기록을 새 캐릭터로 */
+const olds = () => { const m = new Map(), on = new Set(net.peers.map(p => p.by)); net.rows.forEach(r => { if (!r.me) m.set(r.id, { n: r.n, pt: r.pt, plot: 0 }); }); net.homes.forEach((o, plot) => { if (o.me) return; const q = m.get(o.id) || { n: o.n, pt: 0 }; q.plot = plot; m.set(o.id, q); }); return [...m].filter(([id]) => id !== P?.id && id !== net.id && !on.has(id)).sort((x, y) => x[1].n.localeCompare(y[1].n, 'ko')); };
+const hand = () => { $('ps-old').hidden = !net.admin; if (!net.admin) return; const s = $('ps-sel'), l = olds(); s.textContent = ''; s.append(new Option(l.length ? '예전 이름 고르기' : '옮길 수 있는 기록이 없어요', '')); l.forEach(([id, o]) => s.append(new Option(`${o.n} (${o.pt.toLocaleString('ko-KR')}점${o.plot ? `, 공터 ${o.plot}의 집` : ''})`, id))); $('ps-hand').textContent = '기록 옮기기'; delete $('ps-hand').dataset.sure; $('ps-hand').disabled = true; };
+$('ps-sel').onchange = () => { $('ps-hand').disabled = !$('ps-sel').value; $('ps-hand').textContent = '기록 옮기기'; delete $('ps-hand').dataset.sure; };
+$('ps-hand').onclick = () => { const b = $('ps-hand'), v = $('ps-sel').value; if (!v || !P) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `정말 ${P.n}에게 옮기기`; return; } b.disabled = true; b.textContent = '옮기는 중'; net.hand(v, P.id); };
 
 /* ---------- 신고 목록 ---------- 관리자 코드를 넣은 사람에게만 옵니다 */
 const DAY = t => { const d = new Date(t + 324e5); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${d.getUTCHours()}시`; };
@@ -41,6 +47,9 @@ const sorry = () => ui.toast(`신고가 여러 번 들어와서 ${until()}까지
 MV.hush = () => { if (!(net.mute > Date.now() + MV.clockGap)) return false; sorry(); MV.sfx('no'); return true; };
 MV.safeOn = (how, m) => {
   if (how === 'told') { if (P?.wait && P.id === m.id) { const { n } = P; P.wait = false; hide(P.id, n, true); done(); ui.toast(`신고를 보냈어요. 알려 줘서 고마워요! ${n}의 모습과 말은 숨겨 둘게요`, 7000); MV.sfx('ok'); } return; }
+  if (how === 'back') { ui.toast('관리자가 예전 기록을 이어 줬어요! 옷 모양 단추를 누르면 새 이어하기 코드가 보여요. 이번에는 꼭 적어 두세요', 14000); MV.sfx('ok'); MV.game.me.avatar.emote('jump'); return; }
+  if (how === 'handed') { if (ui.busy() === 'person') ui.close(); ui.toast(`${m.o}의 기록을 ${m.n}에게 옮겼어요`, 6000); MV.sfx('ok'); return; }
+  if (how === 'nohand') { hand(); ui.toast({ on: '그 기록으로 지금 접속한 사람이 있어요. 잃어버린 기록이 아니라서 옮기지 않았어요', home: '새 캐릭터에 벌써 집이 있어서 옮길 수 없어요. 집을 짓지 않은 새 캐릭터로 해 주세요' }[m.why] || '기록을 찾지 못했어요', 7000); return; }
   if (how === 'cases') { cases(); return; }
   if (how === 'mute') { if (net.mute > Date.now() + MV.clockGap) { if (rest !== net.mute && !document.body.classList.contains('title')) { rest = net.mute; sorry(); } } else if (rest) { rest = 0; ui.toast('이제 다시 말하고 방명록을 쓸 수 있어요', 5000); } }
 };

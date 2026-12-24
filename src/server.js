@@ -142,6 +142,7 @@ export class Village extends DurableObject {
     const g = this.sql.exec('SELECT v FROM reports WHERE who = ?', id).toArray()[0]; if (!g) return this.cases(); const n = this.nb(this.whose(id) || g.v);
     if (act === 'mute') await n.hush(id, Date.now() + 6048e5); if (act === 'free') await n.hush(id, 0); if (act === 'name') await n.rename(id); if (act === 'ok') this.clear(id); return this.cases();
   }
+  swap(from, to) { this.sql.exec('DELETE FROM folk WHERE id = ?', from); this.sql.exec('UPDATE reports SET who = ? WHERE who = ?', to, from); this.sql.exec('UPDATE reports SET src = ? WHERE src = ?', to, from); }
   clear(id) { this.sql.exec('DELETE FROM reports WHERE who = ?', id); }
   hush(id, mu) {
     this.sql.exec('UPDATE players SET mu = ? WHERE id = ?', mu, id); this.mine(id, (w, b) => { b.mu = mu; if (b.p?.say) { delete b.p.say; this.all({ t: 'p', k: b.k, by: id, d: { say: null } }, w); } this.keep(w, b); this.send(w, { t: 'mute', mu }); });
@@ -309,6 +310,15 @@ export class Village extends DurableObject {
     /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */
     if (m.t === 'admin') { const c = this.env.ADMIN_CODE, f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; if (c && c.length >= 8 && f.n < 10 && m.code === c) { a.adm = 1; this.keep(ws, a); this.send(ws, { t: 'cases', l: await this.hub().cases() }); } this.me(ws, a, this.row(a.id)); if (!a.adm) { f.n++; this.send(ws, { t: 'noadm' }); } return; }
     if (m.t === 'judge' && a.adm) { this.send(ws, { t: 'cases', l: await this.hub().judge(String(m.id), String(m.act)) }); return; }
+    /* 관리자: 코드를 잊은 사람의 예전 기록(from)을 새로 만든 캐릭터(to)로 옮깁니다. 코드는 서버에도 없어서 찾아 줄 수 없습니다.
+     * 예전 기록으로 지금 접속한 사람이 있으면 잃어버린 것이 아니므로 하지 않습니다. 옮긴 뒤에는 예전 코드로 들어와도 새 사람입니다. */
+    if (m.t === 'hand' && a.adm) {
+      const from = String(m.from), to = String(m.to), o = this.row(from), r = this.row(to), no = why => this.send(ws, { t: 'nohand', why }); if (!o || !r || from === to) return no('who'); let on = 0; this.mine(from, () => { on = 1; }); if (on) return no('on'); if (o.home && r.home) return no('home');
+      const h = o.home || r.home, late = o.dd > r.dd ? o : r, dp = o.dd === r.dd ? Math.min(DAY_MAX, o.dp + r.dp) : late.dp; if (h) h.v = now;
+      this.sql.exec('UPDATE players SET pt = ?, sv = ?, gv = ?, home = ?, ad = ?, an = ?, bs = ?, mu = ?, dd = ?, dp = ?, t = ? WHERE id = ?', o.pt + r.pt, o.sv + r.sv, o.gv + r.gv, h ? JSON.stringify(h) : null, Math.max(o.ad, r.ad), o.an + r.an, o.home ? o.bs : r.bs, Math.max(o.mu, r.mu), late.dd, dp, now, to);
+      for (const T of ['gifts', 'notes']) for (const c of ['dest', 'src']) this.sql.exec(`UPDATE ${T} SET ${c} = ? WHERE ${c} = ?`, to, from); this.sql.exec('DELETE FROM players WHERE id = ?', from); await this.hub().swap(from, to);
+      const q = this.row(to); this.all({ t: 'gone', id: from }); if (q.pt) this.all({ t: 'score', id: to, n: q.n, pt: q.pt, sv: q.sv }); if (h) this.all({ t: 'house', id: to, n: q.n, h }); this.mine(to, (w, b) => { this.me(w, b, q); this.send(w, { t: 'back' }); }); this.send(ws, { t: 'handed', n: q.n, o: o.n }); return;
+    }
     if (m.t === 'del' && a.adm) { const id = String(m.id); this.sql.exec('DELETE FROM players WHERE id = ?', id); this.sql.exec('DELETE FROM gifts WHERE dest = ?', id); this.sql.exec('DELETE FROM notes WHERE dest = ? OR src = ?', id, id); this.all({ t: 'gone', id }); for (const w of this.ctx.getWebSockets()) if (w !== ws && this.at(w)?.id === id) w.close(4003, 'removed'); await this.hub().clear(id); this.send(ws, { t: 'cases', l: await this.hub().cases() }); }
   }
   /* 바뀐 항목만 골라 넣고, 실제로 바뀐 것을 돌려줍니다 */

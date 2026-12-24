@@ -123,7 +123,8 @@
   <p id="sh-tip" class="tip" role="status"></p></div></section>
 <section id="person" class="cover" role="dialog" aria-modal="true" aria-labelledby="ps-h" hidden><div class="ticket"><header><div><h2 id="ps-h"></h2></div><button class="x" aria-label="닫기">닫기</button></header><blockquote id="ps-q" hidden></blockquote>
   <div class="ps"><h3>숨기기</h3><p id="ps-hp"></p><button id="ps-hide" type="button" class="plain"></button></div>
-  <form id="ps-form" class="ps"><h3 id="ps-wh">신고하기</h3><p>어떤 일이 있었는지 골라 주세요. 누가 신고했는지는 상대방에게 알리지 않아요.</p><div id="ps-why" role="group" aria-labelledby="ps-wh"></div><button id="ps-go" class="main"></button></form></div></section>
+  <form id="ps-form" class="ps"><h3 id="ps-wh">신고하기</h3><p>어떤 일이 있었는지 골라 주세요. 누가 신고했는지는 상대방에게 알리지 않아요.</p><div id="ps-why" role="group" aria-labelledby="ps-wh"></div><button id="ps-go" class="main"></button></form>
+  <div id="ps-old" class="ps" hidden><h3>기록 이어 주기 (관리자)</h3><p>코드를 잊은 친구라면 예전 점수와 집을 이 새 캐릭터로 옮겨 줄 수 있어요. 본인이 맞는지 먼저 확인해 주세요. 되돌릴 수 없고, 예전 코드는 더 쓸 수 없어요.</p><label for="ps-sel">예전 기록</label><select id="ps-sel"></select><button id="ps-hand" type="button" class="plain" disabled>기록 옮기기</button></div></div></section>
 <section id="cases" class="cover" role="dialog" aria-modal="true" aria-labelledby="cs-h" hidden><div class="ticket"><header><div><h2 id="cs-h">신고 목록</h2><span id="cs-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="cs"></ul></div></section>
 <section id="towns" class="cover" role="dialog" aria-modal="true" aria-labelledby="tw-h" hidden><div class="ticket"><header><div><h2 id="tw-h">마을 고르기</h2><span id="tw-s" role="status"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="tw"></ul>
   <p class="tip">사람이 많아지면 새 마을이 저절로 열려요. 이사하면 점수와 집, 소품, 방명록, 선물이 모두 함께 가고, 집은 새 마을의 빈 공터에 놓여요. 순위는 마을마다 따로 있어요.</p></div></section>
@@ -145,6 +146,7 @@
 <script src="/js/houses.js"></script>
 <script src="/js/home.js"></script>
 <script src="/js/sea.js"></script>
+<script src="/js/gym.js"></script>
 <script src="/js/village.js"></script>
 <script src="/js/cafe.js"></script>
 <script src="/js/net.js"></script>

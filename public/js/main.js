@@ -133,7 +133,9 @@ const tapAt = (x, y) => {
 const taken = s => [...others.values()].some(o => o.zid === me.zone.id && o.d.sit && Math.hypot(o.d.x - s.x, o.d.z - s.z) < .5);
 /* 누른 곳에서 가장 가까운 빈자리. 그 자리에 누가 있으면 옆자리를 찾습니다. */
 const seatAt = (x, z) => { const l = me.zone.seats.map(s => ({ s, d: Math.hypot(s.x - x, s.z - z) })).sort((a, b) => a.d - b.d); if (!l.length || l[0].d > .75) return null; return l.find(o => o.d < 2.3 && !taken(o.s))?.s || null; };
-const sit = s => { me.seat = s; me.x = s.x; me.z = s.z; me.ry = s.ry; me.goal = null; }; const stand = () => { const s = me.seat; me.seat = null; me.x = s.ox; me.z = s.oz; };
+const sit = s => { me.seat = s; me.x = s.x; me.z = s.z; me.ry = s.ry; me.goal = null; if (s.ride) { const r = MV.RIDES[s.ride - 1]; me.rideT = time; me.reps = 0; MV.sfx('pop'); if (!rode.has(r.m)) { rode.add(r.m); setTimeout(() => { if (me.seat === s) ui.toast(r.say, 6500); }, 1800); } } }; const stand = () => { const s = me.seat; me.seat = null; me.x = s.ox; me.z = s.oz; if (s.ride) { const r = MV.RIDES[s.ride - 1], n = Math.floor((time - me.rideT) / r.per); if (n > 4) { ui.toast(r.did(n), 4000); MV.sfx('ok'); } } };
+/* 운동기구에 탄 사람 찾기: 자리로 알아봅니다 */
+const rode = new Set(), rideAt = (x, z) => village.seats.find(s => s.ride && Math.abs(s.x - x) < .04 && Math.abs(s.z - z) < .04) || null, riders = new Map();
 let near = null; const RUN = { boat: () => board(), up: () => go('u' + me.zone.plot), down: () => go('h' + me.zone.plot), map: () => ui.isles(), books: () => ui.books(), menu: () => ui.menu(boardRect('menu')), rank: () => ui.rank(boardRect('rank')), boss: () => ui.talk('부엉 점장', '어서 와요! 메뉴판에서 음료를 고르면 그 학년의 문제가 나와요. 맞히면 음료 한 잔과 점수를 드려요. 고학년 음료일수록 점수가 커요. 점수를 모아 5위 안에 들면 오른쪽 칠판에 이름이 올라가고, 모은 점수로 공터에 집도 지을 수 있어요.', [['메뉴판 보기', () => ui.menu(boardRect('menu'))], ['순위 보기', () => ui.rank(boardRect('rank')), 'plain']]) };
 /* 공터 표지판: 빈 땅이면 집 짓기, 내 집이면 고치기, 남의 집이면 집주인에게 선물 주기 */
 /* 우체통과 방명록 책상 */
@@ -146,9 +148,9 @@ const atPlot = id => {
 };
 const findNear = () => {
   if (me.zone.sea) { if (me.trip) return { label: '바로 도착하기', run: () => arrive(me.trip.n, me.trip.plot) }; const I = sea.close(me); return I ? { label: `${MV.isle(I.n).n}에 내리기`, run: () => arrive(I.n) } : null; }
-  if (MV.deco.on) return null; if (me.seat) return { label: '일어나기', run: stand }; let best = null, bd = 1;
+  if (MV.deco.on) return null; if (me.seat) return { label: me.seat.ride ? '내리기' : '일어나기', run: stand }; let best = null, bd = 1;
   for (const s of me.zone.spots) { if (s.off) continue; const d = Math.hypot(s.x - me.x, s.z - me.z) / s.r * (s.first ? .35 : 1); if (d < bd && (!s.first || d < .35)) { const mail = s.act === 'mail' ? atMail(s.plot) : null; if (s.act === 'mail' && !mail) continue; bd = d; best = mail || s.act === 'plot' ? mail || atPlot(s.plot) : { label: s.act === 'books' && me.book ? '책 바꾸거나 꽂기' : s.label, run: s.run ? () => s.run() : s.act ? RUN[s.act] : () => ui.talk(...s.say) }; } }
-  for (const s of me.zone.seats) { const d = Math.hypot(s.x - me.x, s.z - me.z) / 1.15; if (d < bd && !taken(s)) { bd = d; best = { label: '앉기', run: () => sit(s) }; } } return best;
+  for (const s of me.zone.seats) { const d = Math.hypot(s.x - me.x, s.z - me.z) / Math.max(1.15, s.reach || 0); if (d < bd && !taken(s)) { bd = d; best = { label: s.ride ? `${s.name} 타기` : '앉기', run: () => sit(s) }; } } return best;
 };
 const doAct = () => { if (ui.busy() || moving) return; const n = near || findNear(); if (n) { n.run(); near = undefined; } }; $('act').onclick = () => { doAct(); document.activeElement?.blur?.(); };
 
@@ -162,7 +164,7 @@ let moving = false; const go = (id, at, isle) => {
   setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : from.floor === 2 && z.floor === 1 && z.bay ? z.foot : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; me.trip = null; me.v = 0; z.scene.add(me.avatar.root); snap = true; if (zoom > FAR) zoom = 1; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
 };
 
-/* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에, 'm'을 주면 대표 구조물 옆에 내립니다. */
+/* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에, 'm'을 주면 대표 구조물 옆에, 'g'를 주면 운동 놀이터 앞에 내립니다. */
 const here = () => me.zone.sea ? 0 : me.zone.plot ? MV.isleOf(me.zone.plot) : village.town;
 const sail = (n, plot) => { if (moving || (n === village.town && me.zone === village && !plot)) return; if (me.zone.sea) course(n, plot); else if (n === here()) arrive(n, plot); else board(n, plot); };
 /* 배에 오르기. n을 주면 그 섬까지 배가 알아서 가고, 없으면 직접 몹니다. */
@@ -170,7 +172,7 @@ const board = (n, plot) => { if (moving) return; if (me.seat) stand(); const fro
 const steer = pts => { me.goal = pts.reduceRight((next, [x, z]) => ({ x, z, t: 0, next }), null); };
 /* n번 섬까지 저절로 가기. 가까우면 천천히, 멀면 빨리 가서 4~8초쯤 걸립니다. */
 const course = (n, plot) => { const I = sea.isles.get(n); if (!I) return; const at = sea.close(me); if (at?.n === n) { arrive(n, plot); return; } const d = sea.dock(n), pts = sea.route(me.x, me.z, d.x, d.z); let len = 0, p = [me.x, me.z]; pts.forEach(q => { len += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; }); me.trip = { n, plot, len, sp: clamp(len / 6, 2.9, 7.2), gone: 0 }; near = undefined; steer(pts); ui.toast(`${MV.isle(n).n}까지 배를 타고 가요!`, 3500); MV.sfx('door'); };
-const arrive = (n, plot) => { if (moving) return; if (me.seat) stand(); me.trip = null; const cafe = plot === 'c', big = plot === 'm', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : big ? village.markAt || village.dock : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : big ? `${village.mark?.n} 앞이에요` : !plot ? `${MV.isle(n).n}에 도착했어요` : o ? o.me ? '내 집 앞이에요' : `${o.n}네 집 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
+const arrive = (n, plot) => { if (moving) return; if (me.seat) stand(); me.trip = null; const cafe = plot === 'c', big = plot === 'm', gym = plot === 'g', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : gym ? village.gymAt : big ? village.markAt || village.dock : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : gym ? '운동 놀이터예요. 타고 싶은 기구를 눌러 보세요!' : big ? `${village.mark?.n} 앞이에요` : !plot ? `${MV.isle(n).n}에 도착했어요` : o ? o.me ? '내 집 앞이에요' : `${o.n}네 집 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
 /* 하늘에서 보기 */
 const sky = () => { if (wide()) { setZoom(SKY); turnTo(Math.round(yawT / (PI * 2)) * PI * 2); } };
 
@@ -239,12 +241,12 @@ const camera = dt => {
 };
 $('b-sky').onclick = () => { setZoom(zoom > 2 ? 1 : SKY); if (zoom > 2) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
 /* 하늘에서 볼 때 집과 장소에 붙는 이름 */
-const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big', 'stall'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
+const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big', 'stall', 'gym'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
 let marksOn = false; const drawMarks = () => {
   const on = MV.over > .3; if (!on && !marksOn) return; marksOn = on; const D = village.design, big = village.mark;
   marks.forEach(m => {
     const st = m.k === 'stall' && MV.stallAt; if (!on || (m.k === 'big' && !big) || (m.k === 'stall' && !st)) { place(m, 0, 0, 0, false); return; } let t, c = 'mark place', x = 0, z = 0;
-    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; } else if (st) { t = st.shop; x = st.x; z = st.z + 2.6; }
+    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; } else if (st) { t = st.shop; x = st.x; z = st.z + 2.6; } else if (m.k === 'gym') { t = '운동 놀이터'; x = D.gym[0]; z = D.gym[1] + 4.6; }
     else { const p = D.PLOTS[m.k], id = (village.town - 1) * MV.PER + p.id, o = net.homes.get(id); t = o ? o.n : `공터 ${id}`; c = `mark ${o ? o.me ? 'mine' : 'home' : 'lot'}`; x = p.x; z = p.z + (o ? p.up ? -4.4 : 3.4 + MV.over * 2.4 : 1.9); }
     if (m.d.textContent !== t) m.d.textContent = t; if (m.d.className !== c) m.d.className = c; place(m, x, 0, z, true);
   });
@@ -263,7 +265,7 @@ const step = dt => {
   if (mode === 'play' && !moving) {
     let dx = 0, dz = 0, sp = 4.7; const free = !ui.busy() && !MV.deco.hold;
     if (free) { dx = keys.has('r') - keys.has('l'); dz = keys.has('d') - keys.has('u'); if (dx || dz) { me.goal = null; const l = Math.hypot(dx, dz); dx /= l; dz /= l; if (keys.has('run')) sp = 7.4; } else if (stick) { dx = stick.x; dz = stick.z; sp = 6.4; } if (Z.sea) { sp = Math.min(sp, 5.4); if ((dx || dz) && me.trip) { me.trip = null; me.goal = null; near = undefined; ui.toast('이제 직접 몰아요. 섬 가까이에 가면 내릴 수 있어요', 4500); } } if (dx || dz) { const c = Math.cos(yaw), s = Math.sin(yaw), x = dx * c + dz * s; dz = -dx * s + dz * c; dx = x; footHint(dt); } }
-    if (me.goal && free) { const g = me.goal, ex = g.x - me.x, ez = g.z - me.z, l = Math.hypot(ex, ez); g.t += dt; if (l < Math.max(g.seat ? .95 : .14, me.v * dt * 1.1)) { if (g.seat) { const s = taken(g.seat) ? seatAt(g.seat.x, g.seat.z) : g.seat; if (s) sit(s); else me.goal = null; } else me.goal = g.next || null; } else { dx = ex / l; dz = ez / l; sp = me.trip ? me.trip.sp : Z.sea ? 5 : l > 6 ? 6.2 : 4.7; if (g.t > .5) { if (g.lx !== undefined && Math.hypot(me.x - g.lx, me.z - g.lz) < .25) me.goal = null; g.lx = me.x; g.lz = me.z; g.t = 0; } } }
+    if (me.goal && free) { const g = me.goal, ex = g.x - me.x, ez = g.z - me.z, l = Math.hypot(ex, ez); g.t += dt; if (g.seat && l < 2.2) g.w = (g.w || 0) + dt; if (l < Math.max(g.seat ? (g.seat.reach || .95) + Math.max(0, (g.w || 0) - .5) : .14, me.v * dt * 1.1)) { if (g.seat) { const s = taken(g.seat) ? seatAt(g.seat.x, g.seat.z) : g.seat; if (s) sit(s); else me.goal = null; } else me.goal = g.next || null; } else { dx = ex / l; dz = ez / l; sp = me.trip ? me.trip.sp : Z.sea ? 5 : l > 6 ? 6.2 : 4.7; if (g.t > .5) { if (g.lx !== undefined && Math.hypot(me.x - g.lx, me.z - g.lz) < .25) { /* 막혔는데 앉을 자리가 바로 옆이면 앉고, 아니면 그만둡니다 */ let e = g; while (e.next) e = e.next; me.goal = null; if (e.seat && Math.hypot(e.x - me.x, e.z - me.z) < 1.9 && !taken(e.seat)) { sit(e.seat); dx = dz = 0; } } g.lx = me.x; g.lz = me.z; g.t = 0; } } }
     const mag = Math.min(1, Math.hypot(dx, dz)); if (mag > .1 && me.seat) stand();
     if (!me.seat) {
       const v = mag > .1 ? sp * mag : 0; me.v = lerp(me.v, v, 1 - Math.exp(-dt * 14)); if (me.v < .03) me.v = 0;
@@ -274,12 +276,14 @@ const step = dt => {
     } else me.v = 0;
     const n = ui.busy() ? null : findNear(); if (n?.label !== near?.label || near === undefined) { const b = $('act'); b.hidden = !n; b.classList.toggle('gift', !!n?.gift); b.classList.toggle('note', !!n?.note); if (n) b.lastChild.textContent = n.label; } near = n; pushPos();
   }
-  if (me.avatar) { const a = me.avatar; a.root.visible = !MV.deco.hold; a.carry(me.book, ui.busy() === 'book'); a.root.position.set(me.x, Z.ground(me.x, me.z) + (me.seat ? me.seat.h : 0), me.z); a.root.rotation.y = me.ry; a.update(dt, Z.sea ? 0 : me.v, !!me.seat || !!Z.sea); }
-  others.forEach(o => { const on = o.zid === Z.id && mode === 'play'; if (on) { if (o.avatar.root.parent !== Z.scene) Z.scene.add(o.avatar.root); const px = o.x, pz = o.z, k = 1 - Math.exp(-dt * 10); o.x = lerp(o.x, o.d.x, k); o.z = lerp(o.z, o.d.z, k); o.ry = angLerp(o.ry, o.d.r, k); const sp = dt ? Math.hypot(o.x - px, o.z - pz) / dt : 0; o.v = lerp(o.v, o.d.sit ? 0 : sp < .15 ? 0 : sp, .3); o.avatar.root.position.set(o.x, Z.ground(o.x, o.z) + o.d.sit, o.z); o.avatar.root.rotation.y = o.ry; o.avatar.update(dt, Z.sea ? 0 : o.v, !!o.d.sit || !!Z.sea); } else if (o.avatar.root.parent) o.avatar.root.removeFromParent(); });
+  if (me.avatar) { const a = me.avatar; a.root.visible = !MV.deco.hold; a.carry(me.book, ui.busy() === 'book'); a.root.position.set(me.x, Z.ground(me.x, me.z) + (me.seat ? me.seat.h : 0), me.z); a.root.rotation.y = me.ry; a.update(dt, Z.sea ? 0 : me.v, (!!me.seat && !me.seat.up) || !!Z.sea); }
+  riders.clear(); if (me.seat?.ride && Z === village) riders.set(me.seat.ride, me.avatar);
+  others.forEach(o => { const on = o.zid === Z.id && mode === 'play'; if (on) { if (o.avatar.root.parent !== Z.scene) Z.scene.add(o.avatar.root); const px = o.x, pz = o.z, k = 1 - Math.exp(-dt * 10); o.x = lerp(o.x, o.d.x, k); o.z = lerp(o.z, o.d.z, k); o.ry = angLerp(o.ry, o.d.r, k); const sp = dt ? Math.hypot(o.x - px, o.z - pz) / dt : 0; o.v = lerp(o.v, o.d.sit ? 0 : sp < .15 ? 0 : sp, .3); o.avatar.root.position.set(o.x, Z.ground(o.x, o.z) + o.d.sit, o.z); o.avatar.root.rotation.y = o.ry; const s = o.d.sit && Z === village ? rideAt(o.d.x, o.d.z) : null; if (s && !riders.has(s.ride)) riders.set(s.ride, o.avatar); o.avatar.update(dt, Z.sea ? 0 : o.v, (!!o.d.sit && !s?.up) || !!Z.sea); } else if (o.avatar.root.parent) o.avatar.root.removeFromParent(); });
+  if (Z === village) { village.gym.run(dt, ((Date.now() + (MV.clockGap || 0)) / 1000) % 86400, riders); if (me.seat?.ride && mode === 'play') { const n = Math.floor((time - me.rideT) / MV.RIDES[me.seat.ride - 1].per); if (n !== me.reps) { me.reps = n; MV.sfx('step'); } } } else if (me.avatar?.ridden) village.gym.run(0, 0, riders);
   way.step(dt); camera(dt); Z.update(dt, me, cam, others); const big = (1 + MV.over * 1.7) * (Z.scale || 1), up = (x, z) => Z === village ? 0 : Z.ground(x, z); if (me.avatar) me.avatar.root.scale.setScalar(big); others.forEach(o => o.avatar.root.scale.setScalar(big));
   if (mode === 'play') {
-    const top = a => a.look.sp === 2 ? 2.35 : a.look.acc === 3 ? 2.1 : 1.98; place(me.tag, me.x, top(me.avatar) * big + (me.seat ? me.seat.h : 0) + up(me.x, me.z), me.z, !MV.deco.hold); drawMarks(); drawFlags();
-    others.forEach(o => place(o.tag, o.x, top(o.avatar) * big + (o.d.sit || 0) + (o.zid === Z.id ? up(o.x, o.z) : 0), o.z, o.zid === Z.id)); if (cafe) { place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe); hello(dt, Z === cafe); }
+    const top = a => a.look.sp === 2 ? 2.35 : a.look.acc === 3 ? 2.1 : 1.98; { const q = me.avatar.ridden && me.avatar.root.position; place(me.tag, q ? q.x : me.x, top(me.avatar) * big + (q ? q.y : (me.seat ? me.seat.h : 0) + up(me.x, me.z)), q ? q.z : me.z, !MV.deco.hold); } drawMarks(); drawFlags();
+    others.forEach(o => { const q = o.avatar.ridden && o.zid === Z.id && o.avatar.root.position; place(o.tag, q ? q.x : o.x, top(o.avatar) * big + (q ? q.y : (o.d.sit || 0) + (o.zid === Z.id ? up(o.x, o.z) : 0)), q ? q.z : o.z, o.zid === Z.id); }); if (cafe) { place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe); hello(dt, Z === cafe); }
     clockT -= dt; if (clockT < 0) { clockT = 5; const d = new Date(), h = d.getHours(); $('clock').textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
   }
   MV.steps.forEach(f => f(dt, Z, mode)); gl.render(Z.scene, cam);

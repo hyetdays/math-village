@@ -32,6 +32,8 @@ const ISLES = [
   /* 확률: 트럼프 카드의 하트 */
   { shore: wob(byPoly(heart, 2.4), .4), up: [1, 2], mark: [-13.6, 23.4, 3], lots: both([[13.2, -30], [26.5, -24], [39, -11.5], [29.5, 4.5, [[23.5, 10.4], [16.6, 8]]]]) },
 ];
+/* 운동 놀이터: 가운데 [x, z, 정면이 보는 방향]. 가로 11, 세로 6.4만큼 비어 있는 곳이어야 합니다 */
+[[10, 35, 0], [11, 25, -45], [14, 29, 0], [10, 33, 60], [8, 43, 0], [14, 31, 0], [14, 31, 0], [12, 22, 15]].forEach(([x, z, a], i) => { ISLES[i].gym = [x, z, a * RAD]; });
 ISLES.forEach((D, i) => {
   D.R = th => { const q = ((th / RAD * 2) % N + N) % N, a = Math.floor(q), t = q - a; return D.shore[a] * (1 - t) + D.shore[(a + 1) % N] * t; };
   D.id = i + 1; D.PLOTS = D.lots.map(([x, z], j) => ({ id: j + 1, x, z, w: 9.5, d: 8, up: !!D.up?.includes(j + 1) })); D.dz = i ? D.R(PI / 2) - 40.97 : 0;   // dz: 부두가 1번 섬보다 남쪽으로 나간 거리
