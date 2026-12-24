@@ -1,7 +1,8 @@
 /* 서버의 점수·값 표가 게임과 같은지 확인합니다: npm test */
 import fs from 'node:fs';
 import * as S from '../src/rules.js';
-const KNOWN = {};
+/* 여러 파일이 일부러 함께 고쳐 쓰는 값 */
+const SHARED = new Set(['mem', 'dyes', 'fogNear', 'clockGap']);
 const js = f => fs.readFileSync(new URL('../public/js/' + f, import.meta.url), 'utf8'), bad = [], eq = (a, b, w) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${w}: 서버 ${JSON.stringify(a)} / 게임 ${JSON.stringify(b)}`); };
 const items = Object.fromEntries([...(js('items.js') + js('goods.js') + js('fit.js') + js('shop1.js') + js('shop2.js')).matchAll(/\{ id: '(\w+)', n: '[^']+', p: (\d+)/g)].map(m => [m[1], +m[2]])), sort = o => Object.fromEntries(Object.entries(o).sort());
 const pets = Object.keys(items).filter(id => items[id] === 0).sort(); for (const id of pets) delete items[id]; eq(sort(S.PRICES), sort(items), '소품값'); const homes = [...js('items.js').matchAll(/\{ n: '[^']+', p: (\d+), w: [\d.]+, d: [\d.]+, room: \[\d+, \d+\](, up: \[\d+, \d+\])?, h: [\d.]+(?:, s: \[(\d+), (\d+)\])? \}/g)]; eq(S.HOUSES, homes.map(m => +m[1]), '집값'); eq(S.UP, homes.flatMap((m, i) => m[2] ? [i] : []), '이층집'); eq(S.HOUSE_SALE, Object.fromEntries(homes.flatMap((m, i) => m[3] ? [[i, [+m[3], +m[4]]]] : [])), '계절 집'); eq(S.POINTS, Object.fromEntries([...js('problems.js').matchAll(/\{ id: '(\w+)', name: '[^']+', grade: '[^']+', pt: (\d+)/g)].map(m => [m[1], +m[2]])), '점수');
@@ -17,7 +18,7 @@ for (const id in S.PRICES) eq(S.giftPrice(id), /^[wf]\d+$/.test(id) ? 0 : items[
 /* 동물 친구: 팔거나 선물할 수 없고, 값이 0이고, 이름과 날짜가 남습니다 */
 { const P = {}; new Function('window', js('pets.js'))({ MV: Object.assign(P, { josa: () => '', item: () => null }) }); eq(Object.keys(S.PETS).sort(), pets, '동물 친구'); eq(sort(S.PETS), sort(Object.fromEntries(Object.entries(P.PETS).map(([k, p]) => [k, p.was]))), '돌려줄 점수'); for (const id of pets) { eq([S.giftPrice(id), S.isPet(id), id in S.PRICES], [0, true, false], '팔지 않는 동물 ' + id); if (!js('../js/pets.js').includes(`${id}: {`)) bad.push(id); }
 /* 서로 다른 파일이 같은 이름(MV.어쩌고)을 덮어쓰지 않는지. 일부러 바꿔 끼우는 것만 빼고 봅니다 */
-{ const own = new Map(), html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'); for (const [, f] of html.matchAll(/<script src="js\/([\w-]+\.js)/g)) for (const [, n] of js(f).matchAll(/(?:^|[;{}\s])MV\.(\w+) = /g)) { if (own.has(n) && own.get(n) !== f && !(KNOWN[n] || []).includes(f)) bad.push(`이름이 겹쳐요: MV.${n} (${own.get(n)}, ${f})`); own.set(n, own.get(n) || f); } }
+{ const own = new Map(), html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'); for (const [, f] of html.matchAll(/<script src="\/?js\/([\w-]+\.js)/g)) for (const [, n] of js(f).matchAll(/(?:^|[;{}\s])MV\.(\w+) = /g)) { if (own.has(n) && own.get(n) !== f && !SHARED.has(n)) bad.push(`이름이 겹쳐요: MV.${n} (${own.get(n)}, ${f})`); own.set(n, own.get(n) || f); } }
 /* 동물 친구의 모습: 가짓수가 서버와 같고, 동물마다 색이 빠짐없이 있는지 */
 { const W = { THREE: {}, MV: {} }; new Function('window', js('looks.js'))(W); const M = W.MV; eq(Object.keys(M.COATS).sort(), pets, '모습이 있는 동물'); for (const [id, c] of Object.entries(M.COATS)) eq(S.LOOKS[0], c.length, `${id}의 색`); eq(S.LOOKS.slice(1), [M.HATS.length, M.HATC.length], '머리 장식과 장식 색'); for (const l of [undefined, 'x', [9, 99, -3], [2.7, '4', null], [1, 2]]) eq(S.petLook(l), M.petLook(l), `모습 ${JSON.stringify(l)}`); }
   const h = S.cleanHome({ plot: 3, k: 0, own: { puppy: 1, pot: 1 }, put: [['puppy', 0, 0, 0]], pets: { puppy: { n: '  보리  ', d: 7 }, catnap: { n: '없는 친구' } } }); eq(h.pets, { puppy: { n: '보리', d: 7 } }, '동물 이름'); eq(S.spent(h), 110, '동물은 점수가 들지 않음'); }

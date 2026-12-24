@@ -350,5 +350,4 @@ const keep = (id, m, p, h) => {
   return p;
 };
 MV.problemKinds = id => BANK[id].length;
-MV.josa = josa;
 })();
