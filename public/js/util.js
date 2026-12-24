@@ -61,6 +61,8 @@ MV.torus = (r, t, a = 10, b = 26, arc = Math.PI * 2) => cached(`t${r},${t},${a},
  * 색을 꼭짓점에 칠해 여러 도형을 메시 하나로 합칩니다. */
 const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), P0 = new T.Vector3();
 const NM = new T.Matrix3(), A = new T.Color(), B = new T.Color(), C = new T.Color();
+/* 색 바꿔 칠하기: MV.dyes에 { 원래 색: 새 색 }이 있으면 그 색으로 그립니다. 새 색이 배열이면 MV.mem번째 색을 씁니다(동물 친구의 털 색, looks.js) */
+MV.dyes = null; MV.mem = 0; MV.dye = c => { const v = MV.dyes?.[c]; return v === undefined ? c : Array.isArray(v) ? v[MV.mem % v.length] : v; };
 class Kit {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.stack = [new T.Matrix4()]; }
   at(x = 0, y = 0, z = 0, ry = 0, s = 1, fn) {
@@ -82,7 +84,7 @@ class Kit {
       if (v.y < lo) lo = v.y; if (v.y > hi) hi = v.y;
       v.fromBufferAttribute(gn, i).applyMatrix3(NM).normalize(); this.nor.push(v.x, v.y, v.z);
     }
-    A.set(color); if (o.top !== undefined) B.set(o.top);
+    A.set(MV.dye(color)); if (o.top !== undefined) B.set(MV.dye(o.top));
     for (let i = 0; i < gp.count; i++) {
       if (o.top === undefined) this.col.push(A.r, A.g, A.b);
       else { const t = (this.pos[start + i * 3 + 1] - lo) / (hi - lo || 1); C.copy(A).lerp(B, t); this.col.push(C.r, C.g, C.b); }

@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '27', fresh = v => {
+let due = false; const VER = '28', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -84,7 +84,7 @@ MV.STAMPS = [5, 5, 5, 5, 5, 5, 20]; net.att = null; net.today = () => Math.floor
 /* 그 사람의 집. 데리고 다니는 동물과 이름을 알아볼 때 씁니다 */
 net.homeOf = id => id === net.id ? me.home : houses.get(id)?.h || null;
 /* 동물 친구 입양하기. 결과는 onPet으로 옵니다. */
-net.adopt = (id, n) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('adopt', { t: 'adopt', id, n }); };
+net.adopt = (id, n, l) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('adopt', { t: 'adopt', id, n, l }); };
 net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('open', { t: 'open', k }, me.box.find(g => g.k === k)?.item); return true; };
 const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: MV.veil(String(g.msg ?? '').slice(0, 30)) }));
 

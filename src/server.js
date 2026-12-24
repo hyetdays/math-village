@@ -6,7 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { OTTER, otterAt, gemAt, todayIsle } from './finds.js';
-import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, PETS, isPet } from './rules.js';
+import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, PETS, isPet, petLook } from './rules.js';
 
 const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
 
@@ -259,7 +259,7 @@ export class Village extends DurableObject {
       if (o) { h.hs = [...new Set([...(o.hs || [o.k]), h.k])].sort((x, y) => x - y); for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else { h.t = now; h.hs = [h.k]; }
       if (!(o && (o.hs || [o.k]).includes(h.k)) && !onSale(h.k, this.month(now), HOUSE_SALE)) return no('season');
       /* 동물 친구는 여기서 늘지 않습니다(입양은 adopt). 이름만 바꿀 수 있고, 쉬는 중이거나 이름을 모르는 예전 게임이면 있던 이름을 지킵니다 */
-      for (const id in h.own) if (isPet(id)) { if (!o?.own[id]) { delete h.own[id]; delete h.pets?.[id]; for (const p of ['put', 'put2']) h[p] = h[p].filter(x => x[0] !== id); continue; } h.own[id] = o.own[id]; const was = o.pets?.[id] || { n: '', d: 0 }, name = h.pets?.[id]?.n; (h.pets ||= {})[id] = { n: r.mu > now || !m.h.pets || !name ? was.n : name, d: was.d }; }
+      for (const id in h.own) if (isPet(id)) { if (!o?.own[id]) { delete h.own[id]; delete h.pets?.[id]; for (const p of ['put', 'put2']) h[p] = h[p].filter(x => x[0] !== id); continue; } h.own[id] = o.own[id]; const was = o.pets?.[id] || { n: '', d: 0 }, name = h.pets?.[id]?.n, l = h.pets?.[id]?.l || was.l; (h.pets ||= {})[id] = { n: r.mu > now || !m.h.pets || !name ? was.n : name, d: was.d, ...(l?.some(Boolean) ? { l } : {}) }; }
       if (h.pets && !Object.keys(h.pets).length) delete h.pets; if (h.pal && (!h.own[h.pal] || stock(h, h.pal) < 1)) delete h.pal;
       /* 계절 상품은 파는 달에만 새로 살 수 있습니다. 이미 가진 것은 그대로 둡니다. */
       for (const id in h.own) if (h.own[id] > (o?.own[id] || 0) && !onSale(id, this.month(now))) return no('season');
@@ -272,9 +272,9 @@ export class Village extends DurableObject {
     }
     /* 입양: 집이 있어야 하고, 점수는 들지 않습니다. 하루(한국 날짜)에 한 친구, 종류마다 한 번입니다. */
     if (m.t === 'adopt') {
-      const r = this.row(a.id), h = r?.home, id = String(m.id), n = text(m.n, 8), d = this.day(now), no = why => this.send(ws, { t: 'noadopt', why, id }); if (!r || !isPet(id)) return;
+      const r = this.row(a.id), h = r?.home, id = String(m.id), n = text(m.n, 8), l = petLook(m.l), d = this.day(now), no = why => this.send(ws, { t: 'noadopt', why, id }); if (!r || !isPet(id)) return;
       if (!h?.plot) return no('home'); if (h.own[id]) return no('have'); if (r.mu > now) return no('mute'); if (!n) return no('name'); if (Object.values(h.pets || {}).some(p => p.d === d)) return no('day');
-      h.own[id] = 1; h.pets = { ...h.pets, [id]: { n, d } }; h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); this.send(ws, { t: 'adopted', id, n }); return;
+      h.own[id] = 1; h.pets = { ...h.pets, [id]: { n, d, ...(l.some(Boolean) ? { l } : {}) } }; h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); this.send(ws, { t: 'adopted', id, n }); return;
     }
     /* 이사: 집과 소품을 그대로 가지고 빈 공터로. 점수는 들지 않고, 20초에 한 번만 할 수 있습니다. */
     if (m.t === 'move') {

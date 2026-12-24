@@ -20,6 +20,8 @@ export const PRICES = { chair: 20, table: 30, desk: 50, bed: 80, sofa: 70, lsofa
 /* 동물 친구: 사고팔거나 선물하지 않고, 입양해서 함께 삽니다. 점수가 들지 않고 하루에 한 친구, 종류마다 한 번입니다.
  * 수는 2026년 12월 24일 저녁까지 소품으로 팔 때의 값입니다. 그때 보낸 선물이 아직 안 열렸으면 보낸 사람에게 이만큼 돌려줍니다. */
 export const PETS = { catnap: 80, puppy: 80, hamster: 70, turtle: 50, parrot: 60, chicks: 40, hedge: 50, ducks: 90, snail: 40, pengui: 70, alpaca: 120, piggy: 70, hive: 60, jelly: 100, fish: 60 };
+/* 동물 친구의 모습: 털 색, 머리 장식, 장식 색의 가짓수(그림은 화면의 looks.js) */
+export const LOOKS = [6, 11, 8], petLook = l => LOOKS.map((n, i) => int(l?.[i], 0, n - 1));
 export const isPet = id => Object.hasOwn(PETS, id);
 /* 계절 상품을 파는 달: [처음, 마지막]. 표에 없는 것은 늘 팝니다. */
 export const SALE = { snowman: [12, 2], koch: [12, 2], starlight: [12, 2], tanger: [12, 2], socks: [12, 2], boxes: [12, 2], w5: [12, 2], kite: [1, 2], tteok: [1, 2], cardio: [2, 2], cherry: [3, 5], tulips: [3, 5], rose5: [3, 5], butter: [3, 5], picnic: [3, 5], pie: [3, 5], w6: [3, 5], green: [4, 5], carna: [5, 5], melon: [6, 8], fan: [6, 8], sunbed: [6, 8], shell: [6, 8], wave: [6, 8], w7: [6, 8], bingsu: [7, 8], tube: [7, 8], jar: [8, 8], pumps: [9, 11], maple: [9, 11], ginkgo: [9, 11], acorn: [9, 11], moon: [9, 11], w8: [9, 11], owl: [10, 11], scare: [10, 11], potato: [11, 11] };
@@ -28,7 +30,7 @@ export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
 export const onSale = (id, m, T = SALE) => { const s = Object.hasOwn(T, id) && T[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 60;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '27';
+export const VERSION = '28';
 /* 섬 하나에 공터 8곳. 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, PLOTS = PER * ISLES;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
@@ -45,8 +47,8 @@ export const lookOf = a => [6, 9, 8, 8, 6].map((n, i) => int(Array.isArray(a) ? 
 export const cleanHome = h => {
   if (!h || typeof h !== 'object') return null; const own = {}, left = {}, top = HOUSES.length - 1, k = int(h.k, 0, top), hs = [...new Set([...(Array.isArray(h.hs) ? h.hs.slice(0, 50).map(v => int(v, 0, top)) : []), k])].sort((a, b) => a - b);
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if ((Object.hasOwn(PRICES, id) || isPet(id)) && int(n, 0, 99)) left[id] = own[id] = int(n, 0, 99);
-  /* 동물 친구의 이름(n)과 가족이 된 날(d). pal: 지금 데리고 다니는 친구(집에 놓이지 않은 친구 가운데 하나) */
-  const pets = {}; for (const id in own) if (isPet(id)) { const p = Object(h.pets && typeof h.pets === 'object' && Object.hasOwn(h.pets, id) ? h.pets[id] : null); pets[id] = { n: text(p.n, 8), d: int(p.d, 0, 1e6) }; }
+  /* 동물 친구의 이름(n)과 가족이 된 날(d), 모습(l: 털 색, 장식, 장식 색). pal: 지금 데리고 다니는 친구(집에 놓이지 않은 친구 가운데 하나) */
+  const pets = {}; for (const id in own) if (isPet(id)) { const p = Object(h.pets && typeof h.pets === 'object' && Object.hasOwn(h.pets, id) ? h.pets[id] : null); pets[id] = { n: text(p.n, 8), d: int(p.d, 0, 1e6), ...(Array.isArray(p.l) ? { l: petLook(p.l) } : {}) }; }
   const list = l => { const put = []; for (const p of Array.isArray(l) ? l.slice(0, MAX_PUT) : []) if (Array.isArray(p) && !/^[wf]\d+$/.test(p[0]) && left[p[0]] > 0) { left[p[0]]--; put.push([p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]); } return put; };
   const put = list(h.put), put2 = UP.includes(k) ? list(h.put2) : [];
   const paper = (v, c) => v === c + '0' || (typeof v === 'string' && v[0] === c && own[v]) ? v : c + '0';
