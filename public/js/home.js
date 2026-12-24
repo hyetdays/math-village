@@ -90,7 +90,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
     /* 놓기 전 미리 보기 */
     ghost(id, x, z, r, ok, skip = -1) {
       items.forEach((m, i) => { m.visible = i !== skip; }); if (ghost && ghost.userData.id !== id) { scene.remove(ghost); ghost = null; } mark.visible = !!id; if (!id) { if (ghost) { scene.remove(ghost); ghost = null; } return; }
-      if (!ghost) { ghost = MV.makeItem(id, MV.lookOf(home, id)); ghost.userData.id = id; scene.add(ghost); } const it = MV.item(id); place(ghost, it, x, z, r); if (!it.wall) ghost.position.y = .06; mark.material.color.set(ok ? '#2ec4a6' : '#ff5a4a');
+      if (!ghost) { ghost = MV.makeItem(id, MV.petLookOf(home, id)); ghost.userData.id = id; scene.add(ghost); } const it = MV.item(id); place(ghost, it, x, z, r); if (!it.wall) ghost.position.y = .06; mark.material.color.set(ok ? '#2ec4a6' : '#ff5a4a');
       if (it.wall) { mark.rotation.set(0, 0, 0); mark.scale.set(it.w + .2, 1.5, 1); mark.position.set(x, it.y, -D / 2 + .012); } else { const [w, d] = size(it, r); mark.rotation.set(-PI / 2, 0, 0); mark.scale.set(w, d, 1); mark.position.set(x, .035, z); }
     },
     pick(ray) { let best = -1, bd = 1e9; items.forEach((m, i) => { const h = ray.intersectObject(m, true)[0]; if (h && h.distance < bd - (MV.item(home[K.put][i][0]).rug ? .5 : 0)) { bd = h.distance; best = i; } }); return best; },
@@ -133,7 +133,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
     items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0;
     Z.solids.push({ x0: -20, x1: -W / 2, z0: -20, z1: 20 }, { x0: X1, x1: 20, z0: -20, z1: 20 }, { x0: -20, x1: 20, z0: -20, z1: -D / 2 }); if (floor === 1) Z.solids.push({ x0: -20, x1: -1.05, z0: D / 2, z1: 20 }, { x0: 1.05, x1: 20, z0: D / 2, z1: 20 }); if (two) Z.solids.push(floor === 1 ? { x0: W / 2 - .05, x1: W / 2 + .1, z0: -20, z1: zs + .1 } : { x0: W / 2 - .05, x1: W / 2 + .1, z0: hz, z1: 20 });
     home[K.put].forEach(([id, x, z, r]) => {
-      const it = MV.item(id), m = MV.makeItem(id, MV.lookOf(home, id)); place(m, it, x, z, r); things.add(m); items.push(m); alive(it, m, x, z, r); if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
+      const it = MV.item(id), m = MV.makeItem(id, MV.petLookOf(home, id)); place(m, it, x, z, r); things.add(m); items.push(m); alive(it, m, x, z, r); if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
       const [w, d] = size(it, r), tiny = id === 'cushion' || it.soft || (it.fit !== undefined && MV.FITS[it.fit].soft); if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
       (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, reach: it.reach, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
     });

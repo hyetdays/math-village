@@ -60,19 +60,19 @@ const E = PI / 2, SIT = {
 const shade = (c, u) => '#' + new T.Color(c).lerp(new T.Color('#ffffff'), u).getHexString(), int = (v, m) => Math.min(m, Math.max(0, Math.trunc(+v) || 0));
 const WORD = { turtle: '등딱지 색', parrot: '깃털 색', chicks: '깃털 색', ducks: '깃털 색', pengui: '깃털 색', hedge: '가시 색', snail: '껍데기 색', hive: '몸 색', jelly: '몸 색', piggy: '몸 색', fish: '비늘 색' }; MV.coatWord = id => WORD[id] || '털 색';
 MV.COATS = COAT; MV.HATS = HATS.map(h => h[0]); MV.HATC = COLORS;
-MV.cleanLook = l => Array.isArray(l) ? [int(l[0], 5), int(l[1], HATS.length - 1), int(l[2], COLORS.length - 1)] : [0, 0, 0];
-MV.lookOf = (h, id) => MV.cleanLook(h?.pets?.[id]?.l);
+MV.petLook = l => Array.isArray(l) ? [int(l[0], 5), int(l[1], HATS.length - 1), int(l[2], COLORS.length - 1)] : [0, 0, 0];
+MV.petLookOf = (h, id) => MV.petLook(h?.pets?.[id]?.l);
 /* 모습 이름표(같은 모습이면 그림과 모양을 함께 씁니다) */
-MV.lookKey = l => { const [c, a, k] = MV.cleanLook(l); return `${c}.${a}.${a ? k : 0}`; };
+MV.petLookKey = l => { const [c, a, k] = MV.petLook(l); return `${c}.${a}.${a ? k : 0}`; };
 /* 그 털 색으로 모양 만들기 */
-MV.inCoat = (id, l, fn) => { const m = COAT[id]?.[MV.cleanLook(l)[0]]?.[1], was = MV.dyes; let D = null; if (m) { D = {}; for (const r in m) for (const c of (ROLE[id][r] || '').split(' ')) if (c) D[c] = m[r]; } MV.dyes = D; try { return fn(); } finally { MV.dyes = was; MV.mem = 0; } };
+MV.inCoat = (id, l, fn) => { const m = COAT[id]?.[MV.petLook(l)[0]]?.[1], was = MV.dyes; let D = null; if (m) { D = {}; for (const r in m) for (const c of (ROLE[id][r] || '').split(' ')) if (c) D[c] = m[r]; } MV.dyes = D; try { return fn(); } finally { MV.dyes = was; MV.mem = 0; } };
 /* 털 색 단추에 칠할 색 */
 MV.coatDots = (id, i) => { const m = COAT[id][i][1] || {}, R = ROLE[id], pick = r => [].concat(m[r] || (R[r] || '').split(' ')[0]), k = { catnap: 'as', puppy: 'ap', hamster: 'ao', turtle: 'ag', parrot: 'au', ducks: 'ac', snail: 'sp', pengui: 'as', alpaca: 'as', piggy: 'ad', hedge: 'sf', fish: 'abc', jelly: 'a', hive: 'a', chicks: 'a' }[id]; return [...k].flatMap(r => pick(r)).slice(0, 6); };
 /* 장식 하나. r: 머리 반지름 */
-MV.makeHat = (l, r) => { const [, a, c] = MV.cleanLook(l); if (!a) return null; const k = new Kit(), was = MV.dyes, col = COLORS[c][1]; MV.dyes = null; HATS[a][1](k, col, shade(col, col === '#ffffff' ? 0 : .38)); MV.dyes = was; const m = k.mesh(); m.scale.setScalar(r); m.name = 'hat'; return m; };
+MV.makeHat = (l, r) => { const [, a, c] = MV.petLook(l); if (!a) return null; const k = new Kit(), was = MV.dyes, col = COLORS[c][1]; MV.dyes = null; HATS[a][1](k, col, shade(col, col === '#ffffff' ? 0 : .38)); MV.dyes = was; const m = k.mesh(); m.scale.setScalar(r); m.name = 'hat'; return m; };
 /* 집에서 쉬는 친구에게 장식 달기 */
 MV.sitHats = (g, id, l) => (SIT[id] || []).forEach(([n, x, y, z, r, ry]) => { const h = MV.makeHat(l, r), p = h && g.getObjectByName(n); if (p) { h.position.set(x, y, z); h.rotation.y = ry || 0; p.add(h); } });
 /* 창에 쓰는 그림: 장식 하나, 걷는 모습 */
 MV.hatShot = (a, k) => MV.shot(`hat:${a}:${a ? k : 0}`, () => MV.makeHat([0, a, k], 1), 108, 90, .3);
-MV.palShot = (id, l, w = 180, h = 150) => MV.shot(`pal:${id}:${MV.lookKey(l)}:${w}`, () => { const g = new T.Group(); MV.makePal(id, l).m.forEach((m, i, L) => { m.g.position.set(L.length > 1 ? m.side * .8 : 0, 0, -m.back); m.step(id === 'hive' ? .2 : 1.1, 0, 99, 0); g.add(m.g); }); return g; }, w, h, .3);
+MV.palShot = (id, l, w = 180, h = 150) => MV.shot(`pal:${id}:${MV.petLookKey(l)}:${w}`, () => { const g = new T.Group(); MV.makePal(id, l).m.forEach((m, i, L) => { m.g.position.set(L.length > 1 ? m.side * .8 : 0, 0, -m.back); m.step(id === 'hive' ? .2 : 1.1, 0, 99, 0); g.add(m.g); }); return g; }, w, h, .3);
 })();

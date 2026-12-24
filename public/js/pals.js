@@ -48,7 +48,7 @@ MV.makePal = (id, look) => { const p = PALS[id] ? MV.inCoat(id, look, PALS[id]) 
  * 주인이 지나온 길을 적어 두었다가 그 길을 따라 걷습니다. 그래서 벽이나 나무를 뚫고 가지 않습니다.
  * 주인이 멈춰 서면 옆으로 와서 나란히 섭니다(옆이 막혀 있으면 반대쪽, 둘 다 막혀 있으면 뒤). */
 MV.Follow = class {
-  constructor(id, look) { this.id = id; this.look = MV.lookKey(look); this.pal = MV.makePal(id, look); this.root = new T.Group(); this.h = this.pal.h; this.pal.m.forEach(m => this.root.add(m.g)); this.trail = null; this.poked = -99; this.still = 0; this.by = null; this.x = this.z = this.y = 0; }
+  constructor(id, look) { this.id = id; this.look = MV.petLookKey(look); this.pal = MV.makePal(id, look); this.root = new T.Group(); this.h = this.pal.h; this.pal.m.forEach(m => this.root.add(m.g)); this.trail = null; this.poked = -99; this.still = 0; this.by = null; this.x = this.z = this.y = 0; }
   reset(o) { this.trail = Array.from({ length: 40 }, (_, i) => ({ x: o.x - S(o.ry) * i * .12, z: o.z - K(o.ry) * i * .12 })); this.pal.m.forEach(m => { m.at = null; m.v = 0; }); }
   /* 주인에서 길을 따라 d만큼 뒤의 자리 */
   behind(d) { const L = this.trail; let left = d; for (let i = 1; i < L.length; i++) { const l = Math.hypot(L[i].x - L[i - 1].x, L[i].z - L[i - 1].z); if (l >= left && l > 0) { const u = left / l; return { x: lerp(L[i - 1].x, L[i].x, u), z: lerp(L[i - 1].z, L[i].z, u) }; } left -= l; } return L[L.length - 1]; }

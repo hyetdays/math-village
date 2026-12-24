@@ -194,6 +194,11 @@ export class Village extends DurableObject {
   day(now) { return dayOf(now, +this.env.TEST_DAY_MS || 864e5); }   // TEST_DAY_MS도 시험할 때만
   /* TEST_MONTH는 내 컴퓨터에서 시험할 때만 씁니다 */
   month(now) { return +this.env.TEST_MONTH || monthOf(now); }
+  /* 28번 판(2026년 12월 24일 밤)의 잘못으로 캐릭터가 기본 모습으로 저장된 사람: 예전에 남긴 방명록에 모습이 있으면 그 모습으로 되돌립니다 */
+  mend(r) {
+    if (!r || r.t < Date.UTC(2026, 11, 24, 12, 10) || r.t > Date.UTC(2026, 11, 24, 13, 30) || !Array.isArray(r.a) || r.a.some(Boolean)) return r;
+    const q = this.sql.exec("SELECT a FROM notes WHERE src = ? AND a <> '[0,0,0,0,0]' ORDER BY k DESC LIMIT 1", r.id).toArray()[0]; if (!q) return r; try { const l = lookOf(JSON.parse(q.a)); if (l.some(Boolean)) { this.sql.exec('UPDATE players SET a = ? WHERE id = ?', JSON.stringify(l), r.id); r.a = l; } } catch {} return r;
+  }
   me(ws, a, r) { this.send(ws, { t: 'me', now: Date.now(), gv: r?.gv || 0, box: this.box(a.id), un: this.unread(a.id), ad: r?.ad || 0, an: r?.an || 0, dp: r && r.dd === this.day(Date.now()) ? r.dp : 0, wt: r ? JSON.parse(r.wt) : [], vi: r?.vi || 0, ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, v: this.v, mu: r?.mu || 0, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
 
   async webSocketMessage(ws, raw) {
@@ -208,7 +213,7 @@ export class Village extends DurableObject {
       if (a.w) for (const w of this.ctx.getWebSockets()) { const b = w !== ws && this.at(w); if (b && b.id === a.id && b.w === a.w) { this.leave(w); try { w.close(4000, 'again'); } catch {} } }
       this.keep(ws, a);
       this.send(ws, { t: 'all', rank: [...this.look().rank.values()].sort((x, y) => y.pt - x.pt || y.sv - x.sv).slice(0, 300), homes: [...this.look().homes.values()], finds: this.sql.exec('SELECT * FROM finds').toArray().map(f => this.open(f)), peers: this.peers(ws) });
-      this.me(ws, a, r); return;
+      this.me(ws, a, this.mend(r)); return;
     }
     if (!a.id || (this.away.get(a.id) || 0) > now) return;   // 다른 마을로 이사하는 동안에는 받지 않습니다
     /* 쉬는 사람의 말은 전하지 않고, 신고에 붙이려고 마지막으로 한 말 셋을 기억합니다 */
