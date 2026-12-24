@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수학 마을 놀이 방법</title>
+<meta name="description" content="누르면 저절로 걷기, 점수 얻기, 집 짓기와 꾸미기까지. 수학 마을을 처음 하는 분을 위한 그림 설명서">
+<meta property="og:title" content="수학 마을 놀이 방법">
+<meta property="og:description" content="누르면 저절로 걷기, 점수 얻기, 집 짓기와 꾸미기까지 그림으로 알려 드려요.">
+<meta property="og:image" content="/og.jpg">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{--ink:#17414a;--soft:#4d6f75;--paper:#fffdf4;--teal:#23807b;--sun:#ffc94d}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#cdeefb;color:var(--ink);font:18px/1.6 'Gowun Dodum',sans-serif;word-break:keep-all}
+h1,h2,nav a,.go{font-family:'Jua',sans-serif;font-weight:400}
+header{padding:44px 20px 24px;text-align:center}h1{font-size:clamp(36px,9vw,56px);line-height:1.15;margin:0 0 8px}header p{margin:0 auto;max-width:34em;word-break:keep-all;text-wrap:balance}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:760px;margin:22px auto 0}nav a{background:var(--paper);color:var(--ink);text-decoration:none;border-radius:22px;padding:9px 17px;font-size:18px;min-height:44px;display:inline-flex;align-items:center}nav a:hover{background:#ffe9a8}
+main{max-width:1040px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:22px}
+section{background:var(--paper);border-radius:28px;padding:20px;display:grid;gap:16px;scroll-margin-top:12px}
+section img,section video{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:20px;display:block;background:#cfe6ea}
+h2{font-size:clamp(25px,5.6vw,34px);line-height:1.25;margin:0 0 10px;text-wrap:balance}
+ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:10px}li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;gap:10px}li:before{content:counter(n);font:18px/32px 'Jua',sans-serif;width:32px;height:32px;border-radius:50%;background:var(--sun);color:#4a2f05;text-align:center}
+.tip{background:#eef5ea;border-radius:16px;padding:12px 16px;margin:14px 0 0;font-size:16px}
+.go{display:block;width:fit-content;margin:6px auto 0;background:var(--sun);color:#4a2f05;font-size:24px;text-decoration:none;border-radius:32px;padding:14px 34px;box-shadow:0 5px 0 #dba11f}
+a:focus-visible{outline:3px solid #d9472f;outline-offset:3px}
+@media(min-width:820px){section{padding:26px;grid-template-columns:1.12fr 1fr;gap:28px;align-items:center}section:not(:has(img,video)){grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>수학 마을 놀이 방법</h1><p>설치도 가입도 없이, 링크만 누르면 바로 놀 수 있어요.</p><nav id="nav" aria-label="차례"></nav></header>
+<main id="main"></main>
+<p style="padding:0 16px 60px"><a class="go" href="/">수학 마을로 가기</a></p>
+<script src="/js/help-data.js"></script>
+<script>
+const el = (t, x) => { const e = document.createElement(t); if (x) e.textContent = x; return e; }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+HELP.forEach(h => {
+  const a = el('a', h.t), s = el('section'), d = el('div'), o = el('ol'); a.href = '#' + h.id; document.getElementById('nav').append(a); s.id = h.id;
+  if (h.img) { let m; if (h.v && !calm) { m = el('video'); Object.assign(m, { muted: true, loop: true, autoplay: true, playsInline: true, poster: `/help/${h.img}.webp`, src: `/help/${h.img}.mp4` }); m.setAttribute('playsinline', ''); m.setAttribute('role', 'img'); m.setAttribute('aria-label', h.alt); } else { m = el('img'); m.loading = 'lazy'; m.src = `/help/${h.img}.webp`; m.alt = h.alt; } s.append(m); }
+  h.s.forEach(x => { if (typeof x === 'string') o.append(wrap(x)); else { o.append(wrap('컴퓨터: ' + x.pc), wrap('휴대폰: ' + x.touch)); } }); d.append(el('h2', h.h), o); if (h.tip) { const t = el('p', h.tip); t.className = 'tip'; d.append(t); } s.append(d); document.getElementById('main').append(s);
+});
+function wrap(x) { const l = el('li'); l.append(el('span', x)); return l; }
+</script>
+</body>
+</html>

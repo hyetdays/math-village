@@ -33,6 +33,7 @@
   <fieldset><legend>옷에 새길 기호</legend><div id="p-sym" class="chips"></div></fieldset>
   <fieldset><legend>꾸미기</legend><div id="p-acc" class="chips"></div></fieldset>
   <div class="keep"><span>이어하기 코드 <b id="cd-me"></b></span><button type="button" id="cd-copy" class="plain">복사</button><button type="button" id="cd-open" class="plain">다른 코드로 이어하기</button><p>이 기기에서는 저절로 이어져요. 다른 기기에서 하려면 코드를 적어 두세요. 코드를 아는 사람은 내 캐릭터로 들어올 수 있으니 남에게 보여 주지 마세요.</p></div>
+  <button type="button" id="hp-open" class="plain">놀이 방법 보기</button>
   <button id="enter" class="main" disabled>마을을 여는 중</button>
 </form>
 
@@ -48,6 +49,7 @@
     <button id="b-sound" class="tool" aria-label="소리 설정"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none"/><path class="off" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
     <button id="b-look" class="tool" aria-label="캐릭터 바꾸기"><svg viewBox="0 0 24 24"><path d="M8 3l4 2.5L16 3l6 4-2.5 4.5L17.5 10.5V21h-11V10.5L4.5 11.5 2 7z"/></svg></button>
     <button id="b-share" class="tool" aria-label="친구에게 링크 보내기"><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8" fill="none"/></svg></button>
+    <button id="b-help" class="tool" aria-label="놀이 방법 보기"><svg viewBox="0 0 24 24"><path d="M8.2 9a3.9 3.9 0 1 1 5.7 3.4c-1.3.7-1.9 1.5-1.9 3" fill="none"/><circle cx="12" cy="19.3" r="1.1"/></svg></button>
   </div>
   <button id="mine" aria-label="순위 보기"><span id="m-name"></span><b id="m-pt">0점</b><span id="m-rank"></span><span id="m-cash"></span></button>
   <div id="turn" role="group" aria-label="화면 돌리기"><button id="b-left" class="tool" aria-label="화면 왼쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M6.5 8.5A7.5 7.5 0 1 1 4.6 14" fill="none"/><path d="M5.5 3.5v5.5H11z"/></svg></button><button id="b-front" class="tool" hidden>정면</button><button id="b-right" class="tool" aria-label="화면 오른쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M17.5 8.5A7.5 7.5 0 1 0 19.4 14" fill="none"/><path d="M18.5 3.5v5.5H13z"/></svg></button><button id="b-sky" class="tool" aria-label="섬 전체 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h-6v6M14.5 3.5h6v6M9.5 20.5h-6v-6M14.5 20.5h6v-6" fill="none"/><circle cx="12" cy="12" r="2.6"/></svg></button></div>
@@ -101,6 +103,9 @@
 <section id="gift" class="cover" role="dialog" aria-modal="true" aria-labelledby="gf-h" hidden><div class="ticket"><header><div><h2 id="gf-h"></h2><span id="gf-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <div id="gf-pick"><div id="gf-tabs" class="chips"></div><div id="gf-list" class="goods"></div></div>
   <form id="gf-send" hidden><img id="gf-pic" alt=""><b id="gf-n"></b><p id="gf-p"></p><label for="gf-msg">함께 보낼 한마디 (안 써도 돼요)</label><input id="gf-msg" maxlength="30" autocomplete="off" placeholder="예: 문제 같이 풀어 줘서 고마워"><div id="gf-say" class="chips"><button type="button">고마워!</button><button type="button">집들이 선물이야</button><button type="button">생일 축하해!</button></div><div class="btns"><button id="gf-go" class="main"></button><button id="gf-back" type="button" class="plain">다른 걸로 고르기</button></div></form></div></section>
+<section id="help" class="cover" role="dialog" aria-modal="true" aria-labelledby="hp-h" hidden><div class="ticket"><header><div><h2 id="hp-h">놀이 방법</h2></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div id="hp-tabs" class="chips" role="group" aria-label="차례"></div><div id="hp-b"><div id="hp-pic"></div><div><h3 id="hp-t"></h3><ol id="hp-s"></ol><p id="hp-tip" class="tip"></p></div></div>
+  <div id="hp-go"><button id="hp-p" type="button" class="plain">이전</button><button id="hp-n" type="button" class="main"></button></div></div></section>
 <section id="day" class="cover" role="dialog" aria-modal="true" aria-labelledby="dy-h" hidden><div class="ticket"><header><div><h2 id="dy-h">출석 도장</h2><span id="dy-s"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <ol id="dy"></ol><p id="dy-m" role="status"></p><button id="dy-go" type="button" class="main"></button>
   <p class="tip">하루에 한 번 찍을 수 있고, 며칠 쉬어도 모은 도장은 그대로 있어요. 출석 점수는 지갑에만 들어가고 순위에는 더해지지 않아요.</p></div></section>
@@ -135,6 +140,8 @@
 <script src="/js/gift.js"></script>
 <script src="/js/guest.js"></script>
 <script src="/js/day.js"></script>
+<script src="/js/help-data.js"></script>
+<script src="/js/help.js"></script>
 <script src="/js/bgm.js"></script>
 </body>
 </html>
