@@ -27,6 +27,34 @@ const josa = (n, pair) => {
   if (pair === '으로/로') return [0, 3, 6].includes(d) ? a : b;
   return [0, 1, 3, 6, 7, 8].includes(d) ? a : b;
 };
+/* 수식을 우리말로 읽었을 때 마지막 소리의 받침: 0 없음, 1 있음, 2 ㄹ, null 알 수 없음 */
+const batchim = t => {
+  t = t.replace(/(\\right|\\[,;! ]|[)\]|\s,.]|\\\}|\\rangle)+$/, '').replace(/(\\right|\\[,;! ]|[)\]|\s,.]|\\\}|\\rangle)+$/, '');
+  if (/\\(cdots|ldots)$/.test(t)) return null;
+  if (/(\^\{?\\circ\}?|\\%|\\infty|\\pi|\\theta|\\alpha|\\beta)$/.test(t)) return 0;               // 도, 퍼센트, 무한대, 파이, 세타, 알파, 베타
+  let m = t.match(/\\text\{\s*(cm|m|km|mm|g|kg|L|mL)\s*\}(\^\{?[23]\}?)?$/); if (m) return /g/.test(m[1]) ? 1 : 0;   // 그램은 받침이 있고, 센티미터와 리터는 없습니다
+  if (/\^(\w|\\frac\d\d)$/.test(t)) return 1;                                                     // 제곱
+  m = t.match(/\\d?frac(\d)(\d|\w)$/); if (m) return batchim(m[1]);                            // 분수는 분자를 나중에 읽습니다
+  if (t.endsWith('}')) {
+    const open = e => { let d = 0; for (let i = e; i >= 0; i--) { if (t[i] === '}') d++; if (t[i] === '{' && --d === 0) return i; } return -1; };
+    const a = open(t.length - 1), in1 = t.slice(a + 1, -1), pre = t.slice(0, a);
+    if (/\\end$/.test(pre)) return null;
+    if (pre.endsWith('^')) return 1;
+    if (pre.endsWith('}')) { const b = open(a - 1); if (/\\d?frac$/.test(t.slice(0, b))) return batchim(t.slice(b + 1, a - 1)); }
+    return batchim(in1);
+  }
+  const c = t.slice(-1);
+  if (/[가-힣]/.test(c)) { const j = (c.charCodeAt(0) - 44032) % 28; return j === 8 ? 2 : j ? 1 : 0; }
+  if (/\d/.test(c)) return [1, 2, 0, 1, 0, 0, 1, 2, 2, 0][c];                                      // 영 일 이 삼 사 오 육 칠 팔 구
+  if (/[a-z]/i.test(c)) return /l/i.test(c) ? 2 : /[mn]/i.test(c) ? 1 : 0;
+  return null;
+};
+const PAIRS = { 을: '을/를', 를: '을/를', 이: '이/가', 가: '이/가', 은: '은/는', 는: '은/는', 과: '과/와', 와: '과/와', 으로: '으로/로', 로: '으로/로' };
+/* 문장에서 $수식$ 바로 뒤에 붙은 조사를 받침에 맞게 고칩니다 */
+const particles = s => s.replace(/\$([^$]+)\$(으로|[을를이가은는과와로])(?=[\s,.<’)]|$)/g, (all, t, j) => {
+  const b = batchim(t); if (b === null) return all;
+  const [x, y] = PAIRS[j].split('/'); return `$${t}$${j.endsWith('로') ? (b === 1 ? x : y) : b ? x : y}`;
+});
 const J = (n, pair) => `$${n}$${josa(n, pair)}`;
 
 const F = (n, d) => `\\dfrac{${n}}{${d}}`;
@@ -108,7 +136,7 @@ const figIns = (i, hide) => { const R = 74, at = d => [R * Math.sin(rad(d)), R *
 /* 반지름 r, 중심에서 점 P까지 d인 접선 */
 const figTan = (r, d) => { const k = fit(r + d, 2 * r, 245, 146), a = Math.acos(r / d), O = [0, 0], P = [d * k, 0], T = [r * k * Math.cos(a), -r * k * Math.sin(a)]; return draw().circle(0, 0, r * k).line([O, P, T], 'none').dot(0, 0).text(-9, 11, 'O').text(P[0] + 12, 0, 'P').text(T[0] * 1.17 + 2, T[1] * 1.17, 'T').edge(O, T, P, r).edge(O, P, T, d, (r + d) / 2 / d).end(); };
 const TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25], [10, 24, 26]];
-const NAMES = ['지우', '하준', '서연', '민준', '유나', '도윤', '수아', '은호'];
+const NAMES = ['지우', '하준이', '서연이', '민준이', '유나', '도윤이', '수아', '은호'];
 
 /* ---------- 초등 3, 4학년 ---------- */
 const E34 = [
@@ -189,7 +217,7 @@ const M3 = [
   () => { const x = ri(1, 7), y = nz(-5, 6), s = x + y, p = x * y; if (!s) return null; return { u: '곱셈 공식', q: `$x+y=${s}$, $xy=${p}$일 때, $x^2+y^2$의 값을 구하세요.`, a: x * x + y * y, sol: `$x^2+y^2=(x+y)^2-2xy=${s * s}-2\\times ${pa(p)}=${x * x + y * y}$입니다.` }; },
   () => { let a = nz(-8, 8), b = nz(-8, 8); if (a === b || a === -b) return null; if (a < b) [a, b] = [b, a]; const f = (p, q) => { if (p < q) [p, q] = [q, p]; return p === q ? `${xm(-p)}^2` : `${xm(-p)}${xm(-q)}`; }; return { u: '인수분해', q: `$${poly([1, a + b, a * b])}$${josa(a * b, '을/를')} 인수분해하면?`, c: [f(a, b), f(-a, -b), f(a, -b), f(-a, b), f(a + 1, b - 1 || 1), f(a + b, 1)], sol: `곱이 $${a * b}$, 합이 $${a + b}$인 두 수는 $${a}$, $${b}$이므로 $${f(a, b)}$입니다.` }; },
   () => { let a = nz(-8, 8), b = nz(-8, 8); if (a === b) return null; const m = Math.max(a, b); return { u: '이차방정식', q: `이차방정식 $${poly([1, -(a + b), a * b])}=0$의 두 근 중 큰 근을 구하세요.`, a: m, sol: `$${xm(a)}${xm(b)}=0$에서 $x=${a}$ 또는 $x=${b}$이므로 큰 근은 $${m}$입니다.` }; },
-  () => { let b, c, D; do { b = pick([-7, -5, -3, -1, 1, 3, 5, 7]); c = nz(-6, 6); D = b * b - 4 * c; } while (D <= 0 || [4, 9, 16, 25].some(q => D % q === 0) || D === 1); const f = (p, d) => F(`${p}\\pm\\sqrt{${d}}`, 2); return { u: '근의 공식', q: `이차방정식 $${poly([1, b, c])}=0$의 해는?`, c: [`x=${f(-b, D)}`, `x=${f(b, D)}`, `x=${f(-b, b * b + 4 * c > 0 ? b * b + 4 * c : D + 4)}`, `x=${-b}\\pm\\sqrt{${D}}`, `x=${f(b, D + 4)}`], sol: `근의 공식에서 $x=${F(`${-b}\\pm\\sqrt{${pa(b)}^2-4\\times ${pa(c)}}`, 2)}=${f(-b, D)}$입니다.` }; },
+  () => { let b, c, D; do { b = pick([-7, -5, -3, -1, 1, 3, 5, 7]); c = nz(-6, 6); D = b * b - 4 * c; } while (D <= 0 || [4, 9, 16, 25, 49].some(q => D % q === 0) || D === 1); const f = (p, d) => F(`${p}\\pm\\sqrt{${d}}`, 2); return { u: '근의 공식', q: `이차방정식 $${poly([1, b, c])}=0$의 해는?`, c: [`x=${f(-b, D)}`, `x=${f(b, D)}`, `x=${f(-b, b * b + 4 * c > 0 ? b * b + 4 * c : D + 4)}`, `x=${-b}\\pm\\sqrt{${D}}`, `x=${f(b, D + 4)}`], sol: `근의 공식에서 $x=${F(`${-b}\\pm\\sqrt{${pa(b)}^2-4\\times ${pa(c)}}`, 2)}=${f(-b, D)}$입니다.` }; },
   () => { const a = pick([1, 2, -1, -2]), p = nz(-4, 4), q = nz(-7, 7); const P = (x, y) => `(${x},\\,${y})`; return { u: '이차함수의 꼭짓점', q: `이차함수 $y=${poly([a, -2 * a * p, a * p * p + q])}$의 그래프의 꼭짓점의 좌표는?`, c: [P(p, q), P(-p, q), P(p, -q), P(-p, -q), P(p, a * p * p + q), P(2 * p, q)], sol: `$y=${a === 1 ? '' : a === -1 ? '-' : a}${xm(p)}^2${pm(q)}$이므로 꼭짓점의 좌표는 $${P(p, q)}$입니다.` }; },
   () => { const a = nz(-4, 4), p = ri(-3, 3), q = nz(-6, 6), x = p + pick([-2, -1, 1, 2]); return { u: '이차함수', q: `꼭짓점의 좌표가 $(${p},\\,${q})$이고 점 $(${x},\\,${a * (x - p) ** 2 + q})$${josa(a * (x - p) ** 2 + q, '을/를')} 지나는 이차함수를 $y=a${xm(p)}^2${pm(q)}$${josa(q, '으로/로')} 나타낼 때, 상수 $a$의 값을 구하세요.`, a, sol: `$x=${x}$, $y=${a * (x - p) ** 2 + q}$${josa(a * (x - p) ** 2 + q, '을/를')} 대입하면 $${a * (x - p) ** 2 + q}=${(x - p) ** 2 === 1 ? '' : (x - p) ** 2}a${pm(q)}$이므로 $a=${a}$입니다.` }; },
   () => { const [a, b, c] = pick(TRIPLES), t = pick(['\\sin', '\\cos', '\\tan']); const S = { '\\sin': [a, c], '\\cos': [b, c], '\\tan': [a, b] }; const o = Object.values(S); return { u: '삼각비', q: `$\\angle C=90^\\circ$인 직각삼각형 $ABC$에서 $\\overline{BC}=${a}$, $\\overline{AC}=${b}$, $\\overline{AB}=${c}$일 때, $${t} A$의 값은?`, c: [fr(...S[t]), ...o.map(v => fr(...v)), fr(c, a), fr(c, b), fr(b, a)], sol: `${t === '\\sin' ? '(높이)÷(빗변)' : t === '\\cos' ? '(밑변)÷(빗변)' : '(높이)÷(밑변)'}이므로 $${t} A=${fr(...S[t])}$입니다.` }; },
@@ -262,25 +290,64 @@ MV.MENU = [
 
 MV.FIG = { svg, tx, tri: figTri, iso: figIso, para: figPara, trap: figTrap, triH: figTriH, box: figBox, right: figRight, ins: figIns, tan: figTan, rhom: figRhom };
 
-const last = {};
-/* 학년 id → 문제 하나. 바로 전에 나온 유형은 피합니다.
- * units에 단원 이름 배열을 주면 그 단원에서만 냅니다. */
+/* 다른 문제 파일(bank1.js, bank2.js, bank3.js)이 함께 쓰는 도구 */
+MV.PT = { ri, pick, nz, gcd, lcm, rd, shuffle, fact, nCr, nPr, josa, J, F, fr, mix, poly, pm, pa, root, xm, svg, tx, draw, fit, rad, cm, figTri, figIso, figPara, figTrap, figTriH, figRhom, figBox, figRight, figIns, figTan, TRIPLES, NAMES };
+MV.addProblems = (id, list) => BANK[id].push(...list);
+
+/* ---------- 이미 푼 문제 기억하기 ----------
+ * 기기마다 학년별로 최근 문제 600개와, 유형마다 마지막으로 나온 차례를 적어 둡니다. */
+const KEY = 'math-village-seen', KEEP = 600;
+let seen = null;
+const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+const memo = id => {
+  if (!seen) { try { seen = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { seen = {}; } }
+  let m = seen[id];
+  if (!m || !Array.isArray(m.q) || typeof m.k !== 'object' || !m.k) m = seen[id] = { n: 0, k: {}, q: [] };
+  if (!(m.n >= 0)) m.n = 0;
+  return m;
+};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* 저장할 수 없으면 이번 접속 동안만 기억합니다 */ } };
+/* 유형 하나를 문제로 만듭니다. 조건에 맞지 않는 수가 나오면 null */
+const build = (id, i) => {
+  const p = BANK[id][i]();
+  if (!p) return null;
+  if (p.c) {
+    const right = p.c[0], opts = [...new Set(p.c)].slice(0, 5);
+    if (opts.length < 4) return null;
+    p.choices = shuffle(opts); p.correct = p.choices.indexOf(right); delete p.c;
+  } else if (!Number.isFinite(p.a)) return null;
+  p.q = particles(p.q); p.sol = particles(p.sol); p.h &&= p.h.map(particles);
+  p.kind = i; p.grade = id;
+  return p;
+};
+/* 학년 id → 문제 하나. 오래 안 나온 유형부터 내고, 최근에 푼 것과 똑같은 문제는 피합니다.
+ * units에 단원 이름 배열을 주면 그 단원에서만 냅니다. only는 유형 번호(점검용)입니다. */
 MV.makeProblem = (id, only, units) => {
-  const bank = BANK[id];
-  for (let guard = 0; guard < 3000; guard++) {
-    const i = only ?? ri(0, bank.length - 1);
-    if (only === undefined && !units && (last[id] || []).includes(i)) continue;
-    const p = bank[i]();
-    if (!p || (units && !units.includes(p.u))) continue;
-    if (p.c) {
-      const right = p.c[0], opts = [...new Set(p.c)].slice(0, 5);
-      if (opts.length < 4) continue;
-      p.choices = shuffle(opts); p.correct = p.choices.indexOf(right); delete p.c;
-    } else if (!Number.isFinite(p.a)) continue;
-    last[id] = [i, ...(last[id] || [])].slice(0, 5);
-    p.kind = i; p.grade = id;
-    return p;
+  const bank = BANK[id], ok = p => p && (!units || units.includes(p.u) || units.includes(p.b));
+  if (only !== undefined) { for (let g = 0; g < 3000; g++) { const p = build(id, only); if (ok(p)) return p; } return; }
+  const m = memo(id), had = new Set(m.q);
+  /* 한 번도 안 나온 유형이 먼저, 그다음은 나온 지 오래된 유형. 뒤섞은 다음 정렬해서 차례가 늘 같지 않게 합니다 */
+  const age = i => m.k[i] === undefined ? Infinity : m.n - m.k[i];
+  const order = shuffle(bank.map((_, i) => i)).sort((a, b) => { const x = age(a), y = age(b); return x === y ? 0 : y - x; });
+  /* 오래된 쪽 절반 안에서 섞어, 다음에 무엇이 나올지 외워지지 않게 합니다 */
+  const half = units ? order.length : Math.ceil(order.length / 2), turn = units ? order : [...shuffle(order.slice(0, half)), ...order.slice(half)];
+  let spare = null;
+  for (let round = 0; round < 3; round++) for (const i of turn) for (let g = 0; g < 40; g++) {
+    const p = build(id, i);
+    if (!p) continue;
+    if (!ok(p)) { if (g > 7) break; continue; }
+    if (!round && !units && p.u === m.u) break;                 // 같은 단원이 잇달아 나오지 않게
+    const h = hash(p.q + (p.fig || '') + p.sol);
+    if (had.has(h)) { spare ??= [p, h]; continue; }
+    return keep(id, m, p, h);
   }
+  return spare && keep(id, m, ...spare);
+};
+const keep = (id, m, p, h) => {
+  m.n++; m.k[p.kind] = m.n; m.u = p.u;
+  m.q = [h, ...m.q.filter(v => v !== h)].slice(0, KEEP);
+  save();
+  return p;
 };
 MV.problemKinds = id => BANK[id].length;
 MV.josa = josa;

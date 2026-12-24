@@ -52,7 +52,7 @@ ui.rank = rect => { drawRows(rowsNow); if ($('rank-day') && MV.net.left) { const
 /* ---------- 문제 ---------- */
 let quiz = null; const OK = ['정답이에요!', '완벽해요!', '바로 그거예요!', '멋지게 풀었어요!'];
 const num = v => String(v).replace('-', '−');
-const lead = c => c.startsWith('T:') ? c.slice(2) : math(`$${c}$`);
+const lead = c => math(c.startsWith('T:') ? c.slice(2) : `$${c}$`);
 /* from: 개념 책에서 넘어온 문제면 { units, page } */
 /* 힌트: 누를 때마다 개념 → 첫걸음 → 접기. 점수는 깎이지 않습니다. */
 const NAME = ['개념', '첫걸음'], tips = () => {

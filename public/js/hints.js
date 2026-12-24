@@ -129,6 +129,6 @@ h23: {
 },
 };
 /* 문제에 맞는 힌트 두 줄, 그리고 스터디룸 책의 어느 쪽에 나오는지 */
-MV.hint = (id, p) => { let h = H[id]?.[p.u]; if (typeof h === 'function') h = h(p); return h ? h.map(v => typeof v === 'function' ? v(p) : v) : []; };
-MV.lesson = (id, p) => { const b = MV.book(id), i = b.list.findIndex(c => c.u?.includes(p.u)); return i < 0 ? null : { grade: b.grade, t: b.list[i].t, i }; };
+MV.hint = (id, p) => { if (p.h) return p.h; let h = H[id]?.[p.u]; if (typeof h === 'function') h = h(p); return h ? h.map(v => typeof v === 'function' ? v(p) : v) : []; };
+MV.lesson = (id, p) => { const b = MV.book(id), at = u => b.list.findIndex(c => c.u?.includes(u)), i = at(p.u) < 0 ? at(p.b) : at(p.u); return i < 0 ? null : { grade: b.grade, t: b.list[i].t, i }; };
 })();
