@@ -6,7 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { OTTER, otterAt, gemAt, todayIsle } from './finds.js';
-import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, PETS, isPet, petLook } from './rules.js';
+import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
 
 const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
 
@@ -286,6 +286,13 @@ export class Village extends DurableObject {
       const r = this.row(a.id), h = r?.home, plot = int(m.plot, 0, 1e4), no = why => this.send(ws, { t: 'no', why, h }); if (!h?.plot || !plot || plot === h.plot) return;
       const used = this.plots(); if (used.includes(plot)) return no('taken'); if (plot > openIsles(used) * PER) return no('plot'); if (now - (this.moves.get(a.id) || 0) < 20000) return no('soon');
       this.moves.set(a.id, now); h.plot = plot; h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); this.send(ws, { t: 'moved', plot }); return;
+    }
+    /* 되팔기: 방에 놓지 않은 소품이나 바르지 않은 벽지·바닥을 팔고 산 값의 반을 돌려받습니다. 못 받는 나머지 반은 gv에 적어 둡니다. */
+    if (m.t === 'sell') {
+      const r = this.row(a.id), h = r?.home, id = String(m.item), n = int(m.n, 1, 99), half = sellPrice(id), no = why => this.send(ws, { t: 'nosell', why, gv: r.gv, h }); if (!r || !h || !half) return;
+      if ([h.wp, h.wp2, h.fl, h.fl2].includes(id)) return no('used'); if (stock(h, id) < n) return no('none');
+      h.own[id] -= n; if (!h.own[id]) delete h.own[id]; h.v = now; r.gv += (PRICES[id] - half) * n; this.sql.exec('UPDATE players SET home = ?, gv = ?, t = ? WHERE id = ?', JSON.stringify(h), r.gv, now, a.id);
+      this.all({ t: 'house', id: a.id, n: r.n, h }); this.mine(a.id, (w, b) => this.me(w, b, r)); this.send(ws, { t: 'sold', item: id, n, p: half * n }); return;
     }
     /* 선물 보내기: bag이면 보관함에서 꺼내고, 아니면 새로 삽니다. 몰아서 5개, 그다음은 10초에 하나씩 보낼 수 있습니다. */
     if (m.t === 'gift') {

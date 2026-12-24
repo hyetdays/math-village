@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '29', fresh = v => {
+let due = false; const VER = '30', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -41,6 +41,7 @@ const resume = (m, was) => {
     const old = Date.now() - t > 9e4;
     if (k === 'notes') ask(k, q); else if (k === 'home') { if (!old) { me.home = q.h; ask(k, q); } }
     else if (k === 'gift') { if (m.gv === was) cb.onGift?.('gave', { item: q.item, n: '친구' }); else if (old || !net.gift(q.to, q.item, !!q.bag, q.msg)) cb.onGift?.('no', {}); }
+    else if (k === 'sell') cb.onSell?.('lost', {});
     else if (k === 'open') { if (!me.box.some(g => g.k === q.k)) cb.onGift?.('got', { item: x }); else if (old) cb.onGift?.('no', {}); else ask(k, q, x); }
     else if (k === 'stamp') { if (net.att.last >= net.today()) cb.onStamp?.('ok', MV.STAMPS[(net.att.n - 1) % MV.STAMPS.length]); else ask(k, q); }
     else if (k === 'move') { if (me.home?.plot === q.plot) cb.onMoved?.(q.plot); else if (old) cb.onRefused?.(''); else ask(k, q); }
@@ -63,7 +64,7 @@ net.cash = () => Math.max(0, me.pt - MV.spent(me.home) - me.gv);
 const settle = () => { const m = new Map(); houses.forEach((o, id) => { if (o.h.plot && id !== net.id) m.set(o.h.plot, { id, n: o.n, h: o.h, me: false }); }); if (me.home?.plot && (net.id || !m.has(me.home.plot))) m.set(me.home.plot, { id: net.id || 'me', n: me.n || '나', h: me.home, me: true }); net.homes = m; cb.onHomes?.(m); };
 /* 내 집 고치기. 할 수 없으면 false이고 까닭은 net.why에 있습니다. 마지막 판단은 서버가 합니다. */
 net.setHome = h => {
-  net.why = ''; h = MV.cleanHome({ ...h, v: Date.now() }); if (MV.spent(h) + me.gv > me.pt) return false; if (!up) { net.why = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요'; return false; }
+  net.why = ''; if (net.waiting('sell')) { net.why = '소품을 파는 중이에요. 잠시 뒤 다시 해 주세요'; return false; } h = MV.cleanHome({ ...h, v: Date.now() }); if (MV.spent(h) + me.gv > me.pt) return false; if (!up) { net.why = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요'; return false; }
   me.home = h; keep(); settle(); ask('home', { t: 'home', h }); return true;
 };
 const OFF = '서버와 연결이 끊겼어요. 잠시 뒤 다시 해 주세요';
@@ -74,6 +75,8 @@ net.gift = (to, item, bag, msg) => {
   net.why = ''; const p = MV.item(item).p; if (!up) { net.why = OFF; return false; } if (bag ? MV.stock(me.home, item) < 1 : net.cash() < p) { net.why = '점수가 모자라요'; return false; }
   if (bag) { const own = { ...me.home.own }; if (!--own[item]) delete own[item]; me.home = { ...me.home, own }; } me.gv += p; keep(); settle(); ask('gift', { t: 'gift', to, item, bag: bag ? 1 : 0, msg }); return true;
 };
+/* 되팔기: 산 값의 반을 돌려받습니다. 결과는 onSell로 옵니다. 답이 올 때까지 집은 바꾸지 않습니다. */
+net.waiting = k => { const a = asks.get(k); return !!a && Date.now() - a.t < 8000; }; net.sell = (item, n) => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('sell', { t: 'sell', item, n }); return true; };
 /* 신고(k: 방명록 글 번호). 결과는 onSafe로 옵니다. judge는 관리자만 */
 net.report = (id, why, k) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('report', { t: 'report', id, why, k: k || 0 }); }; net.judge = (id, act) => tell({ t: 'judge', id, act }); net.hand = (from, to) => tell({ t: 'hand', from, to });
 /* 방명록 읽기(before가 있으면 그 앞의 글들), 쓰기, 지우기. 결과는 onNote로 옵니다. */
@@ -117,6 +120,7 @@ const hear = {
   moved: m => { asks.delete('move'); cb.onMoved?.(m.plot); }, box: m => { me.box = boxOf(m.box); cb.onBox?.('new'); }, gave: m => { asks.delete('gift'); cb.onGift?.('gave', m); }, got: m => { asks.delete('open'); cb.onGift?.('got', m); },
   notes: m => { asks.delete(m.ok ? 'write' : 'notes'); cb.onNote?.('list', { ...m, l: m.l.map(noteOf) }); }, noted: m => { net.un = m.un; cb.onNote?.('new', m); }, erased: m => { asks.delete('erase'); cb.onNote?.('gone', m); }, nonote: m => { asks.delete('write'); cb.onNote?.('no', m); },
   stamped: m => { asks.delete('stamp'); cb.onStamp?.(m.p ? 'ok' : 'done', Math.floor(num(m.p, 0, 100))); },
+  sold: m => { asks.delete('sell'); cb.onSell?.('ok', m); }, nosell: m => { asks.delete('sell'); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onSell?.('no', m); },
   nogift: m => { asks.delete('gift'); asks.delete('open'); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   mute: m => { net.mute = num(m.mu, 0, 1e15); cb.onSafe?.('mute', m); }, told: m => { asks.delete('report'); cb.onSafe?.('told', m); }, cases: m => { net.cases = (Array.isArray(m.l) ? m.l : []).map(c => ({ ...c, n: cleanName(c.n) })); cb.onSafe?.('cases', m); },

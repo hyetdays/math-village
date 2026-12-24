@@ -30,7 +30,7 @@ export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
 export const onSale = (id, m, T = SALE) => { const s = Object.hasOwn(T, id) && T[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 60;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '29';
+export const VERSION = '30';
 /* 섬 하나에 공터 8곳. 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, PLOTS = PER * ISLES;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
@@ -57,6 +57,8 @@ export const cleanHome = h => {
 /* 선물할 수 있는 것은 벽지와 바닥을 뺀 소품입니다. 선물이 아니면 0 */
 export const giftPrice = id => Object.hasOwn(PRICES, id) && !/^[wf]\d+$/.test(id) ? PRICES[id] : 0;
 /* 보관함에 있는(놓지 않은) 개수 */
+/* 되팔 때 돌려받는 점수: 산 값의 반 */
+export const sellPrice = id => Object.hasOwn(PRICES, id) ? Math.floor(PRICES[id] / 2) : 0;
 export const stock = (h, id) => h ? (h.own[id] || 0) - [...h.put, ...(h.put2 || [])].filter(p => p[0] === id).length : 0;
 /* 지금까지 낸 가장 비싼 집값. 그 값 안에서는 지어 본 적 있는 모양이나 지금 파는 모양으로 자유롭게 바꿀 수 있습니다. */
 export const paidHome = h => Math.max(...(h.hs || []).map(k => HOUSES[k]), HOUSES[h.k]);
