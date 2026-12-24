@@ -316,7 +316,7 @@ export class Village extends DurableObject {
       this.mine(a.id, (w, b) => { this.me(w, b, r); if (w === ws) this.send(w, { t: 'stamped', p }); }); return;
     }
     /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */
-    if (m.t === 'admin') { const c = this.env.ADMIN_CODE, f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; if (c && c.length >= 8 && f.n < 10 && m.code === c) { a.adm = 1; this.keep(ws, a); this.send(ws, { t: 'cases', l: await this.hub().cases() }); } this.me(ws, a, this.row(a.id)); if (!a.adm) { f.n++; this.send(ws, { t: 'noadm' }); } return; }
+    if (m.t === 'admin') { const c = String(this.env.ADMIN_CODE || '').trim(), f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; const shut = f.n >= 10; if (c.length >= 8 && !shut && m.code === c) { a.adm = 1; this.keep(ws, a); this.send(ws, { t: 'cases', l: await this.hub().cases() }); } this.me(ws, a, this.row(a.id)); if (!a.adm) { if (!shut) f.n++; this.send(ws, { t: 'noadm', w: shut ? 1 : 0 }); } return; }
     if (m.t === 'judge' && a.adm) { this.send(ws, { t: 'cases', l: await this.hub().judge(String(m.id), String(m.act)) }); return; }
     /* 관리자: 코드를 잊은 사람의 예전 기록(from)을 새로 만든 캐릭터(to)로 옮깁니다. 코드는 서버에도 없어서 찾아 줄 수 없습니다.
      * 예전 기록으로 지금 접속한 사람이 있으면 잃어버린 것이 아니므로 하지 않습니다. 옮긴 뒤에는 예전 코드로 들어와도 새 사람입니다. */
