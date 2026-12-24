@@ -11,7 +11,7 @@ export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
 export const onSale = (id, m) => { const s = Object.hasOwn(SALE, id) && SALE[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 40;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '10';
+export const VERSION = '11';
 /* 섬 하나에 공터 8곳. 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, PLOTS = PER * ISLES;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
@@ -38,3 +38,7 @@ export const giftPrice = id => Object.hasOwn(PRICES, id) && !/^[wf]\d$/.test(id)
 /* 보관함에 있는(놓지 않은) 개수 */
 export const stock = (h, id) => h ? (h.own[id] || 0) - h.put.filter(p => p[0] === id).length : 0;
 export const spent = h => h ? HOUSES[h.k] + Object.entries(h.own).reduce((s, [id, n]) => s + PRICES[id] * n, 0) : 0;
+
+/* 출석 도장: 하루에 한 번. 카드 한 장이 7칸이고, 6번까지는 5점, 7번째는 20점(한 장에 50점). 지갑에만 들어가고 순위에는 더하지 않습니다. */
+export const STAMPS = [5, 5, 5, 5, 5, 5, 20];
+export const dayOf = (t, ms = 864e5) => Math.floor((t + 324e5) / ms);   // 한국 날짜 번호

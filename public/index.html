@@ -44,6 +44,7 @@
     <button id="b-map" class="tool" aria-label="섬 지도 보기"><svg viewBox="0 0 24 24"><path d="M9 4.5L3 7v13l6-2.5 6 2.5 6-2.5v-13L15 7z" fill="none"/><path d="M9 4.5v13M15 7v13" fill="none"/></svg></button>
     <button id="b-gift" class="tool" hidden><svg viewBox="0 0 24 24"><path d="M3.5 11h17v9.5h-17zM2.5 7h19v4h-19z"/><path d="M12 7v13.5M12 7C9 7 6.5 5.8 7 3.8 7.6 1.8 11 2.8 12 7c1-4.2 4.4-5.2 5-3.2.5 2-2 3.2-5 3.2" fill="none"/></svg><span id="gift-n"></span></button>
     <button id="b-note" class="tool" hidden><svg viewBox="0 0 24 24"><path d="M5 3.5h9.5l4.5 4.5v12.5H5z"/><path d="M8.5 11h7M8.5 15h4.5" fill="none"/></svg><span id="note-n"></span></button>
+    <button id="b-day" class="tool" aria-label="출석 도장 찍기" hidden><svg viewBox="0 0 24 24"><path d="M3.5 5.5h17v15h-17z"/><path d="M3.5 10h17M8 3v4.5M16 3v4.5M8.5 15l2.5 2.5 4.5-4.5" fill="none"/></svg></button>
     <button id="b-sound" class="tool" aria-label="소리 설정"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none"/><path class="off" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
     <button id="b-look" class="tool" aria-label="캐릭터 바꾸기"><svg viewBox="0 0 24 24"><path d="M8 3l4 2.5L16 3l6 4-2.5 4.5L17.5 10.5V21h-11V10.5L4.5 11.5 2 7z"/></svg></button>
     <button id="b-share" class="tool" aria-label="친구에게 링크 보내기"><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8" fill="none"/></svg></button>
@@ -71,7 +72,7 @@
 
 <!-- 메뉴판, 순위 -->
 <section id="menu" class="cover" role="dialog" aria-modal="true" aria-labelledby="menu-h" hidden><div class="board"><h2 id="menu-h">메뉴판</h2><button class="x" aria-label="닫기">닫기</button><p>음료를 고르면 그 학년의 문제가 나와요. 맞히면 적힌 점수가 쌓여요</p><div id="items"></div></div></section>
-<section id="rank" class="cover" role="dialog" aria-modal="true" aria-labelledby="rank-h" hidden><div class="board"><h2 id="rank-h">순위</h2><button class="x" aria-label="닫기">닫기</button><ol id="rows"></ol><p id="rank-me"></p></div></section>
+<section id="rank" class="cover" role="dialog" aria-modal="true" aria-labelledby="rank-h" hidden><div class="board"><h2 id="rank-h">순위</h2><button class="x" aria-label="닫기">닫기</button><ol id="rows"></ol><p id="rank-me"></p><button id="dy-open" type="button" class="plain">내 출석 카드 보기</button></div></section>
 
 <!-- 집 짓기 -->
 <section id="build" class="cover" role="dialog" aria-modal="true" aria-labelledby="bd-h" hidden><div class="ticket"><header><div><h2 id="bd-h"></h2><span id="bd-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
@@ -99,6 +100,9 @@
 <section id="gift" class="cover" role="dialog" aria-modal="true" aria-labelledby="gf-h" hidden><div class="ticket"><header><div><h2 id="gf-h"></h2><span id="gf-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <div id="gf-pick"><div id="gf-tabs" class="chips"></div><div id="gf-list" class="goods"></div></div>
   <form id="gf-send" hidden><img id="gf-pic" alt=""><b id="gf-n"></b><p id="gf-p"></p><label for="gf-msg">함께 보낼 한마디 (안 써도 돼요)</label><input id="gf-msg" maxlength="30" autocomplete="off" placeholder="예: 문제 같이 풀어 줘서 고마워"><div id="gf-say" class="chips"><button type="button">고마워!</button><button type="button">집들이 선물이야</button><button type="button">생일 축하해!</button></div><div class="btns"><button id="gf-go" class="main"></button><button id="gf-back" type="button" class="plain">다른 걸로 고르기</button></div></form></div></section>
+<section id="day" class="cover" role="dialog" aria-modal="true" aria-labelledby="dy-h" hidden><div class="ticket"><header><div><h2 id="dy-h">출석 도장</h2><span id="dy-s"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <ol id="dy"></ol><p id="dy-m" role="status"></p><button id="dy-go" type="button" class="main"></button>
+  <p class="tip">하루에 한 번 찍을 수 있고, 며칠 쉬어도 모은 도장은 그대로 있어요. 출석 점수는 지갑에만 들어가고 순위에는 더해지지 않아요.</p></div></section>
 <section id="guest" class="cover" role="dialog" aria-modal="true" aria-labelledby="gb-h" hidden><div class="ticket"><header><div><h2 id="gb-h"></h2><span id="gb-s" role="status"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <form id="gb-form"><label for="gb-in" id="gb-l"></label><textarea id="gb-in" maxlength="80" rows="2" enterkeyhint="send" placeholder="예: 책상이 멋져요!"></textarea><span id="gb-c"></span><div id="gb-say" class="chips"></div><div class="pen"><div id="gb-st" role="group" aria-label="도장 고르기"></div><button id="gb-go" class="main">남기기</button></div></form>
   <ul id="gb"></ul><button id="gb-m" type="button" class="plain" hidden>지난 글 더 보기</button></div></section>
@@ -127,6 +131,7 @@
 <script src="/js/server-ui.js"></script>
 <script src="/js/gift.js"></script>
 <script src="/js/guest.js"></script>
+<script src="/js/day.js"></script>
 <script src="/js/bgm.js"></script>
 </body>
 </html>

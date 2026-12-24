@@ -4,7 +4,7 @@
  * 로그인은 없습니다. 기기마다 만들어지는 "이어하기 코드"가 열쇠이고, 남에게는 그 코드로 만든 id만 보입니다. */
 import { DurableObject } from 'cloudflare:workers';
 
-import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale } from './rules.js';
+import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf } from './rules.js';
 
 const MAX_PEOPLE = 100, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
 
@@ -42,6 +42,8 @@ export class Village extends DurableObject {
     /* 방명록. dest: 집주인, src: 쓴 사람, st: 도장. bs: 집주인이 마지막으로 읽은 글 번호 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS notes (k INTEGER PRIMARY KEY AUTOINCREMENT, dest TEXT NOT NULL, src TEXT NOT NULL, n TEXT NOT NULL, a TEXT NOT NULL, msg TEXT NOT NULL, st INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL)'); this.sql.exec('CREATE INDEX IF NOT EXISTS notes_dest ON notes (dest, k)');
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'bs')) this.sql.exec('ALTER TABLE players ADD COLUMN bs INTEGER NOT NULL DEFAULT 0');
+    /* 출석. ad: 마지막으로 도장을 찍은 날, an: 지금까지 찍은 도장 수 */
+    if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'an')) { this.sql.exec('ALTER TABLE players ADD COLUMN ad INTEGER NOT NULL DEFAULT 0'); this.sql.exec('ALTER TABLE players ADD COLUMN an INTEGER NOT NULL DEFAULT 0'); }
     this.moves = new Map(); this.gifts = new Map(); this.pens = new Map();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -76,9 +78,10 @@ export class Village extends DurableObject {
   /* 한 사람이 창을 여러 개 열었어도 모두에게 */
   mine(id, f) { for (const w of this.ctx.getWebSockets()) { const b = this.at(w); if (b?.id === id) f(w, b); } }
   plots(not) { return this.sql.exec("SELECT json_extract(home, '$.plot') AS p FROM players WHERE home IS NOT NULL AND id != ?", not || '').toArray().map(r => r.p).filter(p => p > 0); }
+  day(now) { return dayOf(now, +this.env.TEST_DAY_MS || 864e5); }   // TEST_DAY_MS도 시험할 때만
   /* TEST_MONTH는 내 컴퓨터에서 시험할 때만 씁니다 */
   month(now) { return +this.env.TEST_MONTH || monthOf(now); }
-  me(ws, a, r) { this.send(ws, { t: 'me', now: Date.now(), gv: r?.gv || 0, box: this.box(a.id), un: this.unread(a.id), ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
+  me(ws, a, r) { this.send(ws, { t: 'me', now: Date.now(), gv: r?.gv || 0, box: this.box(a.id), un: this.unread(a.id), ad: r?.ad || 0, an: r?.an || 0, ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 8000) return;
@@ -165,6 +168,11 @@ export class Village extends DurableObject {
     if (m.t === 'erase') {
       const k = int(m.k, 0, 1e15), g = this.sql.exec('SELECT dest, src FROM notes WHERE k = ?', k).toArray()[0]; if (!g || (g.src !== a.id && g.dest !== a.id && !a.adm)) return;
       this.sql.exec('DELETE FROM notes WHERE k = ?', k); this.send(ws, { t: 'erased', k, to: g.dest }); const un = this.unread(g.dest); this.mine(g.dest, w2 => this.send(w2, { t: 'noted', un })); return;
+    }
+    /* 출석 도장. 들어온 점수는 gv에서 빼서 지갑에만 더합니다. */
+    if (m.t === 'stamp') {
+      const r = this.row(a.id), day = this.day(now); if (!r) return; let p = 0; if (r.ad < day) { p = STAMPS[r.an % STAMPS.length]; r.an++; r.ad = day; r.gv -= p; this.sql.exec('UPDATE players SET ad = ?, an = ?, gv = ?, t = ? WHERE id = ?', r.ad, r.an, r.gv, now, a.id); }
+      this.mine(a.id, (w, b) => { this.me(w, b, r); if (w === ws) this.send(w, { t: 'stamped', p }); }); return;
     }
     /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */
     if (m.t === 'admin') { const c = this.env.ADMIN_CODE, f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; if (c && c.length >= 8 && f.n < 10 && m.code === c) { a.adm = 1; this.keep(ws, a); } this.me(ws, a, this.row(a.id)); if (!a.adm) { f.n++; this.send(ws, { t: 'noadm' }); } return; }

@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '10', fresh = v => {
+const VER = '11', fresh = v => {
   if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
 };
@@ -40,6 +40,7 @@ const resume = (m, was) => {
     if (k === 'notes') ask(k, q); else if (k === 'home') { if (!old) { me.home = q.h; ask(k, q); } }
     else if (k === 'gift') { if (m.gv === was) cb.onGift?.('gave', { item: q.item, n: '친구' }); else if (old || !net.gift(q.to, q.item, !!q.bag, q.msg)) cb.onGift?.('no', {}); }
     else if (k === 'open') { if (!me.box.some(g => g.k === q.k)) cb.onGift?.('got', { item: x }); else if (old) cb.onGift?.('no', {}); else ask(k, q, x); }
+    else if (k === 'stamp') { if (net.att.last >= net.today()) cb.onStamp?.('ok', MV.STAMPS[(net.att.n - 1) % MV.STAMPS.length]); else ask(k, q); }
     else if (k === 'move') { if (me.home?.plot === q.plot) cb.onMoved?.(q.plot); else if (old) cb.onRefused?.(''); else ask(k, q); }
     else if (!old) ask(k, q);
   }
@@ -72,6 +73,8 @@ net.gift = (to, item, bag, msg) => {
 /* 방명록 읽기(before가 있으면 그 앞의 글들), 쓰기, 지우기. 결과는 onNote로 옵니다. */
 net.notes = (to, before) => ask('notes', { t: 'notes', to, b: before || 0 }) && up; net.write = (to, msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('write', { t: 'write', to, msg, st }); }; net.erase = k => ask('erase', { t: 'erase', k }); net.un = 0;
 const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: String(o.msg ?? '').slice(0, 80), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });
+/* 출석 도장. last: 마지막으로 찍은 날, n: 지금까지 찍은 수. 결과는 onStamp로 옵니다. */
+MV.STAMPS = [5, 5, 5, 5, 5, 5, 20]; net.att = null; net.today = () => Math.floor((Date.now() + (MV.clockGap || 0) + 324e5) / 864e5); net.stamp = () => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('stamp', { t: 'stamp' }); };
 net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('open', { t: 'open', k }, me.box.find(g => g.k === k)?.item); return true; };
 const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: String(g.msg ?? '').slice(0, 30) }));
 
@@ -89,9 +92,9 @@ const hear = {
   all: m => { scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv }])); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); meet(m.peers); },
   me: m => {
     fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다
-    const first = !up, was = me.gv; up = true; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
+    const first = !up, was = me.gv; up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
-    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); cb.onNote?.('un', {});
+    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); cb.onNote?.('un', {}); cb.onStamp?.('');
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -101,6 +104,7 @@ const hear = {
   no: m => { asks.delete('home'); asks.delete('move'); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onRefused?.(m.why); },
   moved: m => { asks.delete('move'); cb.onMoved?.(m.plot); }, box: m => { me.box = boxOf(m.box); cb.onBox?.('new'); }, gave: m => { asks.delete('gift'); cb.onGift?.('gave', m); }, got: m => { asks.delete('open'); cb.onGift?.('got', m); },
   notes: m => { asks.delete(m.ok ? 'write' : 'notes'); cb.onNote?.('list', { ...m, l: m.l.map(noteOf) }); }, noted: m => { net.un = m.un; cb.onNote?.('new', m); }, erased: m => { asks.delete('erase'); cb.onNote?.('gone', m); }, nonote: m => { asks.delete('write'); cb.onNote?.('no', m); },
+  stamped: m => { asks.delete('stamp'); cb.onStamp?.(m.p ? 'ok' : 'done', Math.floor(num(m.p, 0, 100))); },
   nogift: m => { asks.delete('gift'); asks.delete('open'); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   full: () => { full = true; }, noadm: () => net.onNoAdmin?.(),
