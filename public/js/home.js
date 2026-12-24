@@ -126,7 +126,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
     home[K.put].forEach(([id, x, z, r]) => {
       const it = MV.item(id), m = MV.makeItem(id); place(m, it, x, z, r); things.add(m); items.push(m); if (it.wall || it.rug) return;
       const [w, d] = size(it, r), tiny = id === 'cushion'; if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
-      (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
+      (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
     });
   };
   return Z;

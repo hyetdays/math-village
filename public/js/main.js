@@ -16,6 +16,8 @@ const makeCafe = () => { const z = MV.buildCafeIn(opt); z.setRank(net.rows); z.l
 /* 시각: 기기의 실제 시각을 따릅니다 */
 let fakeHour = null; const hour = () => { if (fakeHour !== null) return fakeHour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 
+/* 서버 버전의 다른 파일이 거는 것. steps: 매 프레임, taps: 화면을 눌렀을 때(참이면 거기서 끝) */
+MV.steps = []; MV.taps = [];
 const me = { x: 0, z: 12.9, ry: 0, v: 0, zone: village, seat: null, avatar: null, goal: null, say: null, book: null }; let mode = 'title', zoom = 1, time = 0; MV.over = 0;
 /* 확대·축소. 마을에서는 끝까지 줄이면 하늘에서 섬 전체를 봅니다. */
 const NEAR = .65, FAR = 1.45, SKY = 4, wide = () => me.zone === village || !!me.zone.sea, setZoom = z => { zoom = clamp(z, NEAR, wide() ? SKY : FAR); };
@@ -117,17 +119,20 @@ let onFoot = 0, footTold = 0; const footHint = dt => { if (way.known || footTold
 const tap = (x, y) => { const g = me.goal; tapAt(x, y); if (me.goal && me.goal !== g) way.show(); };
 const tapAt = (x, y) => {
   const b = boardAt(x, y); if (b) { ui[b](boardRect(b)); return; }
-  aim(x, y); if (MV.deco.on && MV.deco.tap(ray)) return;
+  aim(x, y); if (MV.taps.some(f => f(ray))) return; if (MV.deco.on && MV.deco.tap(ray)) return;
   const H = me.zone === village && village.hitHome(ray.ray); if (H) { if (me.seat) stand(); const yard = Math.abs(me.x - H.x) < 4.4 && me.z > H.z && me.z < H.z + 2.6, at = { x: H.x, z: H.z + .2, t: 0 }; me.goal = yard ? at : route(H.x, H.z + 3.4, at); return; }
   const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -.02) return; let drop = 0; for (let i = 0; i < 6; i++) { V.copy(d).multiplyScalar((-drop - o.y) / d.y).add(o); if (!wide()) break; V.y = 0; drop = MV.bendDrop(V, cam); }
   let g = { x: V.x, z: V.z, t: 0 }; const caf = me.zone === village && village.hitCafe(ray.ray);
   if (caf) { const at = { x: 0, z: 2.2, t: 0 }; me.goal = Math.abs(me.x) < 1.2 && me.z > 2.2 && me.z < 6 ? at : route(0, 4.5, at); if (me.seat) stand(); return; }
   if (me.zone.sea) { const I = [...sea.isles.values()].find(I => Math.hypot(I.x - g.x, I.z - g.z) < I.r + .8); if (I) course(I.n); else { me.trip = null; steer(sea.route(me.x, me.z, g.x, g.z)); } return; }
-  const s = me.zone.seats.find(s => Math.hypot(s.x - g.x, s.z - g.z) < .62); if (s && !taken(s)) g = { x: s.x, z: s.z, t: 0, seat: s }; if (me.seat) stand(); me.goal = me.zone === village ? route(g.x, g.z, g.seat ? { seat: g.seat } : null) : g;
+  /* 의자는 땅보다 높으니, 앉는 자리와 앉은 사람의 높이에서도 찾아봅니다 */
+  const s = [0, .5, 1].map(y => { const k = (y - drop - o.y) / d.y; return seatAt(o.x + d.x * k, o.z + d.z * k); }).find(Boolean); if (s) g = { x: s.x, z: s.z, t: 0, seat: s }; if (me.seat) stand(); me.goal = me.zone === village ? route(g.x, g.z, g.seat ? { seat: g.seat } : null) : g;
 };
 
 /* ---------- 앉기, 말 걸기 ---------- */
 const taken = s => [...others.values()].some(o => o.zid === me.zone.id && o.d.sit && Math.hypot(o.d.x - s.x, o.d.z - s.z) < .5);
+/* 누른 곳에서 가장 가까운 빈자리. 그 자리에 누가 있으면 옆자리를 찾습니다. */
+const seatAt = (x, z) => { const l = me.zone.seats.map(s => ({ s, d: Math.hypot(s.x - x, s.z - z) })).sort((a, b) => a.d - b.d); if (!l.length || l[0].d > .75) return null; return l.find(o => o.d < 2.3 && !taken(o.s))?.s || null; };
 const sit = s => { me.seat = s; me.x = s.x; me.z = s.z; me.ry = s.ry; me.goal = null; }; const stand = () => { const s = me.seat; me.seat = null; me.x = s.ox; me.z = s.oz; };
 let near = null; const RUN = { boat: () => board(), up: () => go('u' + me.zone.plot), down: () => go('h' + me.zone.plot), map: () => ui.isles(), books: () => ui.books(), menu: () => ui.menu(boardRect('menu')), rank: () => ui.rank(boardRect('rank')), boss: () => ui.talk('부엉 점장', '어서 와요! 메뉴판에서 음료를 고르면 그 학년의 문제가 나와요. 맞히면 음료 한 잔과 점수를 드려요. 고학년 음료일수록 점수가 커요. 점수를 모아 5위 안에 들면 오른쪽 칠판에 이름이 올라가고, 모은 점수로 공터에 집도 지을 수 있어요.', [['메뉴판 보기', () => ui.menu(boardRect('menu'))], ['순위 보기', () => ui.rank(boardRect('rank')), 'plain']]) };
 /* 공터 표지판: 빈 땅이면 집 짓기, 내 집이면 고치기, 남의 집이면 집주인에게 선물 주기 */
@@ -142,10 +147,10 @@ const atPlot = id => {
 const findNear = () => {
   if (me.zone.sea) { if (me.trip) return { label: '바로 도착하기', run: () => arrive(me.trip.n, me.trip.plot) }; const I = sea.close(me); return I ? { label: `${MV.isle(I.n).n}에 내리기`, run: () => arrive(I.n) } : null; }
   if (MV.deco.on) return null; if (me.seat) return { label: '일어나기', run: stand }; let best = null, bd = 1;
-  for (const s of me.zone.spots) { const d = Math.hypot(s.x - me.x, s.z - me.z) / s.r; if (d < bd) { const mail = s.act === 'mail' ? atMail(s.plot) : null; if (s.act === 'mail' && !mail) continue; bd = d; best = mail || s.act === 'plot' ? mail || atPlot(s.plot) : { label: s.act === 'books' && me.book ? '책 바꾸거나 꽂기' : s.label, run: s.act ? RUN[s.act] : () => ui.talk(...s.say) }; } }
+  for (const s of me.zone.spots) { if (s.off) continue; const d = Math.hypot(s.x - me.x, s.z - me.z) / s.r * (s.first ? .35 : 1); if (d < bd && (!s.first || d < .35)) { const mail = s.act === 'mail' ? atMail(s.plot) : null; if (s.act === 'mail' && !mail) continue; bd = d; best = mail || s.act === 'plot' ? mail || atPlot(s.plot) : { label: s.act === 'books' && me.book ? '책 바꾸거나 꽂기' : s.label, run: s.run ? () => s.run() : s.act ? RUN[s.act] : () => ui.talk(...s.say) }; } }
   for (const s of me.zone.seats) { const d = Math.hypot(s.x - me.x, s.z - me.z) / 1.15; if (d < bd && !taken(s)) { bd = d; best = { label: '앉기', run: () => sit(s) }; } } return best;
 };
-const doAct = () => { if (near && !ui.busy()) { near.run(); near = undefined; } }; $('act').onclick = () => { doAct(); document.activeElement?.blur?.(); };
+const doAct = () => { if (ui.busy() || moving) return; const n = near || findNear(); if (n) { n.run(); near = undefined; } }; $('act').onclick = () => { doAct(); document.activeElement?.blur?.(); };
 
 /* ---------- 개념 책 들고 다니기 ---------- */
 const takeBook = id => { me.book = id; ui.carrying(id); near = undefined; };
@@ -180,7 +185,13 @@ const onHomes = m => { village.setHomes(m, popAt); if (me.zone.sea) sea.setHomes
 
 /* ---------- 말하기, 보상 ---------- */
 let sayN = 0, sayT; const speak = (t, e) => { if (MV.hush?.()) return; me.tag.say(t); if (e) me.avatar.emote(e); net.send({ say: { id: `${Date.now().toString(36)}${sayN++}`, t: t.slice(0, 40), e } }); clearTimeout(sayT); sayT = setTimeout(() => { me.tag.say(''); net.send({ say: null }); }, 6000); };
-const reward = m => { net.earn(m.pt, m.id); me.avatar.hold(m.id); me.avatar.emote('jump'); me.cup = m.id; net.send({ cup: m.id }); };
+/* 손에 간식 들기 */
+const treat = id => { me.avatar.hold(id); me.cup = id; net.send({ cup: id }); };
+/* 머리 위로 떠오르는 점수 */
+const plus = t => { const d = document.createElement('div'); d.className = 'plus'; d.textContent = t; V.set(me.x, 2.3 + me.zone.ground(me.x, me.z), me.z); if (wide()) V.y -= MV.bendDrop(V, cam); V.project(cam); d.style.left = `${(V.x + 1) / 2 * innerWidth}px`; d.style.top = `${(1 - V.y) / 2 * innerHeight}px`; $('tags').append(d); setTimeout(() => d.remove(), 1500); };
+/* 하루 상한에 닿았을 때 한 번 알려 줍니다 */
+let capDay = 0; const capped = () => { if (net.left?.() || !net.left || capDay === net.today()) return; capDay = net.today(); setTimeout(() => ui.toast('오늘 모을 수 있는 2,000점을 모두 모았어요! 문제는 계속 풀 수 있고, 점수는 내일 다시 올라가요', 8000), 1200); };
+const reward = m => { const got = net.earn(m.pt, m.id) ?? m.pt; capped(); me.avatar.hold(m.id); me.avatar.emote('jump'); me.cup = m.id; net.send({ cup: m.id }); return got; };
 
 /* ---------- 위치 보내기 ---------- */
 let sent = '', sentT = 0; const pos = () => ({ s: me.zone.id, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.ry.toFixed(2), m: +me.v.toFixed(1), sit: me.seat ? me.seat.h : 0, bk: me.book, rd: me.book && ui.busy() === 'book' ? 1 : 0 });
@@ -197,6 +208,7 @@ $('b-left').onclick = () => { turnStep(-1); document.activeElement?.blur?.(); };
 $('b-front').onclick = () => { turnTo(Math.round(yawT / (PI * 2)) * PI * 2); document.activeElement?.blur?.(); };
 const resize = () => { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize);
 const camera = dt => {
+  if (MV.photo?.on) { if (cam.view) cam.clearViewOffset(); MV.photo.aim(cam, me, dt); MV.over = 0; snap = true; return; }
   const tall = clamp((1.25 - cam.aspect) / .75, 0, 1), w = innerWidth, h = innerHeight; let fov;
   if (mode === 'title') {
     const side = w > 640 && w > h, pw = side ? Math.min(404, w * .46) : 0, ph = side ? 0 : h * .55; cam.setViewOffset(w, h, pw / 2, ph / 2, w, h);
@@ -227,12 +239,12 @@ const camera = dt => {
 };
 $('b-sky').onclick = () => { setZoom(zoom > 2 ? 1 : SKY); if (zoom > 2) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
 /* 하늘에서 볼 때 집과 장소에 붙는 이름 */
-const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
+const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big', 'stall'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
 let marksOn = false; const drawMarks = () => {
   const on = MV.over > .3; if (!on && !marksOn) return; marksOn = on; const D = village.design, big = village.mark;
   marks.forEach(m => {
-    if (!on || (m.k === 'big' && !big)) { place(m, 0, 0, 0, false); return; } let t, c = 'mark place', x = 0, z = 0;
-    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; }
+    const st = m.k === 'stall' && MV.stallAt; if (!on || (m.k === 'big' && !big) || (m.k === 'stall' && !st)) { place(m, 0, 0, 0, false); return; } let t, c = 'mark place', x = 0, z = 0;
+    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; } else if (st) { t = st.shop; x = st.x; z = st.z + 2.6; }
     else { const p = D.PLOTS[m.k], id = (village.town - 1) * MV.PER + p.id, o = net.homes.get(id); t = o ? o.n : `공터 ${id}`; c = `mark ${o ? o.me ? 'mine' : 'home' : 'lot'}`; x = p.x; z = p.z + (o ? p.up ? -4.4 : 3.4 + MV.over * 2.4 : 1.9); }
     if (m.d.textContent !== t) m.d.textContent = t; if (m.d.className !== c) m.d.className = c; place(m, x, 0, z, true);
   });
@@ -251,7 +263,7 @@ const step = dt => {
   if (mode === 'play' && !moving) {
     let dx = 0, dz = 0, sp = 4.7; const free = !ui.busy() && !MV.deco.hold;
     if (free) { dx = keys.has('r') - keys.has('l'); dz = keys.has('d') - keys.has('u'); if (dx || dz) { me.goal = null; const l = Math.hypot(dx, dz); dx /= l; dz /= l; if (keys.has('run')) sp = 7.4; } else if (stick) { dx = stick.x; dz = stick.z; sp = 6.4; } if (Z.sea) { sp = Math.min(sp, 5.4); if ((dx || dz) && me.trip) { me.trip = null; me.goal = null; near = undefined; ui.toast('이제 직접 몰아요. 섬 가까이에 가면 내릴 수 있어요', 4500); } } if (dx || dz) { const c = Math.cos(yaw), s = Math.sin(yaw), x = dx * c + dz * s; dz = -dx * s + dz * c; dx = x; footHint(dt); } }
-    if (me.goal && free) { const g = me.goal, ex = g.x - me.x, ez = g.z - me.z, l = Math.hypot(ex, ez); g.t += dt; if (l < Math.max(g.seat ? .95 : .14, me.v * dt * 1.1)) { if (g.seat) sit(g.seat); else me.goal = g.next || null; } else { dx = ex / l; dz = ez / l; sp = me.trip ? me.trip.sp : Z.sea ? 5 : l > 6 ? 6.2 : 4.7; if (g.t > .5) { if (g.lx !== undefined && Math.hypot(me.x - g.lx, me.z - g.lz) < .25) me.goal = null; g.lx = me.x; g.lz = me.z; g.t = 0; } } }
+    if (me.goal && free) { const g = me.goal, ex = g.x - me.x, ez = g.z - me.z, l = Math.hypot(ex, ez); g.t += dt; if (l < Math.max(g.seat ? .95 : .14, me.v * dt * 1.1)) { if (g.seat) { const s = taken(g.seat) ? seatAt(g.seat.x, g.seat.z) : g.seat; if (s) sit(s); else me.goal = null; } else me.goal = g.next || null; } else { dx = ex / l; dz = ez / l; sp = me.trip ? me.trip.sp : Z.sea ? 5 : l > 6 ? 6.2 : 4.7; if (g.t > .5) { if (g.lx !== undefined && Math.hypot(me.x - g.lx, me.z - g.lz) < .25) me.goal = null; g.lx = me.x; g.lz = me.z; g.t = 0; } } }
     const mag = Math.min(1, Math.hypot(dx, dz)); if (mag > .1 && me.seat) stand();
     if (!me.seat) {
       const v = mag > .1 ? sp * mag : 0; me.v = lerp(me.v, v, 1 - Math.exp(-dt * 14)); if (me.v < .03) me.v = 0;
@@ -267,10 +279,16 @@ const step = dt => {
   way.step(dt); camera(dt); Z.update(dt, me, cam, others); const big = (1 + MV.over * 1.7) * (Z.scale || 1), up = (x, z) => Z === village ? 0 : Z.ground(x, z); if (me.avatar) me.avatar.root.scale.setScalar(big); others.forEach(o => o.avatar.root.scale.setScalar(big));
   if (mode === 'play') {
     const top = a => a.look.sp === 2 ? 2.35 : a.look.acc === 3 ? 2.1 : 1.98; place(me.tag, me.x, top(me.avatar) * big + (me.seat ? me.seat.h : 0) + up(me.x, me.z), me.z, !MV.deco.hold); drawMarks(); drawFlags();
-    others.forEach(o => place(o.tag, o.x, top(o.avatar) * big + (o.d.sit || 0) + (o.zid === Z.id ? up(o.x, o.z) : 0), o.z, o.zid === Z.id)); if (cafe) place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe);
+    others.forEach(o => place(o.tag, o.x, top(o.avatar) * big + (o.d.sit || 0) + (o.zid === Z.id ? up(o.x, o.z) : 0), o.z, o.zid === Z.id)); if (cafe) { place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe); hello(dt, Z === cafe); }
     clockT -= dt; if (clockT < 0) { clockT = 5; const d = new Date(), h = d.getHours(); $('clock').textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
   }
-  gl.render(Z.scene, cam);
+  MV.steps.forEach(f => f(dt, Z, mode)); gl.render(Z.scene, cam);
+};
+/* 가까이 다가가면 점장이 인사합니다. 멀어졌다가 다시 오면 또 인사합니다. */
+let bye = 0, met = false; const HI = ['오늘은 어떤 음료로 할까요?', '메뉴판을 천천히 보세요', '오늘도 개운하게 풀어 봐요', '기다리고 있었어요'];
+const hello = (dt, on) => {
+  const B = cafe.boss; if (bye > 0 && (bye -= dt) <= 0) bossTag.say(''); if (!on) { met = false; return; } const d = Math.hypot(me.x - B.root.position.x, me.z - B.root.position.z);
+  if (!met && d < 5.2) { met = true; bye = 4.5; bossTag.say(`어서 오세요, ${net.me.n || '친구'}님! ${HI[Math.floor(Math.random() * HI.length)]}`); B.emote('wave'); MV.sfx('door'); } else if (met && d > 8) met = false;
 };
 const bossTag = tag('부엉 점장', 'boss'); bossTag.d.style.display = 'none'; bossTag.on = false; me.tag = tag('', 'me');
 
@@ -284,8 +302,8 @@ const enter = at => {
 $('maker').onsubmit = e => { e.preventDefault(); const n = $('nick'); if (!n.value.trim()) { n.focus(); n.placeholder = '이름을 먼저 적어 주세요'; return; } MV.wakeAudio(); MV.sfx('door'); const again = !!me.back; enter(); if (!again && !MV.newcomer?.()) setTimeout(() => { if (!way.known) ui.toast(touch ? '가고 싶은 곳을 톡 누르면 저절로 걸어가요!' : '가고 싶은 곳을 마우스로 누르면 저절로 걸어가요!', 6000); }, 500); };
 $('b-look').onclick = () => { if (moving) return; MV.deco.close(); turnTo(0); me.back = { zone: me.zone.id, x: me.x, z: me.z, ry: me.ry }; if (me.seat) { me.back.x = me.seat.ox; me.back.z = me.seat.oz; me.seat = null; } me.zone = village; village.scene.add(me.avatar.root); me.x = 0; me.z = 12.9; me.ry = 0; me.v = 0; mode = 'title'; snap = true; $('act').hidden = true; $('enter').textContent = '마을로 돌아가기'; document.body.classList.add('title'); };
 
-MV.game = { redoPeers: () => onPeers(net.peers), get sea() { return sea; }, board, hour: () => hour(), route, sail, sky, setZoom, zoom: () => zoom, turnTo, turnStep, yaw: () => yaw, reward, speak, build, zoneOf, village, takeBook, book: () => me.book, zoneId: () => me.zone.id, step, me, paused: false, go, zones, others, enter, setHour: h => { fakeHour = h; lightT = 99; }, gl, cam };
-const handlers = { onPeers, onHomes, onNews: () => ui.toast('게임이 새로워졌어요! 잠깐 새로고침할게요', 4000), onMoved, onBox: why => MV.giftOn?.box(why), onGift: (how, m) => MV.giftOn?.gift(how, m), onNote: (how, m) => MV.noteOn?.(how, m), onStamp: (how, p) => MV.stampOn?.(how, p), onTown: t => MV.townOn?.(t), onSafe: (how, m) => MV.safeOn?.(how, m), onRefused: why => { popAt = 0; MV.deco.close(); ui.toast(why === 'soon' ? '방금 이사했어요. 20초쯤 뒤에 다시 할 수 있어요' : why === 'plot' ? '아직 열리지 않은 자리예요. 섬 지도에서 다른 공터를 골라 주세요' : why === 'taken' ? '방금 다른 친구가 이 자리에 집을 지었어요. 다른 공터를 골라 주세요' : why === 'poor' ? '점수가 모자라요' : why === 'season' ? '지금은 팔지 않는 계절 상품이에요' : '집을 저장하지 못했어요. 다시 해 주세요', 6000); }, onLost: () => ui.toast('이 자리에 다른 집이 먼저 지어졌어요. 쓴 점수는 그대로예요. 다른 공터 표지판에서 옮겨 지어 주세요', 8000), onRank: rows => { ui.setRank(rows); cafe?.setRank(rows); }, onState: s => { if (s === 'full') MV.townFull?.(); if (s === 'on') MV.townBack?.(); if (net.server && mode === 'play') ui.toast(s === 'on' ? '서버와 다시 연결됐어요' : s === 'full' ? '지금은 마을이 꽉 찼어요. 자리가 나면 연결할게요' : '연결이 끊겼어요. 다시 잇는 중이에요', 4000); if (s === 'solo' && mode === 'play') ui.toast('지금은 혼자 둘러보는 중이에요', 4000); }, onRejoin: () => net.enter({ ...pos(), cup: me.cup || null }), onProfile: m => { if (mode === 'title') { $('nick').value = m.n; ui.look = { ...m.look }; ui.maker(m.look, l => { me.avatar.set(l); me.avatar.emote('jump'); }); me.avatar.set(m.look); } } };
+MV.game = { tag, place, treat, plus, capped, stand: () => { if (me.seat) stand(); }, get cafe() { return cafe; }, get mode() { return mode; }, get camYaw() { return cy; }, boss: bossTag, redoPeers: () => onPeers(net.peers), get sea() { return sea; }, board, hour: () => hour(), route, sail, sky, setZoom, zoom: () => zoom, turnTo, turnStep, yaw: () => yaw, reward, speak, build, zoneOf, village, takeBook, book: () => me.book, zoneId: () => me.zone.id, step, me, paused: false, go, zones, others, enter, setHour: h => { fakeHour = h; lightT = 99; }, gl, cam };
+const handlers = { onPeers, onHomes, onNews: () => ui.toast('게임이 새로워졌어요! 잠깐 새로고침할게요', 4000), onMoved, onBox: why => MV.giftOn?.box(why), onGift: (how, m) => MV.giftOn?.gift(how, m), onNote: (how, m) => MV.noteOn?.(how, m), onStamp: (how, p) => MV.stampOn?.(how, p), onTown: t => MV.townOn?.(t), onFind: (how, m) => MV.findOn?.(how, m), onSafe: (how, m) => MV.safeOn?.(how, m), onRefused: why => { popAt = 0; MV.deco.close(); ui.toast(why === 'soon' ? '방금 이사했어요. 20초쯤 뒤에 다시 할 수 있어요' : why === 'plot' ? '아직 열리지 않은 자리예요. 섬 지도에서 다른 공터를 골라 주세요' : why === 'taken' ? '방금 다른 친구가 이 자리에 집을 지었어요. 다른 공터를 골라 주세요' : why === 'poor' ? '점수가 모자라요' : why === 'season' ? '지금은 팔지 않는 계절 상품이에요' : '집을 저장하지 못했어요. 다시 해 주세요', 6000); }, onLost: () => ui.toast('이 자리에 다른 집이 먼저 지어졌어요. 쓴 점수는 그대로예요. 다른 공터 표지판에서 옮겨 지어 주세요', 8000), onRank: rows => { ui.setRank(rows); cafe?.setRank(rows); }, onState: s => { if (s === 'full') MV.townFull?.(); if (s === 'on') MV.townBack?.(); if (net.server && mode === 'play') ui.toast(s === 'on' ? '서버와 다시 연결됐어요' : s === 'full' ? '지금은 마을이 꽉 찼어요. 자리가 나면 연결할게요' : '연결이 끊겼어요. 다시 잇는 중이에요', 4000); if (s === 'solo' && mode === 'play') ui.toast('지금은 혼자 둘러보는 중이에요', 4000); }, onRejoin: () => net.enter({ ...pos(), cup: me.cup || null }), onProfile: m => { if (mode === 'title') { $('nick').value = m.n; ui.look = { ...m.look }; ui.maker(m.look, l => { me.avatar.set(l); me.avatar.emote('jump'); }); me.avatar.set(m.look); } } };
 net.start(handlers);
 
 resize(); let last = performance.now(), slow = 0, cnt = 0;

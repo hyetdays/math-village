@@ -10,7 +10,7 @@ MV.LOOK = {
   acc: ['없음', '안경', '리본', '학사모', '베레모', '헤드폰'],
 };
 MV.randomLook = () => { const r = n => Math.floor(Math.random() * n); return { sp: r(6), fur: r(9), top: r(8), sym: r(7), acc: r(6) }; };
-MV.cleanLook = a => { const o = {}; for (const k of ['sp', 'fur', 'top', 'sym', 'acc']) { const n = MV.LOOK[k].length + (k === 'sp' ? 1 : 0), v = Math.floor(+(a && a[k]) || 0); o[k] = v >= 0 && v < n ? v : 0; } return o; };
+MV.cleanLook = a => { const o = {}; for (const k of ['sp', 'fur', 'top', 'sym', 'acc']) { const n = MV.LOOK[k].length + (k === 'sp' ? 2 : 0), v = Math.floor(+(a && a[k]) || 0); o[k] = v >= 0 && v < n ? v : 0; } return o; };
 
 const symTex = new Map();
 const symbol = i => {
@@ -35,8 +35,8 @@ class Avatar {
   clear() { this.root.traverse(o => { if (o.isMesh && o.geometry !== patch && !o.userData.keep) o.geometry.dispose(); }); this.root.clear(); }
   set(look) {
     look = MV.cleanLook(look); this.look = look; this.clear();
-    const { sp, acc } = look, owl = sp === 6, chick = sp === 5 || owl;
-    const fur = owl ? '#9a7352' : MV.LOOK.fur[look.fur], top = MV.LOOK.top[look.top];
+    const { sp, acc } = look, owl = sp === 6, ott = sp === 7, chick = sp === 5 || owl;
+    const fur = ott ? '#8d6647' : owl ? '#9a7352' : MV.LOOK.fur[look.fur], top = MV.LOOK.top[look.top];
     const pale = shade(fur, .62), deep = shade(fur, -.22), furT = shade(fur, .14);
     const inner = '#f6a5a0', beak = '#ff9d2e';
     const G = (kit, parent, x, y, z) => { const m = kit.mesh(); m.position.set(x, y, z); parent.add(m); return m; };
@@ -52,6 +52,7 @@ class Avatar {
     if (sp === 2) b.add(ball(.13, 12, 8), pale, { y: .42, z: -.35 });
     if (sp === 3) b.add(caps(.055, .26), fur, { y: .58, z: -.4, rx: -.7 });
     if (sp === 4) { b.add(ball(1, 14, 10), fur, { y: .5, z: -.52, sx: .15, sy: .17, sz: .3, rx: .55 }); b.add(ball(1, 12, 8), '#fff8ee', { y: .66, z: -.76, sx: .1, sy: .11, sz: .13, rx: .55 }); }
+    if (ott) { b.add(caps(.13, .3), fur, { y: .3, z: -.46, rx: -1.15 }); b.add(caps(.075, .22), deep, { y: .2, z: -.8, rx: -1.35 }); }
     if (chick) b.add(cone(.12, .24, 10), deep, { y: .46, z: -.38, rx: -1.9, sz: .5 });
     if (owl) { b.add(rbox(.44, .46, .06, .03), '#fffdf4', { y: .46, z: .3, rx: .08 }); b.add(rbox(.2, .13, .04, .02), '#ff6f59', { y: .4, z: .34 }); }
     this.body = G(b, this.trunk, 0, 0, 0);
@@ -69,12 +70,13 @@ class Avatar {
     if (sp === 2) ear(s => { h.add(caps(.1, .42), fur, { x: s * .17, y: Y + .66, rz: -s * .13, sz: .62 }); h.add(caps(.055, .36), inner, { x: s * .17, y: Y + .66, z: .045, rz: -s * .13, sz: .5 }); });
     if (sp === 3) ear(s => h.add(caps(.115, .24), deep, { x: s * .47, y: Y + .08, rz: s * .22, sz: .7 }));
     if (sp === 4) ear(s => { h.add(cone(.19, .38, 14), fur, { x: s * .29, y: Y + .44, rz: -s * .3, sz: .6 }); h.add(cone(.075, .15, 12), DARK, { x: s * .328, y: Y + .565, rz: -s * .3, sz: .66 }); h.add(cone(.1, .22, 12), '#fff1de', { x: s * .285, y: Y + .41, z: .065, rz: -s * .3, sz: .5 }); });
+    if (ott) ear(s => { h.add(ball(.095, 14, 10), fur, { x: s * .4, y: Y + .25, sz: .65 }); h.add(ball(.05, 10, 8), inner, { x: s * .405, y: Y + .25, z: .05, sz: .5 }); });
     if (sp === 5) [-.3, 0, .3].forEach((a, i) => h.add(caps(.03, .12), furT, { x: a * .16, y: Y + .47, rz: -a * 1.6, s: i === 1 ? 1.15 : 1 }));
     if (owl) ear(s => { h.add(cone(.12, .26, 10), deep, { x: s * .3, y: Y + .4, rz: -s * .5 }); h.add(ball(.165, 18, 12), '#f7e6cf', { x: s * .165, y: Y + .03, z: .345, sz: .5 }); });
     /* 얼굴 */
     if (chick) { h.add(cone(.085, .17, 14), beak, { y: Y - .06, z: .5, rx: Math.PI / 2, sy: 1, sz: .75 }); }
     else {
-      const big = sp === 3 || sp === 4;
+      const big = sp === 3 || sp === 4; if (ott) { h.add(ball(1, 18, 12), '#f3dfc2', { y: Y - .14, z: .3, sx: .27, sy: .17, sz: .2 }); ear(s => [-.03, .03].forEach(d => h.add(caps(.007, .17), '#fffaf0', { x: s * .27, y: Y - .11 + d, z: .43, rz: Math.PI / 2 + s * d * 6, ry: s * .5 }))); }
       if (sp === 4) ear(s => h.add(ball(1, 16, 12), '#fff8ee', { x: s * .2, y: Y - .13, z: .27, sx: .2, sy: .17, sz: .17 }));
       h.add(ball(1, 18, 12), sp === 4 ? '#fff8ee' : pale, { y: Y - .115, z: big ? .4 : .37, sx: .175, sy: .125, sz: big ? .17 : .13 });
       h.add(ball(1, 12, 8), sp === 1 || sp === 2 ? '#ef8a8f' : DARK, { y: Y - .06, z: big ? .555 : .492, sx: .052, sy: .036, sz: .034 });
@@ -110,8 +112,8 @@ class Avatar {
   hold(id) {
     if (this.cupId === id) return; this.cupId = id;
     if (this.cup) { this.armR.remove(this.cup); this.cup = null; }
-    const m = MV.MENU.find(v => v.id === id); if (!m) { this.cupId = null; return; }
-    this.cup = MV.makeCup(m); this.cup.scale.setScalar(.82); this.cup.position.set(0, -.36, .1); this.cup.rotation.x = 1.25; this.armR.add(this.cup);
+    const m = MV.MENU.find(v => v.id === id), s = !m && MV.snack?.(id); if (!m && !s) { this.cupId = null; return; }
+    this.cup = m ? MV.makeCup(m) : MV.makeSnack(id); this.cup.scale.setScalar(.82); this.cup.position.set(0, -.36, .1); this.cup.rotation.x = 1.25; this.armR.add(this.cup);
   }
   /* 학년 id의 개념 책을 품에 안습니다. open이면 펼쳐 읽는 모습입니다. */
   carry(id, open = false) {
@@ -123,7 +125,8 @@ class Avatar {
     else { k.add(rbox(.42, .5, .1, .025), b.color); k.add(rbox(.385, .46, .075, .01), '#fffaf0', { x: .025 }); k.add(rbox(.4, .06, .108, .01), '#ffe9a8', { y: .14 }); k.add(rbox(.2, .2, .112, .03), '#ffe9a8', { x: .02, y: -.06 }); g.position.set(0, .58, .385); g.rotation.x = -.1; }
     g.add(k.mesh()); this.trunk.add(g); this.book = g;
   }
-  emote(type) { this.emo = type; this.emoT = 0; }
+  /* stay: 사진을 찍을 때처럼 그 자세로 멈춰 있기 */
+  emote(type, stay = false) { if (this.can) { this.armR.remove(this.can); this.can.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.can = null; if (this.cup) this.cup.visible = true; } this.emo = type; this.emoT = 0; this.stay = stay; if (type === 'water') { this.can = MV.wateringCan(); this.armR.add(this.can); if (this.cup) this.cup.visible = false; } }
   update(dt, speed, sit) {
     this.t += dt;
     const run = Math.min(1, speed / 3); this.pose = lerp(this.pose, run, 1 - Math.exp(-dt * 12)); this.sitK = lerp(this.sitK, sit ? 1 : 0, 1 - Math.exp(-dt * 10));
@@ -137,11 +140,13 @@ class Avatar {
     this.readK = lerp(this.readK, this.reading ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.book) { this.armL.rotation.x = -1.3; this.armL.rotation.z = .42; if (!this.cup) { this.armR.rotation.x = -1.3; this.armR.rotation.z = -.42; } }
     if (this.emo) {
-      const u = (this.emoT += dt), end = 1.7, f = Math.min(1, u * 6, (end - u) * 6);
-      if (u > end) this.emo = null;
+      const st2 = this.stay, u = (this.emoT += dt), end = this.emo === 'water' ? 1.9 : 1.7, f = Math.min(1, u * 6, st2 ? 1 : (end - u) * 6);
+      if (u > end && !st2) this.emote(null);
       else if (this.emo === 'wave') { const a = this.cup ? this.armL : this.armR, d = this.cup ? -1 : 1; a.rotation.x = lerp(a.rotation.x, 0, f); a.rotation.z = lerp(a.rotation.z, d * (2.6 + Math.sin(u * 14) * .32), f); }
-      else if (this.emo === 'jump') { y += Math.abs(Math.sin(u * 7.4)) * .34 * f; if (!this.cup) this.armR.rotation.z = lerp(.34, 2.5, f); this.armL.rotation.z = lerp(-.34, -2.5, f); }
+      else if (this.emo === 'jump') { y += (st2 ? 1 : Math.abs(Math.sin(u * 7.4))) * .34 * f; if (!this.cup) this.armR.rotation.z = lerp(.34, 2.5, f); this.armL.rotation.z = lerp(-.34, -2.5, f); }
       else if (this.emo === 'think') { tilt = .24 * f; const a = this.cup ? this.armL : this.armR; a.rotation.x = lerp(a.rotation.x, -2.15, f); a.rotation.z = lerp(a.rotation.z, this.cup ? .35 : -.35, f); }
+      else if (this.emo === 'heart') { [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { a.rotation.x = lerp(a.rotation.x, -.25, f); a.rotation.z = lerp(a.rotation.z, d * 2.55, f); }); tilt = Math.sin(u * 5) * .08 * f; }
+      else if (this.emo === 'water') { this.armR.rotation.x = lerp(this.armR.rotation.x, -1.35, f); this.armR.rotation.z = lerp(this.armR.rotation.z, .1, f); if (this.can) this.can.rotation.x = lerp(1.35, 1.95 + Math.sin(u * 9) * .06, f); }
     }
     this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st);
     this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 + this.readK * .2;
@@ -151,6 +156,9 @@ class Avatar {
   dispose() { this.clear(); this.root.removeFromParent(); }
 }
 MV.Avatar = Avatar;
+
+/* 물뿌리개 */
+MV.wateringCan = () => { const g = new T.Group(), k = new Kit(), c = '#3aa59d'; k.add(cyl(.13, .15, .22, 18), c, { y: .02, top: '#66c5ba' }); k.add(torus(.13, .016, 8, 20), '#fff3dc', { y: .13, rx: Math.PI / 2 }); k.add(torus(.1, .018, 8, 16, Math.PI), '#fff3dc', { y: .13, rz: 0 }); k.add(cyl(.022, .035, .27, 10), c, { y: .07, z: .2, rx: .95 }); k.add(cyl(.06, .03, .05, 14), '#fff3dc', { y: .16, z: .32, rx: .95 }); g.add(k.mesh()); g.position.set(0, -.36, .1); g.rotation.x = 1.35; return g; };
 
 /* 음료 잔 */
 MV.makeCup = m => {

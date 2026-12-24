@@ -52,7 +52,7 @@
     <button id="b-help" class="tool" aria-label="놀이 방법 보기"><svg viewBox="0 0 24 24"><path d="M8.2 9a3.9 3.9 0 1 1 5.7 3.4c-1.3.7-1.9 1.5-1.9 3" fill="none"/><circle cx="12" cy="19.3" r="1.1"/></svg></button>
   </div>
   <button id="mine" aria-label="순위 보기"><span id="m-name"></span><b id="m-pt">0점</b><span id="m-rank"></span><span id="m-cash"></span></button>
-  <div id="turn" role="group" aria-label="화면 돌리기"><button id="b-left" class="tool" aria-label="화면 왼쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M6.5 8.5A7.5 7.5 0 1 1 4.6 14" fill="none"/><path d="M5.5 3.5v5.5H11z"/></svg></button><button id="b-front" class="tool" hidden>정면</button><button id="b-right" class="tool" aria-label="화면 오른쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M17.5 8.5A7.5 7.5 0 1 0 19.4 14" fill="none"/><path d="M18.5 3.5v5.5H13z"/></svg></button><button id="b-sky" class="tool" aria-label="섬 전체 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h-6v6M14.5 3.5h6v6M9.5 20.5h-6v-6M14.5 20.5h6v-6" fill="none"/><circle cx="12" cy="12" r="2.6"/></svg></button></div>
+  <div id="turn" role="group" aria-label="화면 돌리기"><button id="b-left" class="tool" aria-label="화면 왼쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M6.5 8.5A7.5 7.5 0 1 1 4.6 14" fill="none"/><path d="M5.5 3.5v5.5H11z"/></svg></button><button id="b-front" class="tool" hidden>정면</button><button id="b-right" class="tool" aria-label="화면 오른쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M17.5 8.5A7.5 7.5 0 1 0 19.4 14" fill="none"/><path d="M18.5 3.5v5.5H13z"/></svg></button><button id="b-sky" class="tool" aria-label="섬 전체 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h-6v6M14.5 3.5h6v6M9.5 20.5h-6v-6M14.5 20.5h6v-6" fill="none"/><circle cx="12" cy="12" r="2.6"/></svg></button><button id="b-photo" class="tool" aria-label="사진 찍기"><svg viewBox="0 0 24 24"><path d="M3 7.5h4l1.7-2.5h6.6L17 7.5h4v11.5H3z" fill="none"/><circle cx="12" cy="13" r="3.6" fill="none"/></svg></button></div>
   <button id="act" hidden><kbd>E</kbd><svg class="n" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9.5l4.5 4.5v12.5H5z"/><path d="M8.5 11h7M8.5 15h4.5"/></svg><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11h17v9.5h-17zM2.5 7h19v4h-19z"/><path d="M12 7v13.5M12 7C9 7 6.5 5.8 7 3.8 7.6 1.8 11 2.8 12 7c1-4.2 4.4-5.2 5-3.2.5 2-2 3.2-5 3.2"/></svg><span></span></button>
   <button id="b-say" class="tool" aria-label="말하기"><svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.7 2 11.3c0 2.6 1.5 5 3.8 6.5L5 22l4.6-2.7c.8.2 1.6.2 2.4.2 5.5 0 10-3.7 10-8.2S17.5 3 12 3z"/></svg></button>
   <button id="b-deco" class="main" hidden>꾸미기</button>
@@ -64,6 +64,8 @@
 <div id="wipe"></div>
 
 <!-- 말풍선 창 -->
+<div id="photo" hidden><div id="ph-pad" aria-label="끌어서 각도 맞추기"></div><div id="ph-view"><b id="ph-n" aria-live="assertive"></b></div><div id="ph-flash"></div><button id="ph-x" class="tool">닫기</button><div id="ph-opt"><button id="ph-face" class="tool" type="button">앞 보기</button><button id="ph-names" class="tool" type="button">이름표</button></div>
+  <div id="ph-bar"><div id="ph-pose" class="chips" role="group" aria-label="자세 고르기"></div><div id="ph-frame" class="chips" role="group" aria-label="액자 고르기"></div><div id="ph-b"><button id="ph-time" type="button" class="tool">3초 뒤</button><button id="ph-go" type="button" aria-label="찍기"><i></i></button><span>끌면 돌아가요</span></div></div></div>
 <section id="npc" class="sheet" role="dialog" aria-modal="true" aria-labelledby="npc-n" hidden><b id="npc-n"></b><p id="npc-t"></p><div class="btns" id="npc-b"></div></section>
 
 <!-- 소리 -->
@@ -74,7 +76,7 @@
 
 <!-- 메뉴판, 순위 -->
 <section id="menu" class="cover" role="dialog" aria-modal="true" aria-labelledby="menu-h" hidden><div class="board"><h2 id="menu-h">메뉴판</h2><button class="x" aria-label="닫기">닫기</button><p>음료를 고르면 그 학년의 문제가 나와요. 맞히면 적힌 점수가 쌓여요</p><div id="items"></div></div></section>
-<section id="rank" class="cover" role="dialog" aria-modal="true" aria-labelledby="rank-h" hidden><div class="board"><h2 id="rank-h">순위</h2><button class="x" aria-label="닫기">닫기</button><ol id="rows"></ol><p id="rank-me"></p><button id="dy-open" type="button" class="plain">내 출석 카드 보기</button></div></section>
+<section id="rank" class="cover" role="dialog" aria-modal="true" aria-labelledby="rank-h" hidden><div class="board"><h2 id="rank-h">순위</h2><button class="x" aria-label="닫기">닫기</button><ol id="rows"></ol><p id="rank-me"></p><p id="rank-day"></p><button id="dy-open" type="button" class="plain">내 출석 카드 보기</button></div></section>
 
 <!-- 집 짓기 -->
 <section id="build" class="cover" role="dialog" aria-modal="true" aria-labelledby="bd-h" hidden><div class="ticket"><header><div><h2 id="bd-h"></h2><span id="bd-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
@@ -112,6 +114,13 @@
 <section id="guest" class="cover" role="dialog" aria-modal="true" aria-labelledby="gb-h" hidden><div class="ticket"><header><div><h2 id="gb-h"></h2><span id="gb-s" role="status"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <form id="gb-form"><label for="gb-in" id="gb-l"></label><textarea id="gb-in" maxlength="80" rows="2" enterkeyhint="send" placeholder="예: 책상이 멋져요!"></textarea><span id="gb-c"></span><div id="gb-say" class="chips"></div><div class="pen"><div id="gb-st" role="group" aria-label="도장 고르기"></div><button id="gb-go" class="main">남기기</button></div></form>
   <p id="gb-hid" class="tip" hidden></p><ul id="gb"></ul><button id="gb-m" type="button" class="plain" hidden>지난 글 더 보기</button></div></section>
+<section id="fair" class="cover" role="dialog" aria-modal="true" aria-labelledby="fr-h" hidden><div class="ticket"><header><div><h2 id="fr-h"></h2><span id="fr-s"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div id="fr-play"><div id="fr-d" role="img"></div><p id="fr-q"></p><canvas id="fr-c" width="640" height="330" aria-hidden="true"></canvas><div id="fr-items" hidden></div><p id="fr-m" role="status"></p><button id="fr-go" type="button" class="main" data-first="1"></button></div>
+  <div id="fr-end" hidden><img id="fr-pic" alt=""><b id="fr-r" role="status"></b><p id="fr-rs"></p><div class="btns"><button id="fr-more" type="button" class="main">한 번 더</button><button id="fr-x" type="button" class="plain">그만하기</button></div></div></div></section>
+<section id="otter" class="cover" role="dialog" aria-modal="true" aria-labelledby="ot-h" hidden><div class="ticket"><header><img id="ot-pic" alt=""><div><h2 id="ot-h">수달의 퀴즈</h2><span>맞히면 10점이에요!</span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div class="time"><i id="ot-t"></i></div><p id="ot-q"></p><div id="ot-a" class="opts"></div><div id="ot-end" hidden><b id="ot-r" role="status"></b><p id="ot-s"></p><button id="ot-x" type="button" class="main">좋아요</button></div></div></section>
+<section id="shot" class="cover" role="dialog" aria-modal="true" aria-labelledby="sh-h" hidden><div class="ticket"><header><div><h2 id="sh-h">사진이 나왔어요!</h2></div><button class="x" aria-label="닫기">닫기</button></header><img id="sh-img" alt="방금 찍은 사진"><div class="btns"><button id="sh-save" type="button" class="main" data-first="1">저장하기</button><button id="sh-share" type="button" class="plain">공유하기</button><button id="sh-again" type="button" class="plain">다시 찍기</button><button id="sh-end" type="button" class="plain">그만 찍기</button></div>
+  <p id="sh-tip" class="tip" role="status"></p></div></section>
 <section id="person" class="cover" role="dialog" aria-modal="true" aria-labelledby="ps-h" hidden><div class="ticket"><header><div><h2 id="ps-h"></h2></div><button class="x" aria-label="닫기">닫기</button></header><blockquote id="ps-q" hidden></blockquote>
   <div class="ps"><h3>숨기기</h3><p id="ps-hp"></p><button id="ps-hide" type="button" class="plain"></button></div>
   <form id="ps-form" class="ps"><h3 id="ps-wh">신고하기</h3><p>어떤 일이 있었는지 골라 주세요. 누가 신고했는지는 상대방에게 알리지 않아요.</p><div id="ps-why" role="group" aria-labelledby="ps-wh"></div><button id="ps-go" class="main"></button></form></div></section>
@@ -150,6 +159,12 @@
 <script src="/js/help.js"></script>
 <script src="/js/safe.js"></script>
 <script src="/js/town.js"></script>
+<script src="/js/finds.js"></script>
+<script src="/js/stall.js"></script>
+<script src="/js/quiz-data.js"></script>
+<script src="/js/otter.js"></script>
+<script src="/js/pots.js"></script>
+<script src="/js/photo.js"></script>
 <script src="/js/bgm.js"></script>
 </body>
 </html>

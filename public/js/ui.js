@@ -15,7 +15,7 @@ const show = ui.show = (id, rect) => {
   n.scrollTop = 0; (n.querySelector('[data-first]') || n.querySelector('button'))?.focus({ preventScroll: true }); MV.sfx('pop');
 };
 ui.close = () => { if (!open) return; $(open).hidden = true; open = null; if (back && back !== document.body && back.isConnected) back.focus?.({ preventScroll: true }); document.activeElement?.blur?.(); quiz = null; };
-ui.busy = () => open; ui.quizState = () => quiz && !quiz.done ? { id: quiz.id, p: quiz.p, from: quiz.from } : null;
+ui.busy = () => open || (MV.photo?.on ? 'photo' : null); ui.quizState = () => quiz && !quiz.done ? { id: quiz.id, p: quiz.p, from: quiz.from } : null;
 document.querySelectorAll('.cover').forEach(c => { c.querySelector('.x').onclick = ui.close; c.addEventListener('pointerdown', e => { if (e.target === c && c.id !== 'quiz') ui.close(); }); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (open) ui.close(); else if (!$('say').hidden) ui.sayPanel(false); } if (e.key === 'Tab' && open) { const f = [...$(open).querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent); if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || !$(open).contains(a))) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (a === f[f.length - 1] || !$(open).contains(a))) { e.preventDefault(); f[0].focus(); } } });
 
@@ -47,7 +47,7 @@ const drawRows = rows => {
   const k = rows.findIndex(r => r.me), far = (i, t) => { const d = rows[i].pt - rows[k].pt; return d ? `${t}와 ${d.toLocaleString('ko-KR')}점 차이예요` : `${t}와 점수가 같아요`; }; $('rank-me').textContent = k < 0 ? '문제를 맞히면 내 이름이 순위에 올라가요' : k >= MV.TOP ? `나는 지금 ${k + 1}위, 모은 점수 ${rows[k].pt.toLocaleString('ko-KR')}점이에요. ${far(MV.TOP - 1, `${MV.TOP}위`)}` : k ? `나는 지금 ${k + 1}위, ${far(k - 1, '바로 위')}` : '지금 1위예요!';
 };
 let rowsNow = []; ui.setRank = rows => { rowsNow = rows; if (open === 'rank') drawRows(rows); const k = rows.findIndex(r => r.me); $('m-pt').textContent = `${MV.net.me.pt.toLocaleString('ko-KR')}점`; $('m-rank').textContent = k < 0 ? '아직 순위 없음' : `지금 ${k + 1}위`; $('m-name').textContent = MV.net.me.n; ui.money?.(); };
-ui.rank = rect => { drawRows(rowsNow); show('rank', rect); }; $('mine').onclick = () => ui.rank();
+ui.rank = rect => { drawRows(rowsNow); if ($('rank-day') && MV.net.left) { const l = MV.net.left(), m = MV.DAY_MAX; $('rank-day').textContent = `오늘 모은 점수 ${(m - l).toLocaleString('ko-KR')}점 / 하루 ${m.toLocaleString('ko-KR')}점까지`; } show('rank', rect); }; $('mine').onclick = () => ui.rank();
 
 /* ---------- 문제 ---------- */
 let quiz = null; const OK = ['정답이에요!', '완벽해요!', '바로 그거예요!', '멋지게 풀었어요!'];
@@ -81,7 +81,7 @@ const finish = (ok, i) => {
   if (!quiz || quiz.done) return; quiz.done = true; tips(); const { p, m } = quiz, was = MV.net.myRank();
   if (p.choices) { [...document.querySelectorAll('.opts button')].forEach((b, k) => { b.disabled = true; if (k === p.correct) b.classList.add('good'); else if (k === i) b.classList.add('bad'); }); $('skip').remove(); } else $('q-ans').hidden = true;
   const end = $('q-end'); end.hidden = false; end.classList.toggle('no', !ok); let sol = p.choices ? '' : `정답은 ${num(p.a)}${p.unit || ''}입니다. `;
-  if (ok) { MV.game.reward(m); const now = MV.net.myRank(); $('q-res').textContent = `${OK[Math.floor(Math.random() * OK.length)]} +${m.pt}점`; sol = `모은 점수는 모두 ${MV.net.me.pt.toLocaleString('ko-KR')}점이에요. ` + (was && now < was ? `${was}위에서 ${now}위로 올라갔어요! ` : ''); confetti(); MV.sfx('ok'); }
+  if (ok) { const got = MV.game.reward(m), now = MV.net.myRank(); $('q-res').textContent = `${OK[Math.floor(Math.random() * OK.length)]}${got ? ` +${got}점` : ''}`; sol = `모은 점수는 모두 ${MV.net.me.pt.toLocaleString('ko-KR')}점이에요. ` + (got < m.pt ? '하루에 모을 수 있는 2,000점을 다 채워서 오늘은 더 오르지 않아요. ' : '') + (was && now < was ? `${was}위에서 ${now}위로 올라갔어요! ` : ''); confetti(); MV.sfx('ok'); }
   else { $('q-res').textContent = '아쉬워요, 다시 도전해요'; MV.sfx('no'); }
   $('q-sol').innerHTML = ''; if (sol) $('q-sol').append(sol); $('q-sol').insertAdjacentHTML('beforeend', math(p.sol));
   $('q-more').textContent = ok ? '한 잔 더' : '다시 도전'; $('q-more').focus({ preventScroll: true }); end.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

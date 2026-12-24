@@ -102,7 +102,7 @@ MV.buildCafeIn = opt => {
   scene.add(MV.panel(MV.canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.font = `96px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('개념 책장', w / 2, h / 2 + 5); }), 1.98, .56, { x: X1 - 1 - Math.sin(PI / 4) * .09, y: 4.04, z: -1.7 + Math.cos(PI / 4) * .09, ry: -PI / 4 }));
   const sb = new T.Mesh(new T.BoxGeometry(1.1, 3.6, 5.1), new T.MeshBasicMaterial()); sb.position.set(X1 - .5, 1.8, -3.2); sb.visible = false; scene.add(sb); clicks.push({ mesh: sb, act: 'books' });
   [-1.2, -3.2, -5.2].forEach(z => spots.push({ x: X1 - 1.35, z, r: 1.9, label: '책 꺼내기', act: 'books' }));
-  const plant = (x, z, s = 1) => { k.at(x, 0, z, r() * 6, s, k => { k.add(cyl(.36, .27, .6, 16), cream, { y: .3 }); k.add(torus(.35, .05, 8, 20), coral, { y: .58, rx: PI / 2 }); k.add(cyl(.31, .31, .04, 14), '#6b4a35', { y: .57 }); for (let i = 0; i < 11; i++) { const a = i * 2.39996, t = .35 + (i % 4) * .2; k.at(0, .62, 0, a, 1, k => k.add(ball(1, 10, 7), '#3b9350', { x: .32 * t + .1, y: .3 + (1.1 - t) * .62, sx: .36, sy: .05, sz: .15, rz: .95 - t * .75, top: '#83cf74' })); } }); solids.push({ x, z, r: .42 * s }); };
+  const pots = [], plant = (x, z, s = 1) => { pots.push({ x, z, s }); k.at(x, 0, z, r() * 6, s, k => { k.add(cyl(.36, .27, .6, 16), cream, { y: .3 }); k.add(torus(.35, .05, 8, 20), coral, { y: .58, rx: PI / 2 }); k.add(cyl(.31, .31, .04, 14), '#6b4a35', { y: .57 }); for (let i = 0; i < 11; i++) { const a = i * 2.39996, t = .35 + (i % 4) * .2; k.at(0, .62, 0, a, 1, k => k.add(ball(1, 10, 7), '#3b9350', { x: .32 * t + .1, y: .3 + (1.1 - t) * .62, sx: .36, sy: .05, sz: .15, rz: .95 - t * .75, top: '#83cf74' })); } }); solids.push({ x, z, r: .42 * s }); };
   plant(-13.2, 7.4, 1.25); plant(-12.9, -7.4, 1.3); plant(3, -7.6, 1.1); plant(7.6, -7.6, 1.1); plant(16.2, 7.6, 1.3); plant(9.4, -7.6, 1.15); plant(-13.2, -1.7, .95);
 
   /* ---------- 탁자와 의자 ---------- */
@@ -111,6 +111,9 @@ MV.buildCafeIn = opt => {
   const round = (x, z, c, angs) => { k.add(cyl(.85, .85, .1, 30), '#f3d3a2', { x, y: .88, z }); k.add(torus(.84, .05, 8, 34), honey, { x, y: .88, z, rx: PI / 2 }); k.add(cyl(.08, .1, .84, 10), wood, { x, y: .44, z }); k.add(cyl(.42, .48, .08, 20), wood, { x, y: .05, z }); solids.push({ x, z, r: .84 }); k.add(cyl(.07, .05, .16, 10), '#9be0d6', { x, y: 1.01, z }); k.add(ball(.09, 8, 6), coral, { x, y: 1.16, z }); k.add(ball(.07, 8, 6), yel, { x: x + .08, y: 1.13, z: z + .05 }); angs.forEach(a => { const px = x + Math.sin(a) * 1.32, pz = z + Math.cos(a) * 1.32; chair(px, pz, a + PI, c); seat(px, pz, a + PI); }); };
   round(-10.6, .9, coral, [-PI / 2, PI / 2]); round(-8.6, 5.7, teal, [-PI * .6, PI * .6, PI]); round(1.6, 1.1, yel, [-PI * .62, PI * .62, PI]); round(4.4, 5.6, coral, [-PI / 2, PI / 2]); round(9.4, 5.9, teal, [-PI / 2, PI / 2]); round(14.8, 5.4, yel, [-PI * .62, PI * .62]);
   round(5.4, -3.8, teal, [-PI / 2, PI / 2]);
+
+  /* 창가의 긴 의자: 세 명이 나란히 앉습니다 */
+  k.at(-13.2, 0, 4.25, PI / 2, 1, k => { k.add(MV.rbox(3.5, .14, .7, .05), honey, { y: .42 }); [-1.17, 0, 1.17].forEach((x, i) => { k.add(MV.rbox(1.1, .12, .62, .06), [coral, yel, teal][i], { x, y: .52, z: .02 }); k.add(MV.rbox(1.08, .5, .16, .07), [coral, yel, teal][i], { x, y: .86, z: -.3, rx: -.12 }); }); [-1.55, 1.55].forEach(x => k.add(box(.14, .4, .6), wood, { x, y: .2 })); }); [-1.17, 0, 1.17].forEach(q => { seats.push({ x: -13.14, z: 4.25 - q, h: .29, ry: PI / 2, ox: -12.2, oz: 4.25 - q }); }); solids.push({ x0: -13.6, x1: -12.85, z0: 2.5, z1: 6 });
 
   /* ---------- 스터디룸 ---------- */
   const glassM = new T.MeshLambertMaterial({ color: '#cdeff2', transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide });
@@ -136,7 +139,7 @@ MV.buildCafeIn = opt => {
 
   let sig = '', dressed = '', trim = null;
   return {
-    id: 'c', name: '수학 카페', scene, solids, spots, seats, clicks, boss, boards: { menu: mb, rank: rb },
+    id: 'c', name: '수학 카페', scene, solids, spots, seats, clicks, boss, pots, boards: { menu: mb, rank: rb },
     spawn: { x: DX, z: 5.6, ry: PI }, out: { x: DX, z: 5.6, ry: PI },
     door: p => Math.abs(p.x - DX) < 1.3 && p.z > 7.95 ? 'v' : null, doorAt: { x: DX, z: 8.1 },
     ground: () => 0, bound: p => { p.z = Math.min(p.z, 8.4); },
