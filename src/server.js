@@ -4,7 +4,7 @@
  * 로그인은 없습니다. 기기마다 만들어지는 "이어하기 코드"가 열쇠이고, 남에게는 그 코드로 만든 id만 보입니다. */
 import { DurableObject } from 'cloudflare:workers';
 
-import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf } from './rules.js';
+import { POINTS, PER, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE } from './rules.js';
 
 const MAX_PEOPLE = 100, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
 
@@ -117,7 +117,8 @@ export class Village extends DurableObject {
     }
     if (m.t === 'home') {
       const r = this.row(a.id), h = cleanHome(m.h); if (!r || !h) return; const o = r.home, no = why => this.send(ws, { t: 'no', why, h: o });
-      if (o) { if (h.k < o.k) h.k = o.k; for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else h.t = now;
+      if (o) { h.hs = [...new Set([...(o.hs || [o.k]), h.k])].sort((x, y) => x - y); for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else { h.t = now; h.hs = [h.k]; }
+      if (!(o && (o.hs || [o.k]).includes(h.k)) && !onSale(h.k, this.month(now), HOUSE_SALE)) return no('season');
       /* 계절 상품은 파는 달에만 새로 살 수 있습니다. 이미 가진 것은 그대로 둡니다. */
       for (const id in h.own) if (h.own[id] > (o?.own[id] || 0) && !onSale(id, this.month(now))) return no('season');
       if (!h.plot) return no('plot'); if (spent(h) + r.gv > r.pt) return no('poor');

@@ -31,9 +31,23 @@ MV.drawIsle = (cv, n, homes) => {
   D.PLOTS.forEach(p => {
     const o = homes.get(id(p)), { x, z } = p; g.beginPath(); g.roundRect(x - p.w / 2, z - p.d / 2, p.w, p.d, 1); g.fillStyle = o ? 'rgba(255,255,255,.35)' : 'rgba(255,253,244,.62)'; g.fill(); g.strokeStyle = o?.me ? '#ffb514' : '#fffdf4'; g.lineWidth = o ? o.me ? 1 : .7 : .6; g.setLineDash(o ? [] : [1.5, 1.2]); g.stroke(); g.setLineDash([]);
     if (!o) { g.fillStyle = '#5c7a4a'; g.font = `4.2px ${MV.TITLE}`; g.fillText('+', x, z + .1); return; }
-    const h = o.h.k === 2 ? 4.6 : 3.4, w = [5.4, 6, 6][o.h.k], y = z + 3.2; box(x - w / 2, y - h, w, h, .3, MV.WALLS[o.h.wl]); box(x - .7, y - 1.9, 1.4, 1.9, .2, '#8a5434'); g.fillStyle = '#8fc7d8'; g.fillRect(x - w / 2 + .7, y - 1.7, 1, 1); g.fillRect(x + w / 2 - 1.7, y - 1.7, 1, 1); if (o.h.k === 2) [-1.6, 1.6].forEach(q => g.fillRect(x + q - .5, y - 3.8, 1, 1));
-    g.beginPath(); g.moveTo(x - w / 2 - .7, y - h + .2); g.lineTo(x - (o.h.k ? 1.4 : 0), y - h - 2.8); g.lineTo(x + (o.h.k ? 1.4 : 0), y - h - 2.8); g.lineTo(x + w / 2 + .7, y - h + .2); g.closePath(); g.fillStyle = MV.ROOFS[o.h.rf]; g.fill(); g.strokeStyle = MV.ROOFS[o.h.rf]; g.lineWidth = .5; g.stroke();
+    MV.homeIcon(g, x, z + 3.2, o.h);
   });
+};
+/* 지도에 그리는 작은 집. (x, y)는 바닥 가운데 */
+MV.homeIcon = (g, x, y, h) => {
+  const W = MV.WALLS[h.wl], R = MV.ROOFS[h.rf], box = (a, b, w, d, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x + a, y + b, w, d, r); g.fill(); }, oval = (a, b, rx, ry, c, s = 0, e = 7) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + a, y + b, rx, ry, 0, s, e); g.fill(); }, poly = (p, c) => { g.fillStyle = c; g.beginPath(); p.forEach(([a, b]) => g.lineTo(x + a, y + b)); g.closePath(); g.fill(); g.strokeStyle = c; g.lineWidth = .5; g.stroke(); }, door = (c = '#8a5434') => box(-.7, -1.9, 1.4, 1.9, .5, c), win = (...l) => l.forEach(([a, b, r = .5]) => oval(a, b, r, r, '#8fc7d8')), PI = Math.PI;
+  const plain = (w, H, flat) => { box(-w / 2, -H, w, H, .3, W); door(); g.fillStyle = '#8fc7d8'; g.fillRect(x - w / 2 + .7, y - 1.7, 1, 1); g.fillRect(x + w / 2 - 1.7, y - 1.7, 1, 1); if (H > 4) [-1.6, 1.6].forEach(q => g.fillRect(x + q - .5, y - 3.8, 1, 1)); poly([[-w / 2 - .7, -H + .2], [-flat, -H - 2.8], [flat, -H - 2.8], [w / 2 + .7, -H + .2]], R); };
+  ({
+    0: () => plain(5.4, 3.4, 0), 1: () => plain(6, 3.4, 1.4), 2: () => plain(6, 4.6, 1.4),
+    3: () => { poly([[-3, 0], [0, -5], [3, 0]], R); poly([[-1.3, 0], [0, -3], [1.3, 0]], W); }, 4: () => { box(-1.8, -3, 3.6, 3, .8, W); oval(0, -2.6, 3.4, 3.2, R, PI, PI * 2); [[-1.6, -3.8], [.3, -4.7], [1.9, -3.6]].forEach(([a, b]) => oval(a, b, .5, .4, '#fffaf0')); door(); },
+    5: () => { box(-2.7, -5.2, 5.4, 5.2, .9, W); [[-1.6, -4], [1.6, -4], [-1.8, -1.3], [1.8, -1.3]].forEach(([a, b]) => oval(a, b, .55, .55, R)); door(); }, 6: () => { poly([[-2.8, -3.6], [-2.5, -6], [-.9, -4.7]], R); poly([[2.8, -3.6], [2.5, -6], [.9, -4.7]], R); oval(0, -2.6, 3.1, 2.6, W); win([-1.3, -3.2, .55], [1.3, -3.2, .55]); door(R); },
+    7: () => { for (let i = 0; i < 5; i++) box(-3.2 + i * .62, -1.1 * (i + 1), 6.4 - i * 1.24, 1.15, .1, i % 2 ? R : W); door(); }, 8: () => { oval(-1.7, -5, 2, 1.8, '#4a9d4f'); oval(1.7, -5, 2, 1.8, '#4a9d4f'); oval(0, -6.4, 2.2, 1.7, '#5cb04f'); box(-1.3, -3.6, 2.6, 3.6, .3, '#a06c48'); box(-1.5, -5.4, 3, 1.8, .2, W); poly([[-2, -5.4], [0, -7], [2, -5.4]], R); door('#6d3f27'); },
+    9: () => { poly([[-2.4, 0], [-1.4, -2.6], [1.4, -2.6], [2.4, 0]], R); box(-1.6, -5, 3.2, 4.8, 1.2, W); poly([[-1.4, -4.8], [0, -7.4], [1.4, -4.8]], R); win([0, -3.6, .6]); door(R); }, 10: () => { [-2.6, 2.6].forEach(a => { box(a - .8, -4.6, 1.6, 4.6, .1, W); poly([[a - 1.1, -4.6], [a, -6.6], [a + 1.1, -4.6]], R); }); box(-2, -3.6, 4, 3.6, .1, W); box(-1.1, -5.2, 2.2, 2, .1, W); poly([[-1.4, -5.2], [0, -7.2], [1.4, -5.2]], R); door(R); },
+    11: () => { oval(0, -2.2, 2.6, 2.3, '#c9dcec'); oval(0, -2.3, 2.4, 2.1, '#fff'); oval(0, -5, 1.7, 1.6, '#c9dcec'); oval(0, -5, 1.5, 1.4, '#fff'); box(-1.5, -4.1, 3, .7, .3, R); box(-1.7, -6.3, 3.4, .4, .1, '#33424f'); box(-1, -7.6, 2, 1.4, .1, '#33424f'); oval(-.5, -5.2, .2, .2, '#33424f'); oval(.5, -5.2, .2, .2, '#33424f'); poly([[0, -4.9], [.9, -4.6], [0, -4.5]], '#ff9340'); door(R); },
+    12: () => { box(-2.8, -3.4, 5.6, 3.4, .3, '#c98a4f'); poly([[-3.4, -3.2], [0, -6.2], [3.4, -3.2]], R); for (let i = 0; i < 7; i++) oval(-3 + i, -3.2, .5, .45, '#fff'); win([-1.7, -1.5], [1.7, -1.5]); door(); }, 13: () => { box(-2.9, -3, 5.8, 3, .5, W); box(-1.9, -5, 3.8, 2.2, .4, '#ffe0e6'); for (let i = 0; i < 6; i++) oval(-2.5 + i, -2.9, .5, .55, '#fff'); poly([[-.9, -6.1], [0, -4.9], [.9, -6.1], [0, -6.6]], '#e8404f'); door(R); },
+    14: () => { oval(0, -2.4, 3.1, 2.8, '#2f7d46'); oval(0, -2.4, 2.8, 2.5, '#eaf6d2'); oval(0, -2.4, 2.5, 2.2, '#f0505c'); [[-1.5, -3], [1.5, -3], [0, -4], [-1.8, -1.6], [1.8, -1.6]].forEach(([a, b]) => oval(a, b, .16, .28, '#3b2a2a')); door(R); }, 15: () => { [-1.9, 1.9, -1, 1, 0].forEach((a, i) => oval(a, -2.4, 1.3, 2.4, i % 2 ? '#f08a2c' : '#e87a1e')); box(-.3, -5.6, .7, 1.2, .2, '#6f8f3c'); poly([[-1.9, -2.7], [-1.3, -3.6], [-.8, -2.7]], '#7a3d12'); poly([[1.9, -2.7], [1.3, -3.6], [.8, -2.7]], '#7a3d12'); door(R); },
+  })[h.k]?.();
 };
 const BENCH = [[-6.6, 15.4, .4], [6.6, 15.4, -.4], [-15.4, -1, PI / 2], [15.4, -1, -PI / 2], [-4.6, -11.2, 0], [4.6, -11.2, 0]], LAMP = [...Array.from({ length: 8 }, (_, i) => { const a = (i + .5) / 8 * PI * 2; return [Math.cos(a) * 16.1, Math.sin(a) * 16.1]; }), [-3.2, 31.5], [3.2, 31.5], [-3.2, 20.9], [3.2, 20.9]];
 const benchAt = ([x, z, ry]) => [-.7, 0, .7].map(q => ({ x: x + Math.cos(ry) * q, z: z - Math.sin(ry) * q, r: .36 }));
@@ -57,6 +71,7 @@ const planted = new Map(), plant = (D, r = MV.seeded(100 + D.id * 13)) => {
   for (let i = 0; i < 1500 && flowers.length < 44; i++) { const x = (r() - .5) * 82, z = (r() - .5) * 78; if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); flowers.push({ x, z, c, s: Array.from({ length: q }, () => .9 + r() * .5) }); }
   const all = { trees, bushes, flowers }; planted.set(D.id, all); return all;
 };
+MV.plantOf = D => plant(D);
 const segDist = (x, z, pts) => { let m = 1e9; for (const p of pts) m = Math.min(m, Math.hypot(x - p.x, z - p.z)); return m; };
 
 /* 하늘빛: 실제 시각에 따라 바뀝니다 */
@@ -314,15 +329,12 @@ MV.buildVillage = opt => {
   k.at(3.5, 0, 15.1, -.3, 1, k => { [-.85, .85].forEach(x => k.add(cyl(.08, .1, 2.2, 8), '#8a5a3c', { x, y: 1.1, z: -.1 })); k.add(rbox(2.15, 1.5, .14, .08), '#a9714b', { y: 1.5 }); k.at(0, 2.36, 0, 0, 1, k => { k.add(rbox(1.3, .12, .5, .05), '#ff6f59', { x: -.58, rz: .3 }); k.add(rbox(1.3, .12, .5, .05), '#ff6f59', { x: .58, rz: -.3 }); }); });
   scene.add(MV.panel(MV.canvasTex(512, 344, (g, w, h) => {
     g.fillStyle = '#8fd6e8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = 40 + (i * 157) % 430, y = 110 + (i * 83) % 210; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y - 9, x + 28, y); g.stroke(); }
-    [[256, 214, 66, 1], [66, 118, 38, 2], [66, 222, 38, 3], [142, 292, 38, 4], [256, 306, 30, 5], [370, 292, 38, 6], [446, 222, 38, 7], [446, 118, 38, 8]].forEach(([x, y, r, n]) => { const D = MV.design(n); [[4, '#f6e0ae', 5], [0, MV.isle(n).c, 0]].forEach(([d, c, o]) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 90; i++) { const a = i * 4 * PI / 180, q = (D.R(a) + d) * r / D.span; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q + o * .3); } g.fill(); }); });
-    g.fillStyle = '#7c4b33'; g.beginPath(); g.moveTo(232, 214); g.lineTo(256, 188); g.lineTo(280, 214); g.fill(); g.fillStyle = '#ffd995'; g.fillRect(238, 214, 36, 22);
+    Array.from({ length: 8 }, (_, i) => { const [a, b] = MV.seaAt(i + 1); return [250 + a * 6.8, 219 + b * 3.9, i ? 31 : 42, i + 1]; }).forEach(([x, y, r, n]) => { const D = MV.design(n); [[4, '#f6e0ae', 5], [0, MV.isle(n).c, 0]].forEach(([d, c, o]) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 90; i++) { const a = i * 4 * PI / 180, q = (D.R(a) + d) * r / D.span; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q + o * .3); } g.fill(); }); });
+    g.fillStyle = '#7c4b33'; g.beginPath(); g.moveTo(232, 220); g.lineTo(250, 200); g.lineTo(268, 220); g.fill(); g.fillStyle = '#ffd995'; g.fillRect(237, 220, 26, 16);
     g.fillStyle = '#17414a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `62px ${MV.TITLE}`; g.fillText('섬 지도', w / 2, 52);
   }), 1.95, 1.31, { x: 3.5 - Math.sin(.3) * .085, y: 1.5, z: 15.1 + Math.cos(.3) * .085, ry: -.3 }));
   [-.85, 0, .85].forEach(q => solids.push({ x: 3.5 + Math.cos(.3) * q, z: 15.1 + Math.sin(.3) * q, r: .34 })); spots.push({ x: 3.1, z: 16.2, r: 1.8, label: '섬 지도 보기', act: 'map' });
-  const boatK = new Kit(), half = () => new T.SphereGeometry(1, 28, 9, 0, PI * 2, PI / 2, PI / 2); boatK.add(half(), '#b06d43', { y: .72, sx: 1.02, sy: .95, sz: 2.3, top: '#d8955f' }); boatK.add(cyl(1, 1, .08, 28), '#f0dcb6', { y: .56, sx: .98, sz: 2.2 }); boatK.add(torus(1, .055, 8, 36), '#fff6df', { y: .73, rx: PI / 2, sx: 1.03, sy: 2.3, sz: 1 }); [.95, -1.15].forEach(z => boatK.add(rbox(1.5, .1, .38, .04), '#c48f62', { y: .76, z })); boatK.add(cyl(.06, .08, 3.5, 10), '#8a5a3c', { y: 2.3, z: -.25 });
-  { const tri = new T.Shape([new T.Vector2(0, 0), new T.Vector2(1.75, 0), new T.Vector2(0, 2.6)]); boatK.add(new T.ExtrudeGeometry(tri, { depth: .05, bevelEnabled: false }), '#fffaf0', { y: 1.15, z: -.1, x: .025, ry: -PI / 2 }); const jib = new T.Shape([new T.Vector2(0, 0), new T.Vector2(-1.15, 0), new T.Vector2(0, 2.1)]); boatK.add(new T.ExtrudeGeometry(jib, { depth: .05, bevelEnabled: false }), '#ff8f7a', { y: 1.15, z: -.42, x: .025, ry: -PI / 2 }); }
-  boatK.add(rbox(.05, .34, .6, .02), '#ffc145', { y: 3.95, z: .06 }); const boat = boatK.mesh(MV.outPaint()); boat.position.set(2.85, -.5, 46.3); boat.rotation.y = .08; scene.add(boat);
-  boat.add(MV.panel(MV.canvasTex(128, 128, g => { g.fillStyle = '#23807b'; g.font = 'italic 900 118px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('π', 64, 62); }), .8, .8, { x: -.045, y: 1.95, z: .42, ry: -PI / 2, clear: 1 }));
+  const boat = MV.makeBoat(MV.outPaint()); boat.position.set(2.85, -.5, 46.3); boat.rotation.y = .08; scene.add(boat);
   scene.add(k.mesh(outdoor(see(), 'leaf')));
 
   /* ==================== 섬마다 다시 짓는 것 ==================== */
@@ -393,7 +405,7 @@ MV.buildVillage = opt => {
     }
     fount.visible = !look; const B = look?.board, w = B ? B.w / 8.4 : 1; [[nameA, 1], [nameB, -1]].forEach(([m, s]) => { m.position.set(0, B ? B.y : 3.5, B ? 25 + s * .5 : s > 0 ? 25.56 : 25.34); m.scale.set(w, w, 1); }); nameTex.userData.redraw(look ? plain : ruler); floorTex.userData.redraw(look ? look.floor : spiralFloor);
     /* 부두와 배 */
-    dk.at(0, 0, D.dz, 0, 1, dk => { for (let i = 0; i < 15; i++) dk.add(rbox(2.9, .12, .56, .04, 1), i % 2 ? '#c48f62' : '#b98256', { y: -.02, z: 39.6 + i * .6 }); [[-1.35, 41], [1.35, 41], [-1.35, 45], [1.35, 45], [-1.35, 48], [1.35, 48]].forEach(([x, z]) => dk.add(cyl(.14, .16, 1.9, 9), '#8a5a3c', { x, y: -.3, z })); }); boat.position.z = 46.3 + D.dz; see2.push({ x: 0, z: 46.4 + D.dz, r: 2.4, label: '배 타기', act: 'map' });
+    dk.at(0, 0, D.dz, 0, 1, dk => { for (let i = 0; i < 15; i++) dk.add(rbox(2.9, .12, .56, .04, 1), i % 2 ? '#c48f62' : '#b98256', { y: -.02, z: 39.6 + i * .6 }); [[-1.35, 41], [1.35, 41], [-1.35, 45], [1.35, 45], [-1.35, 48], [1.35, 48]].forEach(([x, z]) => dk.add(cyl(.14, .16, 1.9, 9), '#8a5a3c', { x, y: -.3, z })); }); boat.position.z = 46.3 + D.dz; see2.push({ x: 0, z: 46.4 + D.dz, r: 2.4, label: '배 타기', act: 'boat' });
     /* 나무, 덤불, 꽃 */
     const P = plant(D, r); P.trees.forEach(t => { if (!t.off) tk.at(t.x, 0, t.z, t.ry, t.s, q => tree(q, t.tone, t.kind)); put.push({ x: t.x, z: t.z, r: .5 * t.s, off: t.off }); });
     P.bushes.forEach((b, m) => { if (!b.off) tk.at(b.x, 0, b.z, b.ry, b.s, q => { q.add(ball(1, 11, 8), '#3f9a47', { y: .3, sx: .72, sy: .52, sz: .62, top: '#8fd460' }); q.add(ball(1, 10, 7), '#3f9a47', { x: .5, y: .22, sx: .42, sy: .36, sz: .42, top: '#8fd460' }); if (m % 2) for (let j = 0; j < 5; j++) q.add(ball(.075, 6, 5), '#ff8fab', { x: Math.cos(j * 2.4) * .45, y: .56 + (j % 2) * .1, z: .22 + Math.sin(j * 2.4) * .3 }); }); put.push({ x: b.x, z: b.z, r: .55 * b.s, off: b.off }); });
@@ -414,7 +426,7 @@ MV.buildVillage = opt => {
       L.fence.visible = !o; L.mine.forEach(q => { q.off = !!o; });
       const say = o ? [`${o.n}네`, '집'] : [`공터 ${id}`, '집 지을 자리'], d = L.word(...say); L.tx.userData.redraw(d); document.fonts?.load('40px Jua', say.join('')).then(() => { if (L.sig === sig) L.tx.userData.redraw(d); }).catch(() => {});
       if (!o) continue; const B = MV.homeBox(p, o.h), g = MV.buildOut(o.h), y = MV.buildYard(p, o.h), box = { x0: B.x - B.w / 2 - .1, x1: B.x + B.w / 2 + .1, z0: B.z - B.d / 2 - .1, z1: B.front }; g.position.set(B.x, 0, B.z); scene.add(g, y.mesh);
-      const sd = [box, ...y.solids]; solids.push(...sd); L.home = { g, objs: [g, y.mesh], solids: sd, B, fade: 1, pop: pop === id ? 0 : 1, hit: new T.Box3(new T.Vector3(box.x0, 0, box.z0), new T.Vector3(box.x1, 5, box.z1 + .6)) };
+      const sd = [box, ...y.solids]; solids.push(...sd); L.home = { g, objs: [g, y.mesh], solids: sd, B, fade: 1, pop: pop === id ? 0 : 1, hit: new T.Box3(new T.Vector3(box.x0, 0, box.z0), new T.Vector3(box.x1, MV.HOMES[o.h.k].h, box.z1 + .6)) };
     }
     tint();
   };

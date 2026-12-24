@@ -76,8 +76,9 @@
 
 <!-- 집 짓기 -->
 <section id="build" class="cover" role="dialog" aria-modal="true" aria-labelledby="bd-h" hidden><div class="ticket"><header><div><h2 id="bd-h"></h2><span id="bd-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
-  <div class="plan"><img id="bd-pic" alt="지어질 집의 모습"><div><div id="bd-types"></div><div class="paint"><div><h3>벽 색</h3><div id="bd-wall" class="dots"></div></div><div><h3>지붕 색</h3><div id="bd-roof" class="dots"></div></div></div></div></div>
-  <button id="bd-go" class="main"></button><p id="bd-tip" class="tip" hidden>이사하고 싶으면 빈 공터의 표지판 앞에서 ‘여기로 이사하기’를 눌러요. 집과 소품이 그대로 옮겨지고 점수는 들지 않아요.</p></div></section>
+  <div class="plan"><div class="see"><img id="bd-pic" alt="지어질 집의 모습"><div id="bd-now"><b id="bd-n"></b><span id="bd-d"></span></div></div><div><div class="paint"><div><h3>벽 색</h3><div id="bd-wall" class="dots"></div></div><div><h3>지붕 색</h3><div id="bd-roof" class="dots"></div></div></div></div></div>
+  <div id="bd-types"></div>
+ <div id="bd-end"><p id="bd-fit" hidden></p><button id="bd-go" class="main"></button></div><p id="bd-tip" class="tip" hidden>이사하고 싶으면 빈 공터의 표지판 앞에서 ‘여기로 이사하기’를 눌러요. 집과 소품이 그대로 옮겨지고 점수는 들지 않아요.</p></div></section>
 
 <!-- 집 꾸미기 -->
 <aside id="deco" aria-labelledby="dc-h" hidden><header><h2 id="dc-h">꾸미기</h2><span id="dc-cash"></span><button id="dc-x">닫기</button></header><div id="dc-tabs" class="chips"></div><div id="dc-list"></div></aside>
@@ -95,7 +96,7 @@
 <!-- 스터디룸 책장과 개념 책 -->
 <section id="books" class="cover" role="dialog" aria-modal="true" aria-labelledby="bs-h" hidden><div class="case"><h2 id="bs-h">개념 책장</h2><button class="x" aria-label="닫기">닫기</button><p>꺼낼 책을 골라요. 들고 다니다가 언제든 다시 펼칠 수 있어요</p><div id="vols"></div><button id="putback" class="plain" hidden>들고 있는 책 꽂아 두기</button></div></section>
 <section id="book" class="cover" role="dialog" aria-modal="true" aria-labelledby="bk-name" hidden><div class="tome"><header><button id="bk-case" type="button">책장으로</button><button id="bk-toc" type="button">차례</button><b id="bk-name"></b><button class="x" aria-label="닫기">닫기</button></header><div id="bk-pages" class="pages"></div><nav><button id="bk-prev" type="button">이전</button><span id="bk-no" aria-live="polite"></span><button id="bk-next" type="button" data-first="1">다음</button></nav></div></section>
-<section id="isles" class="cover" role="dialog" aria-modal="true" aria-labelledby="il-h" hidden><div class="ticket"><header><div><h2 id="il-h">섬 지도</h2><span id="il-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><div id="il-w"><div id="il-l"><div id="il-b"><button id="il-p" type="button" aria-label="앞 섬 보기">‹</button><b id="il-t"></b><button id="il-x" type="button" aria-label="다음 섬 보기">›</button></div><div id="il-map"><canvas id="il-c" width="600" height="600" aria-hidden="true"></canvas><div id="il-n"></div></div></div><div id="il-r"><div id="il-i" aria-live="polite"></div><ul id="il"></ul><p class="tip">빈 공터가 얼마 남지 않으면 새 섬이 저절로 열려요. 카페는 어느 섬에서 들어가도 모두 같은 곳에서 만나요.</p></div></div></div></section>
+<section id="isles" class="cover" role="dialog" aria-modal="true" aria-labelledby="il-h" hidden><div class="ticket"><header><div><h2 id="il-h">섬 지도</h2><span id="il-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><div id="il-w"><div id="il-l"><div id="il-v" role="group" aria-label="지도 고르기"><button id="il-one" type="button">섬 보기</button><button id="il-all" type="button">바다 전체 보기</button></div><div id="il-b"><button id="il-p" type="button" aria-label="앞 섬 보기">‹</button><b id="il-t"></b><button id="il-x" type="button" aria-label="다음 섬 보기">›</button></div><div id="il-map"><canvas id="il-c" width="600" height="600" aria-hidden="true"></canvas><div id="il-n"></div></div></div><div id="il-r"><div id="il-i" aria-live="polite"></div><ul id="il"></ul><p class="tip">빈 공터가 얼마 남지 않으면 새 섬이 저절로 열려요. 카페는 어느 섬에서 들어가도 모두 같은 곳에서 만나요.</p></div></div></div></section>
 <section id="codes" class="cover" role="dialog" aria-modal="true" aria-labelledby="cd-h" hidden><div class="ticket"><header><div><h2 id="cd-h">다른 코드로 이어하기</h2></div><button class="x" aria-label="닫기">닫기</button></header><form id="cd-form"><label for="cd-in">전에 쓰던 기기에 적힌 코드를 넣으면 그 캐릭터의 점수와 집을 이어서 할 수 있어요.</label><input id="cd-in" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="ABCDE-FGHJK"><p id="cd-msg" role="status"></p><button class="main">이어하기</button></form></div></section>
 <section id="gift" class="cover" role="dialog" aria-modal="true" aria-labelledby="gf-h" hidden><div class="ticket"><header><div><h2 id="gf-h"></h2><span id="gf-cash"></span></div><button class="x" aria-label="닫기">닫기</button></header>
   <div id="gf-pick"><div id="gf-tabs" class="chips"></div><div id="gf-list" class="goods"></div></div>
@@ -121,7 +122,9 @@
 <script src="/js/items.js"></script>
 <script src="/js/goods.js"></script>
 <script src="/js/isles.js"></script>
+<script src="/js/houses.js"></script>
 <script src="/js/home.js"></script>
+<script src="/js/sea.js"></script>
 <script src="/js/village.js"></script>
 <script src="/js/cafe.js"></script>
 <script src="/js/net.js"></script>

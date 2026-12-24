@@ -8,7 +8,7 @@ let want = '', now = null, worker = null, asked = '', broken = false; const done
 
 const title = () => { $('snd-n').textContent = now ? `지금 나오는 곡: ${NAME[now.key.split('-')[0]]}` : ''; };
 /* 지금 있는 곳에 맞는 곡. 낮의 마을은 계절마다 가락을 맡은 악기가 다릅니다. */
-const pick = () => { const z = MV.game.zoneId(); return z === 'c' ? 'cafe' : z[0] === 'h' ? 'home' : MV.daylight(MV.game.hour()).glow > .5 ? 'night' : 'day-' + MV.season(); };
+const pick = () => { const z = MV.game.zoneId(); return z === 'c' ? 'cafe' : MV.homeAt(z) ? 'home' : MV.daylight(MV.game.hour()).glow > .5 ? 'night' : 'day-' + MV.season(); };
 const level = () => (set.vol / 100) ** 2 * (['quiz', 'books', 'book'].includes(ui.busy()) ? .4 : 1);
 const stop = fade => { if (!now) return; const { src, g, key, t0, off, len } = now, t = MV.audio().currentTime; spot.set(key, (off + t - t0) % len); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, fade / 3); src.stop(t + fade + .1); now = null; };
 const start = key => {

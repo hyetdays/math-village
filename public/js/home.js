@@ -12,11 +12,11 @@ const gable = (k, w, d, y, rise, c, over = .45) => {   // 용마루가 x 방향�
 };
 const tri = (w, h, dep) => new T.ExtrudeGeometry(new T.Shape([new T.Vector2(-w / 2, 0), new T.Vector2(w / 2, 0), new T.Vector2(0, h)]), { depth: dep, bevelEnabled: false });
 const buildOut = h => {
-  const M = MV.HOMES[h.k], { w, d } = M, W = MV.WALLS[h.wl], R = MV.ROOFS[h.rf], k = new Kit(), g = new T.Group(), f = d / 2, panes = []; let rear = 0;
+  const M = MV.HOMES[h.k], { w, d } = M, W = MV.WALLS[h.wl], R = MV.ROOFS[h.rf], k = new Kit(), g = new T.Group(), f = d / 2, panes = []; let rear = 0; const shape = MV.SHAPES?.[h.k];
   const door = (y = 0) => { k.add(rbox(1.36, 2.12, .18, .08), cream, { y: y + 1.12, z: f }); k.add(rbox(1.08, 1.9, .2, .06), R, { y: y + 1.03, z: f + .03 }); k.add(torus(.2, .03, 8, 20), yel, { y: y + 1.5, z: f + .14 }); panes.push([.17, 0, y + 1.5, f + .142, 1]); k.add(ball(.055, 8, 6), yel, { x: .38, y: y + .98, z: f + .17 }); k.add(rbox(1.6, .14, .8, .05), '#e2bd95', { y: .09, z: f + .45 }); };
   const win = (x, y, ww = 1, hh = 1) => { k.add(rbox(ww + .24, hh + .24, .14, .05), cream, { x, y, z: f }); panes.push([ww, x, y, f + .08, 0, hh, rear]); k.add(rbox(.07, hh, .1, .02), cream, { x, y, z: f + .06 }); k.add(rbox(ww, .07, .1, .02), cream, { x, y, z: f + .06 }); k.add(rbox(ww + .3, .16, .34, .05), wood, { x, y: y - hh / 2 - .18, z: f + .16 }); for (let i = 0; i < 4; i++) { const q = x + (i - 1.5) * ww / 4; k.add(ball(.11, 7, 5), '#4fa84d', { x: q, y: y - hh / 2 - .06, z: f + .2, top: '#86cf62' }); k.add(ball(.055, 6, 5), ['#ff8fab', '#ffd34f', '#fff', '#ff8fab'][i], { x: q, y: y - hh / 2 + .05, z: f + .24 }); } };
-  k.add(rbox(w + .3, .24, d + .3, .08), '#c9ab8a', { y: .1 });
-  if (h.k === 0) {
+  if (shape) shape(k, { w, d, f, W, R, shade, tri, door, pane: p => panes.push(p), win: (...a) => win(...a), gable }); else k.add(rbox(w + .3, .24, d + .3, .08), '#c9ab8a', { y: .1 });
+  if (shape) {} else if (h.k === 0) {
     k.add(new T.BoxGeometry(w - .2, 2.5, d - .2), shade(W, -.12), { y: 1.4 });
     for (let i = 0; i < 6; i++) { const y = .42 + i * .42, c = i % 2 ? W : shade(W, -.07); [-1, 1].forEach(s => { k.add(cyl(.22, .22, w + .5, 10), c, { y, z: s * (f - .12), rz: PI / 2 }); k.add(cyl(.22, .22, d + .5, 10), c, { x: s * (w / 2 - .12), y, rx: PI / 2 }); }); }
     k.add(tri(d, 1.75, w - .1), shade(W, .1), { x: -w / 2 + .05, y: 2.72, ry: PI / 2 }); gable(k, w, d, 2.7, 1.75, R); door(); win(-1.55, 1.5, .8, .85); win(1.55, 1.5, .8, .85);
@@ -33,9 +33,10 @@ const buildOut = h => {
     door(); win(-1.95, 1.65, 1.2, 1.15); win(1.95, 1.65, 1.2, 1.15); const F = f - .3; [-1.45, 1.45].forEach(x => { k.add(rbox(1.2, 1.2, .14, .05), cream, { x, y: 4.35, z: F }); panes.push([.96, x, 4.35, F + .08, 0, .96]); k.add(rbox(.07, .96, .1, .02), cream, { x, y: 4.35, z: F + .06 }); }); k.add(rbox(.95, 1.7, .14, .05), cream, { y: 4.05, z: F }); panes.push([.7, 0, 4.1, F + .08, 0, 1.42]); panes.push([.42, 0, 6.05, F + .09, 1]); k.add(torus(.42, .06, 8, 24), cream, { y: 6.05, z: F + .08 });
     k.add(rbox(2.3, .14, .95, .04), cream, { y: 3.12, z: f + .35 }); for (let i = 0; i < 8; i++) k.add(cyl(.035, .035, .6, 6), cream, { x: -1.05 + i * .3, y: 3.45, z: f + .78 }); k.add(caps(.05, 2.2), cream, { y: 3.76, z: f + .78, rz: PI / 2 }); [-1.1, 1.1].forEach(x => k.add(caps(.05, .8), cream, { x, y: 3.76, z: f + .38, rx: PI / 2 }));
   }
-  rear = 1; k.at(0, 0, 0, PI, 1, () => { const q = h.k ? 1.6 : 1.3; win(-q, 1.6, h.k ? 1.1 : .8, 1); win(q, 1.6, h.k ? 1.1 : .8, 1); }); rear = 0;
+  if (!shape) { rear = 1; k.at(0, 0, 0, PI, 1, () => { const q = h.k ? 1.6 : 1.3; win(-q, 1.6, h.k ? 1.1 : .8, 1); win(q, 1.6, h.k ? 1.1 : .8, 1); }); rear = 0; }
   const body = k.mesh(MV.outdoor(MV.paint().clone(), '', 0, 1)); g.add(body); const gm = new T.MeshBasicMaterial({ color: '#bfe6f2' });
-  panes.forEach(([a, x, y, z, round, b, back]) => { const m = new T.Mesh(round ? new T.CircleGeometry(a, 24) : new T.PlaneGeometry(a, b), gm); m.position.set(back ? -x : x, y, back ? -z : z); if (back) m.rotation.y = PI; g.add(m); });
+  panes.forEach(p => { if (Array.isArray(p)) return; const m = new T.Mesh(p.round ? new T.CircleGeometry(p.a, 24) : p.tri ? new T.ShapeGeometry(new T.Shape([new T.Vector2(-p.tri[0], 0), new T.Vector2(p.tri[0], 0), new T.Vector2(0, p.tri[1])])) : new T.PlaneGeometry(p.a, p.b), gm); m.rotation.set(p.rx || 0, p.ry || 0, 0); m.position.set(p.x, p.y, p.z); g.add(m); });
+  panes.filter(Array.isArray).forEach(([a, x, y, z, round, b, back]) => { const m = new T.Mesh(round ? new T.CircleGeometry(a, 24) : new T.PlaneGeometry(a, b), gm); m.position.set(back ? -x : x, y, back ? -z : z); if (back) m.rotation.y = PI; g.add(m); });
   g.userData.mats = [body.material, gm]; g.userData.glass = gm; return g;
 };
 MV.buildOut = buildOut;
@@ -57,25 +58,32 @@ const surface = (id, w, h) => { if (!paperMat.has(id)) paperMat.set(id, MV.canva
 const turn = (x, z, r) => r === 0 ? [x, z] : r === 1 ? [z, -x] : r === 2 ? [-x, -z] : [-z, x];   // y축으로 90도씩
 const size = (it, r) => r % 2 ? [it.d, it.w] : [it.w, it.d];
 
-MV.buildHome = (plot, opt) => {
+/* floor가 2이면 2층입니다. 2층집은 방 오른쪽에 계단 칸(BAY)이 붙습니다. 소품을 놓는 바닥은 그대로여서, 계단이 소품과 겹치지 않습니다.
+ * zs: 1층 계단이 시작하는 z, zt: 1층 계단 꼭대기의 z, hz: 2층에서 계단 구멍이 시작하는 z */
+const BAY = 1.7, UPH = 3.2, zs = 1.4;
+MV.buildHome = (plot, opt, floor = 1) => {
+  const K = floor === 2 ? { put: 'put2', wp: 'wp2', fl: 'fl2' } : { put: 'put', wp: 'wp', fl: 'fl' }; let two = false, X1 = 4, zt = -3, hz = -2.5;
   const scene = new T.Scene(); scene.background = new T.Color('#123840'); let home = null, D = 7, W = 8, room = null, items = [];
   const amb = new T.HemisphereLight('#fff6e8', '#c9a684', 2.2), sun = new T.DirectionalLight('#ffeacb', 1.8); sun.position.set(-6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 2, far: 36 }); scene.add(amb, sun, sun.target);
   const things = new T.Group(); scene.add(things); const skyM = new T.MeshBasicMaterial({ color: '#a9defa' });
   const mark = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#2ec4a6', transparent: true, opacity: .5, depthWrite: false })); mark.visible = false; scene.add(mark); let ghost = null;
   const Z = {
-    id: 'h' + plot, plot, name: '', scene, solids: [], spots: [], seats: [], owner: null, get home() { return home; }, get size() { return [W, D]; },
-    spawn: { x: 0, z: 2, ry: PI }, ground: () => 0, bound: p => { p.z = Math.min(p.z, D / 2 - .1); },
-    door: p => Math.abs(p.x) < 1 && p.z > D / 2 - .5 ? 'v' : null, doorAt: { x: 0, z: D / 2 },
+    id: (floor === 2 ? 'u' : 'h') + plot, plot, floor, K, name: '', get bay() { return two ? BAY : 0; }, get foot() { return { x: W / 2 + BAY / 2, z: zs + .95, ry: 0 }; }, scene, solids: [], spots: [], seats: [], owner: null, get home() { return home; }, get size() { return [W, D]; },
+    spawn: { x: 0, z: 2, ry: PI }, ground: (x, z) => !two || x < W / 2 ? 0 : floor === 2 ? -UPH * clamp((z - hz) / 4.4, 0, 1) : UPH * clamp((zs - z) / (zs - zt), 0, 1), bound: p => { p.z = Math.min(p.z, D / 2 - .1); },
+    door: p => two && p.x > W / 2 + .2 && (floor === 2 ? p.z > hz + 1.1 : p.z < zt + .7) ? (floor === 2 ? 'h' : 'u') + plot : floor === 1 && Math.abs(p.x) < 1 && p.z > D / 2 - .5 ? 'v' : null, doorAt: { x: 0, z: D / 2 },
     light: hour => { const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.85, 1.4, d.glow); amb.intensity = lerp(2.2, 1.95, d.glow); }, update() {},
     set(owner, h) {
-      Z.owner = owner; Z.name = `${owner.n}네 집`; const key = h => h && [h.k, h.wp, h.fl].join(), old = key(home); home = h; [W, D] = MV.HOMES[h.k].room; Z.spawn = { x: 0, z: D / 2 - 1.5, ry: PI }; Z.spots.length = 0; Z.spots.push({ x: 1.8, z: D / 2 - .7, r: 2.2, act: 'mail', plot });
+      Z.owner = owner; Z.name = `${owner.n}네 집${floor === 2 ? ' 2층' : ''}`; const key = h => h && [h.k, h.rf, h[K.wp], h[K.fl]].join(), old = key(home), M = MV.HOMES[h.k]; home = h; [W, D] = floor === 2 ? M.up : M.room; two = !!M.up; X1 = W / 2 + (two ? BAY : 0); zt = -D / 2 + .9; hz = -D / 2 + 1.5; Z.spots.length = 0;
+      if (floor === 2) { Z.spawn = { x: W / 2 + BAY / 2, z: -D / 2 + .7, ry: -PI / 2 }; Z.spots.push({ x: W / 2 + .2, z: hz - .8, r: 1.5, act: 'down', label: '1층으로 내려가기' }); }
+      else { Z.spawn = { x: 0, z: D / 2 - 1.5, ry: PI }; Z.spots.push({ x: 1.8, z: D / 2 - .7, r: 2.2, act: 'mail', plot }); if (two) Z.spots.push({ x: W / 2 + .3, z: zs + .9, r: 1.8, act: 'up', label: '2층으로 올라가기' }); }
       if (key(h) !== old) shell(); fill();
     },
     /* 놓을 수 있는 자리인가요? skip은 지금 옮기는 소품의 번호 */
     fits(id, x, z, r, skip = -1) {
-      const it = MV.item(id), e = .02; if (it.wall) { if (Math.abs(x) + it.w / 2 > W / 2 + e) return false; return !home.put.some((p, i) => { const o = MV.item(p[0]); return i !== skip && o.wall && Math.abs(o.y - it.y) < .9 && Math.abs(p[1] - x) < (o.w + it.w) / 2 - e; }); }
-      const [w, d] = size(it, r); if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e) return false; if (it.rug) return true; if (Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) return false;
-      return !home.put.some((p, i) => { const o = MV.item(p[0]); if (i === skip || o.wall || o.rug) return false; const [a, b] = size(o, p[3]); return Math.abs(p[1] - x) < (a + w) / 2 - e && Math.abs(p[2] - z) < (b + d) / 2 - e; });
+      const it = MV.item(id), e = .02; if (it.wall) { if (Math.abs(x) + it.w / 2 > W / 2 + e) return false; return !home[K.put].some((p, i) => { const o = MV.item(p[0]); return i !== skip && o.wall && Math.abs(o.y - it.y) < .9 && Math.abs(p[1] - x) < (o.w + it.w) / 2 - e; }); }
+      const [w, d] = size(it, r); if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e) return false; if (it.rug) return true; if (floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) return false;
+      if (two && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < hz : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3)) return false;   // 계단 앞은 비워 둡니다
+      return !home[K.put].some((p, i) => { const o = MV.item(p[0]); if (i === skip || o.wall || o.rug) return false; const [a, b] = size(o, p[3]); return Math.abs(p[1] - x) < (a + w) / 2 - e && Math.abs(p[2] - z) < (b + d) / 2 - e; });
     },
     /* 놓기 전 미리 보기 */
     ghost(id, x, z, r, ok, skip = -1) {
@@ -83,30 +91,51 @@ MV.buildHome = (plot, opt) => {
       if (!ghost) { ghost = MV.makeItem(id); ghost.userData.id = id; scene.add(ghost); } const it = MV.item(id); place(ghost, it, x, z, r); if (!it.wall) ghost.position.y = .06; mark.material.color.set(ok ? '#2ec4a6' : '#ff5a4a');
       if (it.wall) { mark.rotation.set(0, 0, 0); mark.scale.set(it.w + .2, 1.5, 1); mark.position.set(x, it.y, -D / 2 + .012); } else { const [w, d] = size(it, r); mark.rotation.set(-PI / 2, 0, 0); mark.scale.set(w, d, 1); mark.position.set(x, .035, z); }
     },
-    pick(ray) { let best = -1, bd = 1e9; items.forEach((m, i) => { const h = ray.intersectObject(m, true)[0]; if (h && h.distance < bd - (MV.item(home.put[i][0]).rug ? .5 : 0)) { bd = h.distance; best = i; } }); return best; },
+    pick(ray) { let best = -1, bd = 1e9; items.forEach((m, i) => { const h = ray.intersectObject(m, true)[0]; if (h && h.distance < bd - (MV.item(home[K.put][i][0]).rug ? .5 : 0)) { bd = h.distance; best = i; } }); return best; },
     clampTo(id, x, z, r) { const it = MV.item(id), s = v => Math.round(v * 4) / 4; if (it.wall) { const m = W / 2 - it.w / 2; return [clamp(s(x), -m, m), 0]; } const [w, d] = size(it, r); return [clamp(s(x), -(W - w) / 2, (W - w) / 2), clamp(s(z), -(D - d) / 2, (D - d) / 2)]; },
   };
   const place = (m, it, x, z, r) => { if (it.wall) { m.position.set(x, it.y, -D / 2 + .02); m.rotation.y = 0; } else { m.position.set(x, 0, z); m.rotation.y = r * PI / 2; } };
+  /* 계단. 1층에서는 뒤로 갈수록 올라가고, 2층에서는 뒤쪽 층계참에서 앞으로 내려가는 구멍이 보입니다. */
+  const stairs = k => {
+    const x = W / 2 + BAY / 2, R = MV.ROOFS[home.rf], n = 9, step = (i, y, z, l, h0) => { const h = y - h0; k.add(rbox(BAY - .06, h, l, .03), i % 2 ? '#e8c79a' : '#dfb985', { x, y: h0 + h / 2, z }); k.add(rbox(BAY, .07, l + .08, .03), '#a9714b', { x, y: y + .015, z: z + .03 }); k.add(rbox(.95, .02, l + .02, .01), R, { x, y: y + .06, z: z + .02 }); };
+    const post = (px, y, z, h = .95) => { k.add(cyl(.045, .05, h, 8), cream, { x: px, y: y + h / 2, z }); k.add(ball(.075, 9, 7), yel, { x: px, y: y + h + .03, z }); }, rail = (a, b) => { const v = new T.Vector3().subVectors(b, a), q = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.clone().normalize())); k.add(caps(.055, v.length()), '#a9714b', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, rx: q.x, ry: q.y, rz: q.z }); }, V = (a, b, c) => new T.Vector3(a, b, c), px = W / 2 + .02;
+    if (floor === 1) {
+      const l = (zs - zt) / n; for (let i = 0; i < n; i++) step(i, (i + 1) / n * UPH, zs - (i + .5) * l, l, 0); k.add(rbox(BAY, UPH, zt + D / 2, .03), '#dfb985', { x, y: UPH / 2, z: (zt - D / 2) / 2 }); k.add(rbox(BAY, .08, zt + D / 2 + .06, .03), '#a9714b', { x, y: UPH + .02, z: (zt - D / 2) / 2 + .03 });
+      for (let i = 0; i <= 4; i++) { const t = i / 4; post(px, UPH * t, zs + .1 - (zs - zt) * t); } rail(V(px, .92, zs + .1), V(px, UPH + .92, zt + .1));
+    } else {
+      const N = 7, l = .489, dh = UPH / 9; for (let i = 0; i < N && hz + (i + 1) * l < D / 2 + .1; i++) step(i, -(i + 1) * dh, hz + (i + .5) * l, l, -(i + 1) * dh - .5); k.add(rbox(BAY, .34, .12, .03), '#a9714b', { x, y: -.17, z: hz - .04 }); [W / 2 - .06, X1].forEach(q => k.add(rbox(.12, 2.6, D / 2 - hz, .03), '#c79c6d', { x: q, y: -1.31, z: (D / 2 + hz) / 2 }));
+      const m = Math.max(3, Math.round((D / 2 - hz) / 1.1)); for (let i = 0; i <= m; i++) post(px, 0, hz + .08 + (D / 2 - hz - .16) * i / m); rail(V(px, .92, hz + .08), V(px, .92, D / 2 - .08));
+    }
+    const label = floor === 1 ? '2층 ↑' : '1층 ↓'; room.add(MV.panel(MV.canvasTex(256, 110, (g, w, h) => { g.fillStyle = '#fff3d6'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 24); g.fill(); g.strokeStyle = R; g.lineWidth = 8; g.stroke(); g.fillStyle = '#7c4b33'; g.font = `62px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, h / 2 + 4); }), 1.15, .49, floor === 1 ? { x, y: UPH + .95 > WH - .3 ? WH - .55 : UPH + .95, z: -D / 2 + .06, clear: 1 } : { x, y: 3.1, z: -D / 2 + .06, clear: 1 }));
+  };
   const shell = () => {
     if (room) { scene.remove(room); room.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.material !== MV.paint() && o.material !== skyM) { o.material.map?.dispose(); o.material.dispose(); } } }); } room = new T.Group(); scene.add(room);
     const pl = (w, h, m, x, y, z, rx, ry) => { const q = new T.Mesh(new T.PlaneGeometry(w, h), m); q.position.set(x, y, z); q.rotation.set(rx, ry, 0); q.receiveShadow = true; room.add(q); };
-    pl(W, D, surface(home.fl, W, D), 0, 0, 0, -PI / 2, 0); pl(W, WH, surface(home.wp, W, WH), 0, WH / 2, -D / 2, 0, 0); pl(D, WH, surface(home.wp, D, WH), -W / 2, WH / 2, 0, 0, PI / 2); pl(D, WH, surface(home.wp, D, WH), W / 2, WH / 2, 0, 0, -PI / 2);
-    const k = new Kit(), base = (w, x, z, ry) => k.at(x, 0, z, ry, 1, k => { k.add(rbox(w, .3, .1, .03), cream, { y: .15, z: .04 }); k.add(rbox(w, .2, .16, .05), cream, { y: WH, z: .02 }); }); base(W, 0, -D / 2, 0); base(D, -W / 2, 0, PI / 2); base(D, W / 2, 0, -PI / 2);
-    k.add(rbox(W + .5, .4, .3, .05), wood, { y: -.2, z: D / 2 + .15 }); [-1, 1].forEach(s => { k.add(rbox(.24, WH + .1, D + .3, .05), '#e9d3ab', { x: s * (W / 2 + .14), y: WH / 2 }); k.at(s * W / 2, 2.3, -.4, -s * PI / 2, 1, k => { k.add(rbox(1.7, 1.5, .1, .05), cream, { z: .02 }); k.add(rbox(1.9, .1, .3, .03), cream, { y: -.8, z: .12 }); [-1, 1].forEach(q => k.add(rbox(.3, 1.7, .12, .05), MV.ROOFS[home.rf], { x: q * .92, z: .1 })); k.add(rbox(.07, 1.3, .06, .02), cream, { z: .08 }); }); const m = new T.Mesh(new T.PlaneGeometry(1.4, 1.22), skyM); m.position.set(s * (W / 2 - .08), 2.3, -.4); m.rotation.y = -s * PI / 2; room.add(m); }); k.add(rbox(W + .5, WH + .1, .2, .05), '#e9d3ab', { y: WH / 2, z: -D / 2 - .13 });
+    const wp = home[K.wp], fl = home[K.fl], bw = X1 + W / 2, bx = (X1 - W / 2) / 2; pl(W, D, surface(fl, W, D), 0, 0, 0, -PI / 2, 0); pl(bw, WH, surface(wp, bw, WH), bx, WH / 2, -D / 2, 0, 0); pl(D, WH, surface(wp, D, WH), -W / 2, WH / 2, 0, 0, PI / 2); pl(D, WH, surface(wp, D, WH), X1, WH / 2, 0, 0, -PI / 2);
+    if (two) { const l = floor === 2 ? hz + D / 2 : D; pl(BAY, l, surface(fl, BAY, l), W / 2 + BAY / 2, 0, -D / 2 + l / 2, -PI / 2, 0); }
+    const k = new Kit(), base = (w, x, z, ry) => k.at(x, 0, z, ry, 1, k => { k.add(rbox(w, .3, .1, .03), cream, { y: .15, z: .04 }); k.add(rbox(w, .2, .16, .05), cream, { y: WH, z: .02 }); }); base(bw, bx, -D / 2, 0); base(D, -W / 2, 0, PI / 2); base(D, X1, 0, -PI / 2); if (two) stairs(k);
+    if (floor === 2 && two) { k.add(rbox(W + .3, .4, .3, .05), wood, { x: -.1, y: -.2, z: D / 2 + .15 }); } else k.add(rbox(bw + .5, .4, .3, .05), wood, { x: bx, y: -.2, z: D / 2 + .15 }); [-1, 1].forEach(s => { const wx = s < 0 ? -W / 2 : X1, wz = s > 0 && two && floor === 1 ? zs + 1.25 : -.4; k.add(rbox(.24, WH + .1, D + .3, .05), '#e9d3ab', { x: wx + s * .14, y: WH / 2 }); k.at(wx, 2.3, wz, -s * PI / 2, 1, k => { k.add(rbox(1.7, 1.5, .1, .05), cream, { z: .02 }); k.add(rbox(1.9, .1, .3, .03), cream, { y: -.8, z: .12 }); [-1, 1].forEach(q => k.add(rbox(.3, 1.7, .12, .05), MV.ROOFS[home.rf], { x: q * .92, z: .1 })); k.add(rbox(.07, 1.3, .06, .02), cream, { z: .08 }); }); const m = new T.Mesh(new T.PlaneGeometry(1.4, 1.22), skyM); m.position.set(wx - s * .08, 2.3, wz); m.rotation.y = -s * PI / 2; room.add(m); }); k.add(rbox(bw + .5, WH + .1, .2, .05), '#e9d3ab', { x: bx, y: WH / 2, z: -D / 2 - .13 });
+    if (floor === 2) { room.add(k.mesh()); return; }
     /* 문 옆의 방명록 책상. 소품을 놓는 바닥 바깥에 있어서 꾸미기를 가리지 않습니다. */
     if (MV.guestbook) k.at(1.8, 0, D / 2 + .62, 0, 1, k => { k.add(rbox(1.3, .4, .8, .08), wood, { y: -.2 }); k.add(cyl(.26, .3, .06, 20), '#8f5a3d', { y: .03 }); k.add(cyl(.06, .08, .72, 10), '#8f5a3d', { y: .4 }); k.add(rbox(.86, .06, .58, .03), '#a9714b', { y: .8, rx: .3 }); k.add(rbox(.72, .035, .48, .02), '#ff6f59', { y: .85, rx: .3 }); [-1, 1].forEach(s => { k.add(rbox(.33, .035, .43, .012), '#fffdf4', { x: s * .165, y: .885, rx: .3, rz: s * .08 }); for (let i = 0; i < 4; i++) k.add(rbox(.22, .006, .014, .002), '#b9c4c6', { x: s * .165, y: .935 - i * .022, z: -.105 + i * .078, rx: .3, rz: s * .08 }); }); k.add(cyl(.014, .014, .3, 6), '#ffc145', { x: .3, y: .96, z: .02, rz: -.9, rx: .3 }); k.add(cyl(.07, .055, .14, 12), '#2c918b', { x: -.53, y: .07, z: .1 }); [0, 1, 2].forEach(i => k.add(ball(.05, 8, 6), ['#ff8fab', '#ffd34f', '#fff'][i], { x: -.53 + Math.cos(i * 2.1) * .05, y: .2, z: .1 + Math.sin(i * 2.1) * .05 })); });
     room.add(k.mesh()); if (MV.guestbook) room.add(MV.panel(MV.canvasTex(240, 84, (g, w, h) => { g.fillStyle = '#fff3d6'; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 18); g.fill(); g.strokeStyle = '#8f5a3d'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#7c4b33'; g.font = `50px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('방명록', w / 2, h / 2 + 2); }), .8, .28, { x: 1.8, y: .56, z: D / 2 + .98, clear: 1 })); room.add(MV.panel(MV.canvasTex(320, 150, (g, w, h) => { g.fillStyle = '#d9543f'; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 24); g.fill(); g.strokeStyle = '#fff3d6'; g.lineWidth = 6; g.beginPath(); g.roundRect(15, 15, w - 30, h - 30, 16); g.stroke(); g.fillStyle = '#fff'; g.font = `48px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('나가는 곳', w / 2, h / 2 + 3); }), 1.7, .8, { y: .03, z: D / 2 - .45, rx: -PI / 2, clear: 1 }));
   };
   const fill = () => {
     items.forEach(m => things.remove(m)); items = []; Z.seats.length = 0; Z.solids.length = 0;
-    Z.solids.push({ x0: -20, x1: -W / 2, z0: -20, z1: 20 }, { x0: W / 2, x1: 20, z0: -20, z1: 20 }, { x0: -20, x1: 20, z0: -20, z1: -D / 2 }, { x0: -20, x1: -1.05, z0: D / 2, z1: 20 }, { x0: 1.05, x1: 20, z0: D / 2, z1: 20 });
-    home.put.forEach(([id, x, z, r]) => {
+    Z.solids.push({ x0: -20, x1: -W / 2, z0: -20, z1: 20 }, { x0: X1, x1: 20, z0: -20, z1: 20 }, { x0: -20, x1: 20, z0: -20, z1: -D / 2 }); if (floor === 1) Z.solids.push({ x0: -20, x1: -1.05, z0: D / 2, z1: 20 }, { x0: 1.05, x1: 20, z0: D / 2, z1: 20 }); if (two) Z.solids.push(floor === 1 ? { x0: W / 2 - .05, x1: W / 2 + .1, z0: -20, z1: zs + .1 } : { x0: W / 2 - .05, x1: W / 2 + .1, z0: hz, z1: 20 });
+    home[K.put].forEach(([id, x, z, r]) => {
       const it = MV.item(id), m = MV.makeItem(id); place(m, it, x, z, r); things.add(m); items.push(m); if (it.wall || it.rug) return;
       const [w, d] = size(it, r), tiny = id === 'cushion'; if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
       (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
     });
   };
   return Z;
+};
+
+/* 다른 모양의 집으로 바꿀 때: 새 방에 들어가는 소품만 남깁니다. 나머지는 놓지 않은 것이 되어 보관함에 들어갑니다. */
+MV.refit = (h, k) => {
+  const M = MV.HOMES[k], fit = (list, room, floor) => !room ? [] : (list || []).filter(([id, x, z, r]) => { const it = MV.item(id), [W, D] = room, e = .02; if (it.wall) return Math.abs(x) + it.w / 2 <= W / 2 + e; const [w, d] = size(it, r); if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e) return false; return it.rug || !((floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) || (M.up && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < -D / 2 + 1.5 : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3))); });
+  const put = fit(h.put, M.room, 1), put2 = fit(h.put2, M.up, 2); return { put, put2, lost: h.put.length + (h.put2 || []).length - put.length - put2.length };
 };
 
 /* ---------- 작은 그림 ---------- 가게와 집 짓기 창에 쓰는 3D 미리 보기 */

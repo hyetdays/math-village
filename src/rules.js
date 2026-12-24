@@ -1,22 +1,24 @@
 /* 점수, 값, 자료 다듬기 규칙 */
 /* 게임(public/js)의 값과 같아야 합니다. test/check.mjs 가 확인합니다. */
 export const POINTS = { e34: 10, e56: 20, m12: 30, m3: 40, h1: 50, h23: 60 };
-export const HOUSES = [100, 200, 400];
+export const HOUSES = [100, 200, 400, 140, 240, 260, 300, 320, 460, 520, 700, 420, 300, 420, 300, 300];
+/* 2층이 있는 집, 계절에만 새로 지을 수 있는 집: [처음 달, 마지막 달] */
+export const UP = [2, 8, 9, 10, 11, 13], HOUSE_SALE = { 11: [12, 2], 12: [12, 1], 13: [3, 5], 14: [6, 8], 15: [9, 11] };
 export const PRICES = { chair: 20, table: 30, desk: 50, bed: 80, sofa: 70, shelf: 60, closet: 60, fire: 120, cook: 110, pot: 10, plant: 30, lamp: 30, globe: 40, fish: 60, tv: 90, piano: 150, bear: 40, xmas: 70, rugr: 30, rugs: 30, cushion: 20, solids: 50, abacus: 60, board: 50, spiral: 80, mobius: 120, scope: 90, robot: 140, frame: 40, clock: 30, neon: 100, times: 30, flags: 30, wshelf: 40, w1: 30, w2: 30, w3: 40, w4: 50, f1: 30, f2: 40, f3: 40, f4: 30,
   snowman: 40, koch: 60, starlight: 40, tanger: 50, socks: 30, boxes: 50, w5: 40, kite: 40, tteok: 40, cardio: 30, cherry: 70, tulips: 30, rose5: 60, butter: 40, picnic: 30, pie: 40, w6: 40, green: 80, carna: 30, melon: 30, fan: 50, sunbed: 80, shell: 40, wave: 60, w7: 40, bingsu: 40, tube: 40, jar: 50, pumps: 40, maple: 70, ginkgo: 60, acorn: 30, moon: 60, w8: 40, owl: 50, scare: 40, potato: 50 };
 /* 계절 상품을 파는 달: [처음, 마지막]. 표에 없는 것은 늘 팝니다. */
 export const SALE = { snowman: [12, 2], koch: [12, 2], starlight: [12, 2], tanger: [12, 2], socks: [12, 2], boxes: [12, 2], w5: [12, 2], kite: [1, 2], tteok: [1, 2], cardio: [2, 2], cherry: [3, 5], tulips: [3, 5], rose5: [3, 5], butter: [3, 5], picnic: [3, 5], pie: [3, 5], w6: [3, 5], green: [4, 5], carna: [5, 5], melon: [6, 8], fan: [6, 8], sunbed: [6, 8], shell: [6, 8], wave: [6, 8], w7: [6, 8], bingsu: [7, 8], tube: [7, 8], jar: [8, 8], pumps: [9, 11], maple: [9, 11], ginkgo: [9, 11], acorn: [9, 11], moon: [9, 11], w8: [9, 11], owl: [10, 11], scare: [10, 11], potato: [11, 11] };
 /* 한국 날짜의 달 */
 export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
-export const onSale = (id, m) => { const s = Object.hasOwn(SALE, id) && SALE[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
+export const onSale = (id, m, T = SALE) => { const s = Object.hasOwn(T, id) && T[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 40;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '11';
+export const VERSION = '12';
 /* 섬 하나에 공터 8곳. 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, PLOTS = PER * ISLES;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, Math.ceil(p / PER)); }); while (n < ISLES && n * PER - used.size < 3) n++; return n; };
-/* 장소 이름: 바깥 v, v2~v25 / 카페 c / 집 h1~h200 */
-export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 'v' || /^v([2-9]|1\d|2[0-5])$/.test(s) || (/^h[1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
+/* 장소 이름: 바깥 v, v2~v25 / 카페 c / 바다 s / 집 1층 h1~h200, 2층 u1~u200 */
+export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || s === 'v' || /^v([2-9]|1\d|2[0-5])$/.test(s) || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
 
 export const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, int = (v, a, b) => Math.floor(num(v, a, b, a));
 const BAD = /시\s*발|씨\s*발|ㅅㅂ|병\s*신|ㅂㅅ|개\s*새\s*끼|좆|지\s*랄|fuck|shit|bitch/gi;
@@ -27,17 +29,19 @@ export const lookOf = a => [6, 9, 8, 8, 6].map((n, i) => int(Array.isArray(a) ? 
 
 /* 집 자료 다듬기. 가지고 있는 것보다 많이 놓을 수 없습니다. */
 export const cleanHome = h => {
-  if (!h || typeof h !== 'object') return null; const own = {}, put = [], left = {};
+  if (!h || typeof h !== 'object') return null; const own = {}, left = {}, top = HOUSES.length - 1, k = int(h.k, 0, top), hs = [...new Set([...(Array.isArray(h.hs) ? h.hs.slice(0, 50).map(v => int(v, 0, top)) : []), k])].sort((a, b) => a - b);
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (Object.hasOwn(PRICES, id) && int(n, 0, 99)) left[id] = own[id] = int(n, 0, 99);
-  for (const p of Array.isArray(h.put) ? h.put.slice(0, MAX_PUT) : []) if (Array.isArray(p) && !/^[wf]\d$/.test(p[0]) && left[p[0]] > 0) { left[p[0]]--; put.push([p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]); }
+  const list = l => { const put = []; for (const p of Array.isArray(l) ? l.slice(0, MAX_PUT) : []) if (Array.isArray(p) && !/^[wf]\d$/.test(p[0]) && left[p[0]] > 0) { left[p[0]]--; put.push([p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]); } return put; };
   const paper = (v, c) => v === c + '0' || (typeof v === 'string' && v[0] === c && own[v]) ? v : c + '0';
-  return { plot: int(h.plot, 0, PLOTS), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k: int(h.k, 0, HOUSES.length - 1), wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), own, put };
+  return { plot: int(h.plot, 0, PLOTS), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: UP.includes(k) ? list(h.put2) : [] };
 };
 /* 선물할 수 있는 것은 벽지와 바닥을 뺀 소품입니다. 선물이 아니면 0 */
 export const giftPrice = id => Object.hasOwn(PRICES, id) && !/^[wf]\d$/.test(id) ? PRICES[id] : 0;
 /* 보관함에 있는(놓지 않은) 개수 */
-export const stock = (h, id) => h ? (h.own[id] || 0) - h.put.filter(p => p[0] === id).length : 0;
-export const spent = h => h ? HOUSES[h.k] + Object.entries(h.own).reduce((s, [id, n]) => s + PRICES[id] * n, 0) : 0;
+export const stock = (h, id) => h ? (h.own[id] || 0) - [...h.put, ...(h.put2 || [])].filter(p => p[0] === id).length : 0;
+/* 지금까지 낸 가장 비싼 집값. 그 값 안에서는 지어 본 적 있는 모양이나 지금 파는 모양으로 자유롭게 바꿀 수 있습니다. */
+export const paidHome = h => Math.max(...(h.hs || []).map(k => HOUSES[k]), HOUSES[h.k]);
+export const spent = h => h ? paidHome(h) + Object.entries(h.own).reduce((s, [id, n]) => s + PRICES[id] * n, 0) : 0;
 
 /* 출석 도장: 하루에 한 번. 카드 한 장이 7칸이고, 6번까지는 5점, 7번째는 20점(한 장에 50점). 지갑에만 들어가고 순위에는 더하지 않습니다. */
 export const STAMPS = [5, 5, 5, 5, 5, 5, 20];

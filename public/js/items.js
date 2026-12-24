@@ -13,10 +13,25 @@ const flat = (t, r) => { const m = new T.Mesh(new T.CircleGeometry(r, 44), new T
 
 /* ---------- 집 ---------- */
 MV.HOMES = [
-  { n: '통나무 오두막', p: 100, w: 5, d: 4.2, room: [8, 7], note: '작고 아늑한 방' },
-  { n: '벽돌집', p: 200, w: 5.8, d: 4.6, room: [10, 8], note: '넉넉한 방' },
-  { n: '이층집', p: 400, w: 6.2, d: 4.8, room: [12, 9], note: '가장 넓은 방' },
+  { n: '통나무 오두막', p: 100, w: 5, d: 4.2, room: [8, 7], h: 5 },
+  { n: '벽돌집', p: 200, w: 5.8, d: 4.6, room: [10, 8], h: 5 },
+  { n: '이층집', p: 400, w: 6.2, d: 4.8, room: [12, 9], up: [12, 9], h: 7 },
+  { n: '캠핑 텐트', p: 140, w: 5.2, d: 4.4, room: [8, 7], h: 4 },
+  { n: '버섯집', p: 240, w: 5.4, d: 4.6, room: [10, 8], h: 5 },
+  { n: '주사위집', p: 260, w: 4.9, d: 4.9, room: [10, 8], h: 4.8 },
+  { n: '고양이집', p: 300, w: 5.6, d: 4.6, room: [10, 8], h: 5 },
+  { n: '피라미드집', p: 320, w: 6.2, d: 4.8, room: [11, 8], h: 5 },
+  { n: '나무집', p: 460, w: 5, d: 4.4, room: [9, 8], up: [10, 7], h: 7.6 },
+  { n: '로켓집', p: 520, w: 4.8, d: 4.6, room: [9, 8], up: [9, 8], h: 7.6 },
+  { n: '성', p: 700, w: 6.2, d: 4.8, room: [12, 9], up: [12, 9], h: 7.6 },
+  { n: '눈사람집', p: 420, w: 5.4, d: 5.2, room: [10, 8], up: [8, 7], h: 7.6, s: [12, 2] },
+  { n: '과자집', p: 300, w: 5.6, d: 4.6, room: [10, 8], h: 5, s: [12, 1] },
+  { n: '딸기 케이크집', p: 420, w: 5.6, d: 4.7, room: [11, 8], up: [9, 7], h: 6.6, s: [3, 5] },
+  { n: '수박집', p: 300, w: 5.8, d: 4.6, room: [10, 8], h: 4.6, s: [6, 8] },
+  { n: '호박집', p: 300, w: 5.2, d: 4.8, room: [10, 8], h: 4.6, s: [9, 11] },
 ];
+/* 지금까지 낸 가장 비싼 집값. 그 값 안에서는 다른 모양으로 자유롭게 바꿀 수 있습니다. hs: 지어 본 집의 번호 */
+MV.paidHome = h => h ? Math.max(...(h.hs || []).map(k => MV.HOMES[k].p), MV.HOMES[h.k].p) : 0;
 MV.WALLS = ['#f3d9a8', '#ffb7a3', '#a9d8cd', '#b9cdf2', '#fffaf0', '#d9b48c'];
 MV.ROOFS = ['#d9543f', '#1f7f7c', '#3f66b8', '#8f6ad1', '#e39a2c', '#4b5a66'];
 
@@ -102,21 +117,22 @@ const ISLE = [
 MV.isle = n => { if (n <= 1) return { ...ISLE[0], id: 1 }; const i = (n - 2) % (ISLE.length - 1), again = Math.floor((n - 2) / (ISLE.length - 1)); return { ...ISLE[i + 1], n: ISLE[i + 1].n + (again ? ` ${again + 1}` : ''), id: n }; };
 /* 바깥 장소 이름 → 섬 번호 (바깥이 아니면 0), 섬 번호 → 장소 이름 */
 MV.outside = s => s === 'v' ? 1 : /^v([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleZone = n => n > 1 ? 'v' + n : 'v';
-MV.goodZone = s => typeof s === 'string' && (s === 'c' || MV.outside(s) > 0 || (/^h[1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.PER * MV.ISLES));
+/* 장소 이름: 바깥 v, v2… / 카페 c / 바다 s / 집 1층 h1~h200, 2층 u1~u200 */
+MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.PER * MV.ISLES)); MV.homeAt = s => /^[hu]\d/.test(s) ? +s.slice(1) : 0;
 
 /* ---------- 집 자료 다듬기 ----------
- * { plot, t: 지은 때, v: 마지막으로 고친 때, k: 집 종류, wl·rf: 색, wp·fl: 벽지·바닥, own: {소품: 개수}, put: [[소품, x, z, 방향]] } */
+ * { plot, t: 지은 때, v: 마지막으로 고친 때, k: 집 종류, hs: 지어 본 집들, wl·rf: 색, wp·fl: 벽지·바닥, own: {소품: 개수}, put: [[소품, x, z, 방향]], 2층은 wp2·fl2·put2 } */
 const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, int = (v, a, b) => Math.floor(num(v, a, b, a));
 MV.cleanHome = h => {
-  if (!h || typeof h !== 'object') return null; const own = {}, put = [];
+  if (!h || typeof h !== 'object') return null; const own = {}, k = int(h.k, 0, MV.HOMES.length - 1), hs = [...new Set([...(Array.isArray(h.hs) ? h.hs.slice(0, 50).map(v => int(v, 0, MV.HOMES.length - 1)) : []), k])].sort((a, b) => a - b);
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (byId.has(id)) own[id] = int(n, 0, 99);
-  for (const p of Array.isArray(h.put) ? h.put.slice(0, MV.MAX_PUT) : []) if (Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper) put.push([p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]);
+  const list = l => (Array.isArray(l) ? l.slice(0, MV.MAX_PUT) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]);
   const paper = (v, c) => typeof v === 'string' && v[0] === c && MV.PAPER[v] ? v : c + '0';
-  return { plot: int(h.plot, 0, MV.PER * MV.ISLES), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k: int(h.k, 0, 2), wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), own, put };
+  return { plot: int(h.plot, 0, MV.PER * MV.ISLES), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [] };
 };
 /* 지금까지 쓴 점수: 집값 + 산 소품값 */
-MV.spent = h => h ? MV.HOMES[h.k].p + Object.entries(h.own).reduce((s, [id, n]) => s + (byId.get(id)?.p || 0) * n, 0) : 0;
-MV.stock = (h, id) => (h.own[id] || 0) - h.put.filter(p => p[0] === id).length;
+MV.spent = h => h ? MV.paidHome(h) + Object.entries(h.own).reduce((s, [id, n]) => s + (byId.get(id)?.p || 0) * n, 0) : 0;
+MV.stock = (h, id) => (h.own[id] || 0) - [...h.put, ...(h.put2 || [])].filter(p => p[0] === id).length;
 
 /* 소품 하나의 3D 모델. 한 번 만든 뒤에는 모양을 함께 씁니다. */
 const protos = new Map();
