@@ -6,7 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { OTTER, otterAt, gemAt, todayIsle } from './finds.js';
-import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE } from './rules.js';
+import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, PETS, isPet } from './rules.js';
 
 const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
 
@@ -150,7 +150,7 @@ export class Village extends DurableObject {
     this.sql.exec('UPDATE players SET mu = ? WHERE id = ?', mu, id); this.mine(id, (w, b) => { b.mu = mu; if (b.p?.say) { delete b.p.say; this.all({ t: 'p', k: b.k, by: id, d: { say: null } }, w); } this.keep(w, b); this.send(w, { t: 'mute', mu }); });
   }
   rename(id) {
-    const r = this.row(id), n = nameOf(''); if (!r) return; if (r.home?.nm) { delete r.home.nm; this.sql.exec('UPDATE players SET home = ? WHERE id = ?', JSON.stringify(r.home), id); if (r.n === n) this.all({ t: 'house', id, n, h: r.home }); } if (r.n === n) return; this.sql.exec('UPDATE players SET n = ?, bn = ? WHERE id = ?', n, r.n, id); this.mine(id, (w, b) => { if (b.p) { b.p.n = n; this.keep(w, b); this.all({ t: 'p', k: b.k, by: id, d: { n } }, w); } });
+    const r = this.row(id), n = nameOf(''); if (!r) return; if (r.home?.nm || Object.values(r.home?.pets || {}).some(p => p.n)) { delete r.home.nm; for (const k in r.home.pets) r.home.pets[k].n = ''; this.sql.exec('UPDATE players SET home = ? WHERE id = ?', JSON.stringify(r.home), id); if (r.n === n) this.all({ t: 'house', id, n, h: r.home }); } if (r.n === n) return; this.sql.exec('UPDATE players SET n = ?, bn = ? WHERE id = ?', n, r.n, id); this.mine(id, (w, b) => { if (b.p) { b.p.n = n; this.keep(w, b); this.all({ t: 'p', k: b.k, by: id, d: { n } }, w); } });
     if (r.pt) this.all({ t: 'score', id, n, pt: r.pt, sv: r.sv }); if (r.home) this.all({ t: 'house', id, n, h: r.home });
   }
 
@@ -258,6 +258,9 @@ export class Village extends DurableObject {
       if (r.mu > now || m.h.nm === undefined) { delete h.nm; if (o?.nm) h.nm = o.nm; }
       if (o) { h.hs = [...new Set([...(o.hs || [o.k]), h.k])].sort((x, y) => x - y); for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else { h.t = now; h.hs = [h.k]; }
       if (!(o && (o.hs || [o.k]).includes(h.k)) && !onSale(h.k, this.month(now), HOUSE_SALE)) return no('season');
+      /* 동물 친구는 여기서 늘지 않습니다(입양은 adopt). 이름만 바꿀 수 있고, 쉬는 중이거나 이름을 모르는 예전 게임이면 있던 이름을 지킵니다 */
+      for (const id in h.own) if (isPet(id)) { if (!o?.own[id]) { delete h.own[id]; delete h.pets?.[id]; for (const p of ['put', 'put2']) h[p] = h[p].filter(x => x[0] !== id); continue; } h.own[id] = o.own[id]; const was = o.pets?.[id] || { n: '', d: 0 }, name = h.pets?.[id]?.n; (h.pets ||= {})[id] = { n: r.mu > now || !m.h.pets || !name ? was.n : name, d: was.d }; }
+      if (h.pets && !Object.keys(h.pets).length) delete h.pets; if (h.pal && (!h.own[h.pal] || stock(h, h.pal) < 1)) delete h.pal;
       /* 계절 상품은 파는 달에만 새로 살 수 있습니다. 이미 가진 것은 그대로 둡니다. */
       for (const id in h.own) if (h.own[id] > (o?.own[id] || 0) && !onSale(id, this.month(now))) return no('season');
       if (!h.plot) return no('plot'); if (spent(h) + r.gv > r.pt) return no('poor');
@@ -266,6 +269,12 @@ export class Village extends DurableObject {
         if (used.includes(h.plot)) return no('taken'); if (h.plot > openIsles(used) * PER) return no('plot');
       }
       h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); return;
+    }
+    /* 입양: 집이 있어야 하고, 점수는 들지 않습니다. 하루(한국 날짜)에 한 친구, 종류마다 한 번입니다. */
+    if (m.t === 'adopt') {
+      const r = this.row(a.id), h = r?.home, id = String(m.id), n = text(m.n, 8), d = this.day(now), no = why => this.send(ws, { t: 'noadopt', why, id }); if (!r || !isPet(id)) return;
+      if (!h?.plot) return no('home'); if (h.own[id]) return no('have'); if (r.mu > now) return no('mute'); if (!n) return no('name'); if (Object.values(h.pets || {}).some(p => p.d === d)) return no('day');
+      h.own[id] = 1; h.pets = { ...h.pets, [id]: { n, d } }; h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); this.send(ws, { t: 'adopted', id, n }); return;
     }
     /* 이사: 집과 소품을 그대로 가지고 빈 공터로. 점수는 들지 않고, 20초에 한 번만 할 수 있습니다. */
     if (m.t === 'move') {
@@ -284,8 +293,10 @@ export class Village extends DurableObject {
     }
     /* 선물 풀기: 소품이 내 보관함으로 들어갑니다. 집이 있어야 합니다. */
     if (m.t === 'open') {
-      const r = this.row(a.id), h = r?.home, g = this.sql.exec('SELECT item FROM gifts WHERE k = ? AND dest = ?', int(m.k, 0, 1e12), a.id).toArray()[0]; if (!r || !g) return; const p = giftPrice(g.item);
+      const r = this.row(a.id), h = r?.home, g = this.sql.exec('SELECT item, src FROM gifts WHERE k = ? AND dest = ?', int(m.k, 0, 1e12), a.id).toArray()[0]; if (!r || !g) return; const p = giftPrice(g.item);
       if (!h?.plot) return this.send(ws, { t: 'nogift', why: 'home', gv: r.gv, h }); if ((h.own[g.item] || 0) >= 99) return this.send(ws, { t: 'nogift', why: 'many', gv: r.gv, h });
+      /* 예전에 선물로 보낸 동물: 받는 사람의 가족이 되고, 보낸 사람은 냈던 점수를 돌려받습니다 */
+      if (isPet(g.item)) { h.own[g.item] ||= 1; h.pets = { ...h.pets, [g.item]: h.pets?.[g.item] || { n: '', d: 0 } }; h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); this.sql.exec('UPDATE players SET gv = gv - ? WHERE id = ?', PETS[g.item], g.src); const q = this.row(g.src); if (q) this.mine(g.src, (w2, b) => this.me(w2, b, q)); }
       this.sql.exec('DELETE FROM gifts WHERE k = ?', int(m.k, 0, 1e12)); if (p) { h.own[g.item] = (h.own[g.item] || 0) + 1; h.v = now; r.gv -= p; this.sql.exec('UPDATE players SET home = ?, gv = ?, t = ? WHERE id = ?', JSON.stringify(h), r.gv, now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); }
       this.mine(a.id, (w2, b) => this.me(w2, b, r)); this.send(ws, { t: 'got', item: g.item }); return;
     }
@@ -311,7 +322,7 @@ export class Village extends DurableObject {
     }
     /* 신고: 까닭과 함께, 서버가 가지고 있는 그 사람의 말이나 방명록 글을 붙입니다. 신고당한 사람에게는 누가 했는지 알리지 않습니다. */
     if (m.t === 'report') {
-      const r = this.row(a.id), id = String(m.id), q = this.row(id); if (!r || id === a.id) return; if (!q) { this.send(ws, { t: 'told', id }); return; } const g = m.k ? this.sql.exec('SELECT msg FROM notes WHERE k = ? AND src = ?', int(m.k, 0, 1e15), id).toArray()[0] : null; let msg = g?.msg || ''; if (!g) this.mine(id, (w, b) => { if (b.said) msg = b.said.join(' / '); }); if (!g && q.home?.nm) msg = [msg, `집 이름: ${q.home.nm}`].filter(Boolean).join(' / ');
+      const r = this.row(a.id), id = String(m.id), q = this.row(id); if (!r || id === a.id) return; if (!q) { this.send(ws, { t: 'told', id }); return; } const g = m.k ? this.sql.exec('SELECT msg FROM notes WHERE k = ? AND src = ?', int(m.k, 0, 1e15), id).toArray()[0] : null; let msg = g?.msg || ''; if (!g) this.mine(id, (w, b) => { if (b.said) msg = b.said.join(' / '); }); if (!g && q.home?.nm) msg = [msg, `집 이름: ${q.home.nm}`].filter(Boolean).join(' / '); if (!g) { const l = Object.values(q.home?.pets || {}).map(p => p.n).filter(Boolean); if (l.length) msg = [msg, `동물 이름: ${l.join(', ')}`].filter(Boolean).join(' / '); }
       if (await this.hub().file({ v: this.v, who: id, n: q.n, src: a.id, sn: r.n, why: int(m.why, 0, 3), kind: g ? 'note' : 'say', msg, ok: r.sv > 0 ? 1 : 0 }) && q.mu < now) this.hush(id, now + 864e5); this.send(ws, { t: 'told', id }); return;
     }
     /* 출석 도장. 들어온 점수는 gv에서 빼서 지갑에만 더합니다. */

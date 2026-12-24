@@ -28,7 +28,7 @@ const drawBuild = () => {
   const sz = M.room[0] * M.room[1]; $('bd-d').textContent = `${M.up ? '계단이 있는 2층집, ' : ''}${sz < 60 ? '아늑한 방' : sz < 100 ? '넉넉한 방' : '아주 넓은 방'}${M.s ? `, ${M.s[0]}월부터 ${M.s[1]}월까지만 지을 수 있어요` : ''}`;
   $('bd-types').querySelectorAll('button').forEach(n => { const i = +n.dataset.k, c = costOf(i), m = MV.HOMES[i], ok = canHouse(i), e = n.querySelector('em'); n.disabled = !ok; n.setAttribute('aria-pressed', B.k === i); e.textContent = !ok ? `${m.s[0]}월에 나와요` : h && i === h.k ? '지금 집' : c ? h ? `${won(c)} 더` : won(c) : '무료로 바꾸기'; e.className = ok && c > cash ? 'poor' : ''; });
   dots('bd-wall', MV.WALLS, 'wl', '벽 색'); dots('bd-roof', MV.ROOFS, 'rf', '지붕 색');
-  const lost = h && h.k !== B.k ? MV.refit(h, B.k).lost : 0; $('bd-fit').hidden = !lost; $('bd-fit').textContent = `새 방에 맞지 않는 소품 ${lost}개는 보관함에 넣어 둘게요. 사라지지 않아요.`;
+  const all = h && h.k !== B.k ? MV.refit(h, B.k) : null, lost = all?.lost || 0, away = !all ? 0 : [h.put, h.put2 || []].flat().filter(p => MV.PETS[p[0]]).length - [all.put, all.put2].flat().filter(p => MV.PETS[p[0]]).length, left = lost - away; $('bd-fit').hidden = !lost; $('bd-fit').textContent = [left && `새 방에 맞지 않는 소품 ${left}개는 보관함에 넣어 둘게요. 사라지지 않아요.`, away && `동물 친구 ${away}마리는 잠깐 산책을 나가요. ‘동물 친구’에서 다시 부를 수 있어요.`].filter(Boolean).join(' ');
   go.disabled = !can || same || cost > cash || !!taken; go.textContent = taken ? '방금 다른 집이 지어졌어요' : !can ? '지금은 지을 수 없는 집이에요' : cost > cash ? `${won(cost - cash)} 더 모으면 지을 수 있어요` : same ? '바꾼 것이 없어요' : !h ? `${won(cost)} 내고 짓기` : !h.plot ? cost ? `${won(cost)} 내고 여기에 짓기` : '여기로 옮겨 짓기' : cost ? `${won(cost)} 더 내고 바꾸기` : h.k !== B.k ? '이 집으로 바꾸기' : '색 바꾸기';
 };
 $('bd-go').onclick = () => {
@@ -39,7 +39,7 @@ $('bd-go').onclick = () => {
 
 /* ---------- 꾸미기 ---------- */
 let Z = null, cat = 's'; const D = MV.deco = { on: false, hold: null };
-const bag = () => MV.ITEMS.filter(i => !i.paper && MV.stock(home(), i.id) > 0);
+const bag = () => MV.ITEMS.filter(i => !i.paper && !i.pet && MV.stock(home(), i.id) > 0);
 D.open = zone => { Z = zone; D.on = true; cat = 's'; $('deco').hidden = false; document.body.classList.add('decorating'); draw(); bar(); $('dc-list').scrollTop = 0; };
 D.close = () => { if (!D.on) return; cancel(); D.on = false; $('deco').hidden = true; document.body.classList.remove('decorating'); document.activeElement?.blur?.(); };
 $('b-deco').onclick = () => { if (D.on) D.close(); else D.open(MV.game.me.zone); }; $('dc-x').onclick = D.close;
@@ -82,7 +82,7 @@ const take = it => {
 const lift = i => { const [id, x, z, r] = home()[Z.K.put][i]; D.hold = { id, idx: i, x, z, r, fresh: false }; show(); MV.sfx('pop'); };
 const show = () => { const q = D.hold; if (q && !q.paper) { q.ok = Z.fits(q.id, q.x, q.z, q.r, q.idx); Z.ghost(q.id, q.x, q.z, q.r, q.ok, q.idx); } bar(); };
 const bar = () => {
-  const q = D.hold, b = $('hold'); b.hidden = !q; document.body.classList.toggle('holding', !!q); if (!q) return; const it = MV.item(q.id); $('h-name').textContent = it.n; $('h-tip').textContent = q.paper ? '미리 보는 중이에요' : q.ok ? '끌어서 옮길 수 있어요' : '여기에는 놓을 수 없어요';
+  const q = D.hold, b = $('hold'); b.hidden = !q; document.body.classList.toggle('holding', !!q); if (!q) return; const it = MV.item(q.id); $('h-name').textContent = it.pet ? MV.petName(home(), it.id) : it.n; $('h-store').textContent = it.pet ? '산책 보내기' : '보관함에 넣기'; $('h-tip').textContent = q.paper ? '미리 보는 중이에요' : q.ok ? '끌어서 옮길 수 있어요' : '여기에는 놓을 수 없어요';
   $('h-turn').hidden = q.paper || it.wall; $('h-store').hidden = q.idx < 0; const p = $('h-put'); p.disabled = !q.paper && !q.ok; p.textContent = q.fresh ? `${won(it.p)} 내고 ${q.paper ? '바르기' : '놓기'}` : q.paper ? '바르기' : '여기 놓기';
 };
 const save = patch => net.setHome({ ...home(), ...patch });
@@ -92,7 +92,7 @@ const put = () => {
   const q = D.hold; if (!q || (!q.paper && !q.ok)) return; const h = home(), own = q.fresh ? { ...h.own, [q.id]: (h.own[q.id] || 0) + 1 } : h.own, list = h[Z.K.put].slice(); if (!q.paper) { const e = [q.id, q.x, q.z, q.r]; if (q.idx < 0) list.push(e); else list[q.idx] = e; }
   clearHold(); if (!save(q.paper ? { own, [q.paper]: q.id } : { own, [Z.K.put]: list })) { ui.toast(net.why || '점수가 모자라요'); Z.set(Z.owner, home()); return; } MV.sfx(q.fresh ? 'buy' : 'pop'); draw();
 };
-const store = () => { const q = D.hold; if (!q || q.idx < 0) return; const list = home()[Z.K.put].filter((_, i) => i !== q.idx); clearHold(); save({ [Z.K.put]: list }); MV.sfx('pop'); draw(); };
+const store = () => { const q = D.hold; if (!q || q.idx < 0) return; if (MV.item(q.id).pet) { const n = MV.petName(home(), q.id); setTimeout(() => ui.toast(`${n}${MV.josa(n, '이', '가')} 산책을 나갔어요. ‘동물 친구’에서 다시 부를 수 있어요`, 5500), 60); } const list = home()[Z.K.put].filter((_, i) => i !== q.idx); clearHold(); save({ [Z.K.put]: list }); MV.sfx('pop'); draw(); };
 const spin = () => { const q = D.hold; if (!q || q.paper || MV.item(q.id).wall) return; q.r = (q.r + 1) % 4; [q.x, q.z] = Z.clampTo(q.id, q.x, q.z, q.r); show(); };
 $('h-turn').onclick = spin; $('h-put').onclick = put; $('h-store').onclick = store; $('h-no').onclick = cancel;
 /* 화면을 끌 때: 바닥이나 뒷벽에서 가리키는 곳으로 */

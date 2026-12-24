@@ -33,8 +33,8 @@ MV.steps.push((dt, Z, mode) => {
   const d = net.today(), T = MV.todayIsle();
   if (n === T && met !== d && has(n) && stay > 3 && calm()) { met = d; hear(d); ui.toast('오늘의 섬에 왔어요! 오늘 여기서는 가게와 수달 점수가 두 배예요', 6500); }
   else if (n && n !== T && heard !== d && stay > (MV.newcomer?.() ? 60 : 7) && calm()) { hear(d); alone = 0; ui.toast(`오늘의 섬은 ${MV.isle(T).n}이에요! 가게와 수달 점수가 두 배예요`, 7500); }
-  /* 섬마다 다른 놀이터와 구조물이 생겼다는 소식은 한 번만 */
-  else if (n && news && stay > 14 && !MV.newcomer?.() && calm()) { news = false; try { localStorage.setItem(NEWS, '1'); } catch {} ui.toast('섬마다 다른 운동기구와 큰 구조물이 생겼어요! ‘다른 섬 가기’로 구경해 보세요', 6500); }
+  /* 섬마다 다른 놀이터와 구조물이 생겼다는 소식은 한 번만. 동물 친구 소식을 알린 날에는 겹치지 않게 다음에 알립니다 */
+  else if (n && news && !MV.petNews && stay > 14 && !MV.newcomer?.() && calm()) { news = false; try { localStorage.setItem(NEWS, '1'); } catch {} ui.toast('섬마다 다른 운동기구와 큰 구조물이 생겼어요! ‘다른 섬 가기’로 구경해 보세요', 6500); }
   /* 한 섬에만 오래 있으면 가끔 알려 줍니다 */
   if (n && told < 2) { alone += dt; if (alone > (told ? 420 : 75)) { alone = 0; told++; const l = []; for (let i = 1; i <= open(); i++) if (i !== n && !has(i)) l.push(i); const o = l.find(otter) || l[0]; if (o) ui.toast(`${MV.isle(o).n}에 가 본 적 있나요?${otter(o) ? ' 지금 수달이 와 있어요!' : ''} 왼쪽 위 ‘다른 섬 가기’를 눌러 보세요`, 7500); } }
 });

@@ -127,7 +127,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
     const key = [it.id, x, z].join(), s = poked.get(key) || { at: 0 }; poked.set(key, s);
     if (it.live) { const parts = new Map(); m.traverse(c => { if (c.name) parts.set(c.name, c); }); lives.push([it, n => parts.get(n), s]); }
     if (!it.touch) return; const [w, d] = it.wall ? [it.w, 0] : size(it, r), o = it.touch;
-    Z.spots.push({ x, z: it.wall ? -D / 2 + .5 : z, r: it.wall ? 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; MV.ui.toast(typeof o.say === 'function' ? o.say() : o.say[s.n % o.say.length], 5500); MV.play(o.snd || []); } });
+    Z.spots.push({ x, z: it.wall ? -D / 2 + .5 : z, r: it.wall ? 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: it.pet ? it.pet.act(MV.petName(home, it.id)) : o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; const t = typeof o.say === 'function' ? o.say() : o.say[s.n % o.say.length], nm = it.pet && home.pets?.[it.id]?.n; MV.ui.toast(nm ? `${nm}: ${t}` : t, 5500); MV.play(o.snd || []); } });
   };
   const fill = () => {
     items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0;
@@ -145,6 +145,13 @@ MV.buildHome = (plot, opt, floor = 1) => {
 MV.refit = (h, k) => {
   const M = MV.HOMES[k], fit = (list, room, floor) => !room ? [] : (list || []).filter(([id, x, z, r]) => { const it = MV.item(id), [W, D] = room, e = .02; if (it.wall) return Math.abs(x) + it.w / 2 <= W / 2 + e; const [w, d] = size(it, r); if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e) return false; return it.rug || !((floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) || (M.up && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < -D / 2 + 1.5 : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3))); });
   const put = fit(h.put, M.room, 1), put2 = fit(h.put2, M.up, 2); return { put, put2, lost: h.put.length + (h.put2 || []).length - put.length - put2.length };
+};
+
+/* 방에 들어가 보지 않고 빈 자리 찾기(바닥에 놓는 것만). 가운데에서 가까운 곳부터 봅니다. */
+MV.freeSpot = (h, floor, id) => {
+  const M = MV.HOMES[h.k], room = floor === 2 ? M.up : M.room, list = (floor === 2 ? h.put2 : h.put) || [], it = MV.item(id); if (!room) return null; const [W, D] = room, e = .02, w = it.w, d = it.d, c = [];
+  for (let x = -Math.floor(W / 2 * 4) / 4; x <= W / 2; x += .25) for (let z = -Math.floor(D / 2 * 4) / 4; z <= D / 2; z += .25) { if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e || (floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) || (M.up && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < -D / 2 + 1.5 : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3))) continue; c.push([x, z]); }
+  return c.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).find(([x, z]) => !list.some(p => { const o = MV.item(p[0]); if (o.wall || o.rug) return false; const [a, b] = size(o, p[3]); return Math.abs(p[1] - x) < (a + w) / 2 - e && Math.abs(p[2] - z) < (b + d) / 2 - e; })) || null;
 };
 
 /* ---------- 작은 그림 ---------- 가게와 집 짓기 창에 쓰는 3D 미리 보기 */

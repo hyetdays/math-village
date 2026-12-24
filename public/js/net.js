@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '26', fresh = v => {
+let due = false; const VER = '27', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -81,6 +81,10 @@ net.notes = (to, before) => ask('notes', { t: 'notes', to, b: before || 0 }) && 
 const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: MV.veil(String(o.msg ?? '').slice(0, 80)), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });
 /* 출석 도장. last: 마지막으로 찍은 날, n: 지금까지 찍은 수. 결과는 onStamp로 옵니다. */
 MV.STAMPS = [5, 5, 5, 5, 5, 5, 20]; net.att = null; net.today = () => Math.floor((Date.now() + (MV.clockGap || 0) + 324e5) / 864e5); net.stamp = () => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('stamp', { t: 'stamp' }); };
+/* 그 사람의 집. 데리고 다니는 동물과 이름을 알아볼 때 씁니다 */
+net.homeOf = id => id === net.id ? me.home : houses.get(id)?.h || null;
+/* 동물 친구 입양하기. 결과는 onPet으로 옵니다. */
+net.adopt = (id, n) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('adopt', { t: 'adopt', id, n }); };
 net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('open', { t: 'open', k }, me.box.find(g => g.k === k)?.item); return true; };
 const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: MV.veil(String(g.msg ?? '').slice(0, 30)) }));
 
@@ -116,6 +120,7 @@ const hear = {
   nogift: m => { asks.delete('gift'); asks.delete('open'); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   mute: m => { net.mute = num(m.mu, 0, 1e15); cb.onSafe?.('mute', m); }, told: m => { asks.delete('report'); cb.onSafe?.('told', m); }, cases: m => { net.cases = (Array.isArray(m.l) ? m.l : []).map(c => ({ ...c, n: cleanName(c.n) })); cb.onSafe?.('cases', m); },
+  adopted: m => { asks.delete('adopt'); cb.onPet?.('ok', m); }, noadopt: m => { asks.delete('adopt'); cb.onPet?.('no', m); },
   visited: m => { asks.delete('visit'); net.vi |= 1 << m.i; cb.onVisit?.(m); },
   back: () => cb.onSafe?.('back', {}), handed: m => cb.onSafe?.('handed', m), nohand: m => cb.onSafe?.('nohand', m),
   go: () => { net.town = null; tries = 0; },   // 여기 사는 사람이 아니거나 이사했으면 어느 마을인지 다시 물어봅니다
