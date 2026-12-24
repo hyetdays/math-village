@@ -122,6 +122,8 @@ MV.panel = (tex, w, h, o = {}) => {
   m.position.set(o.x || 0, o.y || 0, o.z || 0); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.receiveShadow = !o.basic;
   return m;
 };
+/* 받침에 맞는 조사: josa('그네', '이', '가') → '가' */
+MV.josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
 MV.TITLE = '"Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 MV.CHALK = '"Gaegu", "Jua", "Apple SD Gothic Neo", "Malgun Gothic", cursive';
 MV.chalkBg = (g, w, h, seed = 3) => {
