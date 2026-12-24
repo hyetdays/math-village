@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '13', fresh = v => {
+const VER = '14', fresh = v => {
   if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
 };
@@ -26,7 +26,7 @@ const me = { n: '', look: null, pt: 0, sv: 0, home: null, code: '', seq: 0, pend
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { me.n = s.n ? cleanName(s.n) : ''; me.look = s.look ? MV.cleanLook(s.look) : null; me.pt = Math.floor(num(s.pt, 0, 1e7)); me.sv = Math.floor(num(s.sv, 0, 1e6)); me.home = MV.cleanHome(s.home); me.code = GOOD.test(s.code) ? s.code : ''; me.seq = Math.floor(num(s.seq, 0, 1e9)); me.gv = Math.floor(num(s.gv, -1e7, 1e7)); me.pend = Array.isArray(s.pend) ? s.pend.slice(0, 200) : []; } } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} }; if (!me.code) { me.code = newCode(); keep(); }
 
-const net = MV.net = { me, server: true, id: null, state: 'wait', admin: false, peers: [], rows: [], homes: new Map(), why: '' };
+const net = MV.net = { me, server: true, id: null, state: 'wait', admin: false, town: null, mute: 0, cases: [], peers: [], rows: [], homes: new Map(), why: '' };
 let ws = null, up = false, cb = {}, entered = false, tries = 0, pres = {}, out = null, outT = 0, folk = new Map(), scores = new Map(), houses = new Map(), key = null, full = false;
 const tell = m => { if (ws?.readyState === 1) { ws.send(JSON.stringify(m)); if (m.t !== 'p') check(5000); return true; } return false; };
 /* 전화기가 쉬거나 와이파이가 바뀌면 연결이 소리 없이 끊길 수 있습니다. 물어봐도 답이 없으면 끊긴 것으로 보고 새로 잇습니다. */
@@ -70,6 +70,8 @@ net.gift = (to, item, bag, msg) => {
   net.why = ''; const p = MV.item(item).p; if (!up) { net.why = OFF; return false; } if (bag ? MV.stock(me.home, item) < 1 : net.cash() < p) { net.why = '점수가 모자라요'; return false; }
   if (bag) { const own = { ...me.home.own }; if (!--own[item]) delete own[item]; me.home = { ...me.home, own }; } me.gv += p; keep(); settle(); ask('gift', { t: 'gift', to, item, bag: bag ? 1 : 0, msg }); return true;
 };
+/* 신고(k: 방명록 글 번호). 결과는 onSafe로 옵니다. judge는 관리자만 */
+net.report = (id, why, k) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('report', { t: 'report', id, why, k: k || 0 }); }; net.judge = (id, act) => tell({ t: 'judge', id, act });
 /* 방명록 읽기(before가 있으면 그 앞의 글들), 쓰기, 지우기. 결과는 onNote로 옵니다. */
 net.notes = (to, before) => ask('notes', { t: 'notes', to, b: before || 0 }) && up; net.write = (to, msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('write', { t: 'write', to, msg, st }); }; net.erase = k => ask('erase', { t: 'erase', k }); net.un = 0;
 const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: String(o.msg ?? '').slice(0, 80), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });
@@ -92,9 +94,9 @@ const hear = {
   all: m => { scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv }])); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); meet(m.peers); },
   me: m => {
     fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다
-    const first = !up, was = me.gv; up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
+    const first = !up, was = me.gv; up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; const adm = !net.admin && !!m.adm; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.length; me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
-    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); cb.onNote?.('un', {}); cb.onStamp?.('');
+    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (adm) { cb.onSafe?.('cases', {}); net.onAdmin?.(); }
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -107,10 +109,16 @@ const hear = {
   stamped: m => { asks.delete('stamp'); cb.onStamp?.(m.p ? 'ok' : 'done', Math.floor(num(m.p, 0, 100))); },
   nogift: m => { asks.delete('gift'); asks.delete('open'); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.home = MV.cleanHome(m.h); keep(); settle(); cb.onGift?.('no', m); },
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
+  mute: m => { net.mute = num(m.mu, 0, 1e15); cb.onSafe?.('mute', m); }, told: m => { asks.delete('report'); cb.onSafe?.('told', m); }, cases: m => { net.cases = (Array.isArray(m.l) ? m.l : []).map(c => ({ ...c, n: cleanName(c.n) })); cb.onSafe?.('cases', m); },
+  go: () => { net.town = null; tries = 0; },   // 여기 사는 사람이 아니거나 이사했으면 어느 마을인지 다시 물어봅니다
   full: () => { full = true; }, noadm: () => net.onNoAdmin?.(),
 };
-const connect = () => {
-  let s; try { s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); } catch { return again(); } ws = s; full = false;
+/* 어느 마을로 갈지 먼저 물어봅니다. 친구 링크(?v=2)로 왔으면 그 마을을 부탁합니다. */
+const WANT = Math.floor(num(new URLSearchParams(location.search).get('v'), 0, 99));
+net.join = async (v, move) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); try { const r = await fetch('/join', { method: 'POST', body: JSON.stringify({ code: me.code, v, move: move ? 1 : 0 }), signal: c.signal }), m = await r.json(); if (!r.ok || !(m.v > 0)) throw new Error('join'); return m; } finally { clearTimeout(t); } };
+const connect = async () => {
+  if (!net.town) { try { net.town = await net.join(WANT); } catch { return again(); } cb.onTown?.(net.town); }
+  let s; try { s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?v=${net.town.v}`); } catch { return again(); } ws = s; full = false;
   const slow = setTimeout(() => { if (ws === s && s.readyState === 0) { lost(s); try { s.close(); } catch {} } }, 12000);   // 새로 잇는 일이 너무 오래 걸리면 처음부터
   s.onopen = () => { clearTimeout(slow); tell({ t: 'hi', code: me.code, w: PAGE }); }; s.onmessage = e => { if (ws !== s) return; clearTimeout(probe); probe = 0; if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } hear[m.t]?.(m); };
   s.onclose = () => { clearTimeout(slow); lost(s); };
