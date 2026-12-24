@@ -5,7 +5,7 @@
  * 로그인은 없습니다. 기기마다 만들어지는 "이어하기 코드"가 열쇠이고, 남에게는 그 코드로 만든 id만 보입니다. */
 import { DurableObject } from 'cloudflare:workers';
 
-import { OTTER, otterAt, gemAt } from './finds.js';
+import { OTTER, otterAt, gemAt, todayIsle } from './finds.js';
 import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE } from './rules.js';
 
 const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
@@ -185,6 +185,8 @@ export class Village extends DurableObject {
   mine(id, f) { for (const w of this.ctx.getWebSockets()) { const b = this.at(w); if (b?.id === id) f(w, b); } }
   plots(not) { return [...this.look().homes.values()].filter(o => o.id !== not).map(o => o.h.plot).filter(p => p > 0); }
   /* 하루에 오를 수 있는 만큼만 점수를 올리고, 실제로 오른 점수를 돌려줍니다 */
+  /* 오늘의 섬에서는 가게와 수달 점수가 두 배 */
+  twice(i, now) { return i === todayIsle(this.day(now)) ? 2 : 1; }
   add(r, pts, now) { const d = this.day(now); if (r.dd !== d) { r.dd = d; r.dp = 0; } const p = Math.max(0, Math.min(pts, (+this.env.TEST_DAY_MAX || DAY_MAX) - r.dp)); r.dp += p; r.pt += p; this.sql.exec('UPDATE players SET pt = ?, sv = ?, seq = ?, dd = ?, dp = ?, wt = ?, t = ? WHERE id = ?', r.pt, r.sv, r.seq, r.dd, r.dp, r.wt, now, r.id); if (p) this.all({ t: 'score', id: r.id, n: r.n, pt: r.pt, sv: r.sv }); return p; }
   find(key) { return this.sql.exec('SELECT * FROM finds WHERE key = ?', key).toArray()[0]; }
   put(f) { this.sql.exec('INSERT OR REPLACE INTO finds (key, k, src, n, u, ok, miss) VALUES (?, ?, ?, ?, ?, ?, ?)', f.key, f.k, f.src, f.n, f.u, f.ok, f.miss); this.all({ t: 'find', f: this.open(f) }); }
@@ -221,7 +223,7 @@ export class Village extends DurableObject {
       const all = { ...this.moved.get(a.k), ...d }; this.moved.delete(a.k); this.keep(ws, a); this.all({ t: 'p', k: a.k, by: a.id, d: all }, ws); if (a.p.s !== was) this.send(ws, { t: 'peers', peers: this.peers(ws) }); return;
     }
     if (m.t === 'earn') {
-      const r = this.row(a.id), seq = int(m.seq, 0, 1e9), quiz = Object.hasOwn(POINTS, m.g); let pts = quiz ? POINTS[m.g] : m.g === 'stall' || m.g === 'water' ? EXTRA[m.g] : 0; if (!r) return;
+      const r = this.row(a.id), seq = int(m.seq, 0, 1e9), quiz = Object.hasOwn(POINTS, m.g); let pts = quiz ? POINTS[m.g] : m.g === 'stall' || m.g === 'water' ? EXTRA[m.g] : 0; if (!r) return; if (m.g === 'stall' && a.p?.s === `v${m.i}`) pts *= this.twice(m.i, now);
       /* 같은 기록은 한 번만 받습니다. 너무 빠르면(4초에 하나, 몰아서 15개까지) 받지 않고, 게임이 잠시 뒤 다시 보냅니다. */
       const w = this.pace.get(a.id) || { n: 15, t: now }; w.n = Math.min(15, w.n + (now - w.t) / 4000); w.t = now; this.pace.set(a.id, w);
       if (pts && seq > r.seq && (w.n >= 1 || m.g === 'water')) {
@@ -248,7 +250,7 @@ export class Village extends DurableObject {
     if (m.t === 'solve') {
       const r = this.row(a.id), i = int(m.i, 1, ISLES), f = this.find('o' + i); if (!r || !f || f.k !== m.k || f.ok || f.src !== a.id || f.u + 5000 < now) return this.send(ws, { t: 'late', w: 'o', i, why: 'slow', n: '' });
       if (m.ok !== 1) { this.put({ ...f, src: '', n: '', u: 0, miss: [f.miss, a.id].filter(Boolean).join(',') }); return; }
-      this.put({ ...f, ok: 1 }); r.sv += 1; const p = this.add(r, EXTRA.otter, now); this.mine(a.id, (w, b) => this.me(w, b, r)); this.send(ws, { t: 'found', w: 'o', i, k: f.k, p }); return;
+      this.put({ ...f, ok: 1 }); r.sv += 1; const p = this.add(r, EXTRA.otter * this.twice(i, now), now); this.mine(a.id, (w, b) => this.me(w, b, r)); this.send(ws, { t: 'found', w: 'o', i, k: f.k, p }); return;
     }
     if (m.t === 'home') {
       const r = this.row(a.id), h = cleanHome(m.h); if (!r || !h) return; const o = r.home, no = why => this.send(ws, { t: 'no', why, h: o });

@@ -50,7 +50,7 @@ MV.steps.push((dt, Z, mode) => {
   const walk = O.v > .3, near = Z === V ? Math.hypot(me.x - O.x, me.z - O.z) : 99; O.av.root.rotation.y = angLerp(O.av.root.rotation.y, walk ? Math.atan2(dx, dz) : near < 12 ? Math.atan2(me.x - O.x, me.z - O.z) : p.ry, 1 - Math.exp(-dt * 8)); O.spot.x = O.x; O.spot.z = O.z; O.spot.label = busy && f.by !== net.id ? `${f.n}님이 푸는 중` : '수달 퀴즈 풀기';
   O.av.root.position.set(O.x, V.ground(O.x, O.z), O.z); O.av.root.scale.setScalar(O.s * (1 + MV.over * 1.7) * .92); O.av.update(dt, O.v, false); const here = Z === V && mode === 'play'; MV.game.place(tag, O.x, 1.85 * (1 + MV.over * 1.7), O.z, here); if (!here) return;
   if ((sayT -= dt) <= 0) { const up = tag.p.hidden; sayT = up ? 3.2 : 1.6 + Math.random() * 1.6; tag.say(up ? busy ? `${f.n}님이 풀고 있어요` : ['퀴즈요~ 퀴즈!', '퀴즈요~', '먼저 온 한 명만!'][Math.floor(Math.random() * 3)] : ''); if (up && near < 9 && !busy) { O.av.emote('wave'); MV.sfx('pop'); } }
-  if (!ui.busy()) stayT += dt; if (heard !== key && !over && !ui.busy() && stayT > 14) { heard = key; if (met++ < 2) ui.toast('수달이 퀴즈를 들고 왔어요! 먼저 말을 거는 한 명만 풀 수 있고, 맞히면 10점이에요', 6500); MV.sfx('door'); }
+  if (!ui.busy()) stayT += dt; if (heard !== key && !over && !ui.busy() && stayT > 14) { heard = key; if (met++ < 2) ui.toast(`수달이 퀴즈를 들고 왔어요! 먼저 말을 거는 한 명만 풀 수 있고, 맞히면 ${10 * MV.twice(n)}점이에요`, 6500); MV.sfx('door'); }
 });
 
 /* ---------- 퀴즈 창 ---------- */
@@ -59,7 +59,7 @@ let Q = null; const DATA = window.OTTER_QUIZ, seeded = s => { const r = MV.seede
 const ask = (i, k, m) => { const s = Math.floor(FIND.mix(k, i, place(), 5) * 1e6), r = seeded(s + m * 7919), o = DATA[(s + m * 17) % DATA.length], [q, a, bad, sol] = typeof o === 'function' ? o(r) : o, l = [a, ...bad].map(String); for (let j = 3; j > 0; j--) { const c = r(j + 1); [l[j], l[c]] = [l[c], l[j]]; } return { q, a: String(a), l, sol }; };
 MV.otterAsk = ask;
 const open = m => {
-  const p = ask(m.i, m.k, m.m); Q = { ...m, p, end: Math.min(m.u - 4000, now() + 45000), st: 'on' }; $('ot-q').textContent = p.q; $('ot-pic').src = MV.shot('otter', () => { const a = new MV.Avatar({ sp: 7, fur: 0, top: 1, sym: 7, acc: 0 }); return a.root; }, 160, 160, .12); $('ot-end').hidden = true; const u = $('ot-a'); u.textContent = ''; p.l.forEach((t, i) => { const b = el('button'); b.type = 'button'; b.append(el('i', '', i + 1), el('span', '', t)); b.onclick = () => done(t === p.a, b); u.append(b); }); ui.show('otter'); u.firstChild.focus({ preventScroll: true }); clock();
+  const p = ask(m.i, m.k, m.m); Q = { ...m, p, end: Math.min(m.u - 4000, now() + 45000), st: 'on' }; $('ot-q').textContent = p.q; $('ot-p').textContent = MV.twice(m.i) > 1 ? '오늘의 섬이라 맞히면 20점이에요!' : '맞히면 10점이에요!'; $('ot-pic').src = MV.shot('otter', () => { const a = new MV.Avatar({ sp: 7, fur: 0, top: 1, sym: 7, acc: 0 }); return a.root; }, 160, 160, .12); $('ot-end').hidden = true; const u = $('ot-a'); u.textContent = ''; p.l.forEach((t, i) => { const b = el('button'); b.type = 'button'; b.append(el('i', '', i + 1), el('span', '', t)); b.onclick = () => done(t === p.a, b); u.append(b); }); ui.show('otter'); u.firstChild.focus({ preventScroll: true }); clock();
 };
 const clock = () => { if (!Q || Q.st !== 'on') return; const l = Q.end - now(); $('ot-t').style.width = `${clamp(l / 45000, 0, 1) * 100}%`; if (ui.busy() !== 'otter') { Q.st = 'end'; net.solve(Q.i, Q.k, false); ui.toast('퀴즈를 그만두었어요. 다른 친구가 풀 수 있어요', 4000); return; } if (l <= 0) { done(false, null); return; } setTimeout(clock, 200); };
 const done = (ok, b) => {

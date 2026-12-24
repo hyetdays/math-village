@@ -6,5 +6,8 @@ const mix = (...l) => { let h = 2166136261; for (const v of l) { h = Math.imul(h
 const OTTER = { every: 24e4, stay: 15e4, solve: 5e4 }, GEM = { every: 18e5, stay: 72e4, odds: .5 };
 const otterAt = (v, n, t) => { const k = Math.floor(t / OTTER.every), a = k * OTTER.every + Math.floor(mix(k, n, v, 1) * (OTTER.every - OTTER.stay)), b = a + OTTER.stay; return { k, a, b, on: t >= a && t < b }; };
 const gemAt = (v, n, t) => { const k = Math.floor(t / GEM.every), a = k * GEM.every + Math.floor(mix(k, n, v, 2) * (GEM.every - GEM.stay)), b = a + GEM.stay; return { k, a, b, on: mix(k, n, v, 3) < GEM.odds && t >= a && t < b }; };
-window.MV.FIND = { mix, OTTER, GEM, otterAt, gemAt };
+/* 오늘의 섬: 1번 섬은 모두가 시작하는 곳이라 빼고 2~8번 섬을 한 주(7일)에 한 번씩. 모든 마을이 같습니다. d: 한국 날짜 번호 */
+const week = w => { const l = [2, 3, 4, 5, 6, 7, 8]; for (let i = 6; i > 0; i--) { const j = Math.floor(mix(w, i, 4) * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const todayIsle = d => { const w = Math.floor(d / 7), l = week(w); if (l[0] === week(w - 1)[6]) [l[0], l[1]] = [l[1], l[0]]; return l[d - w * 7]; };
+window.MV.FIND = { mix, OTTER, GEM, otterAt, gemAt, todayIsle };
 })();

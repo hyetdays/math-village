@@ -58,12 +58,12 @@ let told = ''; MV.steps.push((dt, Zn, mode) => {
   if (d < 15 && (sayT -= dt) <= 0) { const show = tag.p.hidden; sayT = show ? 4 : 5 + Math.random() * 4; tag.say(show ? pick(S.f.call) : ''); if (show && d < 7) S.who.emote('wave'); }
   const key = `${V.town}${S.f.id}${net.today?.()}`; if (told !== key && !ui.busy() && MV.game.mode === 'play' && !document.body.classList.contains('title')) { const first = !told; told = key; if (first && !MV.newcomer?.()) setTimeout(() => { if (!ui.busy() && MV.game.me.zone === MV.game.village) ui.toast(`광장 오른쪽에 ${f0()} 가게가 열렸어요! 놀이를 맞히면 간식을 들고 다닐 수 있어요`, 6500); }, 15000); }
 });
-const f0 = () => shopOf(MV.game.village.town).n;
+const f0 = () => shopOf(MV.game.village.town).n, gain = () => 5 * MV.twice(MV.game.village.town);
 
 /* ---------- 놀이 ---------- 세 번 가운데 두 번 맞히면 성공 */
 const cv = $('fr-c'), g = cv.getContext('2d'), W = 640, H = 330, INK = '#17414a', FT = s => `${s}px ${MV.TITLE}`; let G = null, raf = 0;
 const FR = [[1, 2], [1, 4], [3, 4], [1, 3], [2, 3], [2, 5], [3, 5], [4, 5]], frac = ([a, b]) => `<span class="fr"><i>${a}</i><i>${b}</i></span>`;
-const play = f => { G = { f, r: 0, win: 0, log: [], t: 0 }; $('fr-h').textContent = f.shop; $('fr-s').textContent = `세 번 가운데 두 번 맞히면 5점과 ${obj(f.n)} 드려요`; $('fr-end').hidden = true; $('fr-play').hidden = false; ui.show('fair'); size(); next(); cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(tick); };
+const play = f => { G = { f, r: 0, win: 0, log: [], t: 0 }; $('fr-h').textContent = f.shop; $('fr-s').textContent = `세 번 가운데 두 번 맞히면 ${gain()}점과 ${obj(f.n)} 드려요${gain() > 5 ? '. 오늘의 섬이라 점수가 두 배!' : ''}`; $('fr-end').hidden = true; $('fr-play').hidden = false; ui.show('fair'); size(); next(); cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(tick); };
 MV.fair = { play: id => play(FOOD[id]), state: () => G };
 const size = () => { const q = Math.min(2.5, devicePixelRatio || 1), w = Math.round(cv.clientWidth * q) || W; if (cv.width !== w) { cv.width = w; cv.height = Math.round(w * H / W); } };
 const dots = () => { const d = $('fr-d'); d.textContent = ''; for (let i = 0; i < 3; i++) d.append(el('i', G.log[i] === undefined ? i === G.r ? 'now' : '' : G.log[i] ? 'ok' : 'no')); d.setAttribute('aria-label', `${G.r + 1}번째, ${G.win}번 맞힘`); };
@@ -84,7 +84,7 @@ const judge = ok => {
 };
 const end = () => {
   const { f, win } = G, ok = win > 1; G.st = 'end'; $('fr-play').hidden = true; $('fr-end').hidden = false; $('fr-pic').src = MV.shot('snack' + f.id, () => MV.makeSnack(f.id), 150, 150, .3); $('fr-pic').classList.toggle('dim', !ok);
-  if (ok) { const got = net.earn(5, 'stall'); MV.game.treat(f.id); MV.game.me.avatar.emote('jump'); $('fr-r').textContent = `${obj(f.n)} 받았어요!${got ? ` +${got}점` : ''}`; $('fr-rs').textContent = got ? '이제 손에 들고 다닐 수 있어요' : '오늘 모을 수 있는 2,000점을 다 모아서 점수는 더 오르지 않아요'; MV.sfx('ok'); MV.game.capped(); if (S) S.who.emote('jump'); } else { $('fr-r').textContent = '아쉬워요, 한 번 더 해 볼까요?'; $('fr-rs').textContent = `${win}번 맞혔어요`; MV.sfx('no'); }
+  if (ok) { const got = net.earn(gain(), 'stall', MV.game.village.town); MV.game.treat(f.id); MV.game.me.avatar.emote('jump'); $('fr-r').textContent = `${obj(f.n)} 받았어요!${got ? ` +${got}점` : ''}`; $('fr-rs').textContent = got ? '이제 손에 들고 다닐 수 있어요' : '오늘 모을 수 있는 2,000점을 다 모아서 점수는 더 오르지 않아요'; MV.sfx('ok'); MV.game.capped(); if (S) S.who.emote('jump'); } else { $('fr-r').textContent = '아쉬워요, 한 번 더 해 볼까요?'; $('fr-rs').textContent = `${win}번 맞혔어요`; MV.sfx('no'); }
   $('fr-more').focus({ preventScroll: true });
 };
 $('fr-more').onclick = () => play(G.f); $('fr-x').onclick = () => ui.close();

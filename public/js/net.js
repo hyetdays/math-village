@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-const VER = '18', fresh = v => {
+const VER = '19', fresh = v => {
   if (!v || v === VER) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   setTimeout(() => { cb.onNews?.(); setTimeout(() => location.reload(), 2500); }, n ? 45000 : 0);   // 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시
 };
@@ -50,8 +50,8 @@ const setState = s => { if (net.state !== s) { net.state = s; cb.onState?.(s); }
 
 /* ---------- 순위와 집 ---------- */
 /* 하루에 오를 수 있는 점수는 정해져 있습니다. left: 오늘 더 오를 수 있는 점수 */
-MV.DAY_MAX = 2000; const quizOf = g => MV.MENU.find(m => m.id === g), gainOf = g => quizOf(g)?.pt || { water: 1, stall: 5 }[g] || 0; net.left = () => { const d = net.today(); if (me.dd !== d) { me.dd = d; me.dp = 0; } return Math.max(0, MV.DAY_MAX - me.dp); };
-const worth = () => me.pend.reduce((s, p) => { const q = Math.min(gainOf(p.g), net.left()); me.dp += q; return s + q; }, 0);
+MV.DAY_MAX = 2000; const quizOf = g => MV.MENU.find(m => m.id === g), gainOf = p => quizOf(p.g)?.pt || (p.g === 'water' ? 1 : p.g === 'stall' ? 5 * MV.twice(p.i) : 0); net.left = () => { const d = net.today(); if (me.dd !== d) { me.dd = d; me.dp = 0; } return Math.max(0, MV.DAY_MAX - me.dp); };
+const worth = () => me.pend.reduce((s, p) => { const q = Math.min(gainOf(p), net.left()); me.dp += q; return s + q; }, 0);
 const ranks = () => {
   const on = new Set([...folk.values()].map(f => f.by)), m = new Map(); scores.forEach((v, id) => { if (id !== net.id) m.set(id, { id, n: v.n, pt: v.pt, sv: v.sv, on: on.has(id), me: false }); });
   m.set('me', { id: net.id || 'me', n: me.n || '나', pt: me.pt, sv: me.sv, on: true, me: true });

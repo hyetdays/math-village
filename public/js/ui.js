@@ -171,7 +171,7 @@ ui.isleList = () => {
   if (open !== 'isles') return; const { net } = MV, u = $('il'), n = MV.openIsles(net.homes.keys()), here = hereNow(), crowd = crowdOf(); if (seeIsle > n) { seeIsle = n; pick = 0; } u.textContent = '';
   for (let i = 1; n > 1 && i <= n; i++) {
     const I = MV.isle(i), who = []; for (let j = 1; j <= MV.PER; j++) { const o = net.homes.get((i - 1) * MV.PER + j); if (o) who.push(o.me ? '내 집' : `${o.n}네`); } const left = MV.PER - who.length;
-    const li = el('li'), b = el('button'), dot = el('i'), t = el('div'); b.type = 'button'; dot.innerHTML = shapeOf(i, I.c); t.append(el('b', '', I.n), el('span', '', `${left ? `빈 공터 ${left}곳` : '공터가 다 찼어요'}${crowd[i] ? `, 지금 ${crowd[i]}명` : ''}`), el('small', '', who.join(', ') || '아직 집이 없어요')); b.append(dot, t, el('em', '', i === here ? '지금 여기' : ''));
+    const li = el('li'), b = el('button'), dot = el('i'), t = el('div'); b.type = 'button'; dot.innerHTML = shapeOf(i, I.c); t.append(el('b', '', I.n), el('span', '', `${left ? `빈 공터 ${left}곳` : '공터가 다 찼어요'}${crowd[i] ? `, 지금 ${crowd[i]}명` : ''}`), el('small', '', who.join(', ') || '아직 집이 없어요')); b.append(dot, t, el('em', '', i === here ? '지금 여기' : i === MV.todayIsle?.() ? '오늘의 섬' : ''));
     b.setAttribute('aria-pressed', i === seeIsle); b.onclick = () => seeIt(i); li.append(b); u.append(li);
   }
   const free = n * MV.PER - net.homes.size; $('il-b').hidden = n < 2; $('il-s').textContent = `섬 ${n}개, 빈 공터 ${free}곳`; ['il-p', 'il-x'].forEach((k, q) => { const b = $(k), to = seeIsle + (q ? 1 : -1); b.style.visibility = seeIsle ? '' : 'hidden'; b.disabled = to < 1 || to > n; b.onclick = () => seeIt(to); }); drawMap();
