@@ -63,7 +63,7 @@ MV.petOn = (how, m) => {
 /* 집 안과 화면 왼쪽의 단추 */
 ['b-pet', 'b-pal'].forEach(id => { $(id).onclick = () => { MV.petsOpen(); document.activeElement?.blur?.(); }; });
 /* 뒤따라다니는 친구들. 누구의 친구인지는 집 자료(pal)로 알기 때문에 다른 사람에게도 똑같이 보입니다. */
-const pals = new Map(), tags = [], T = window.THREE; let told = false, stay = 0, clock = 0; const KEY = 'math-village-pets'; try { told = !!localStorage.getItem(KEY); } catch {} MV.petNews = !told; const LOOK = 'math-village-looks'; let looks = false, wait = 0, sorry = 0; try { looks = !localStorage.getItem(LOOK); } catch {}
+const pals = new Map(), tags = [], T = window.THREE; let told = false, stay = 0, clock = 0; const KEY = 'math-village-pets'; try { told = !!localStorage.getItem(KEY); } catch {} let sorry = 0;
 const show = (key, by, o, Z, dt, big) => {
   const h = net.homeOf(by), id = h?.pal || '', l = h?.pets?.[id]?.l; let p = pals.get(key); if (p && (!id || p.id !== id || p.look !== MV.petLookKey(l))) { p.drop(); pals.delete(key); p = null; } if (!id || !MV.PETS[id]) return null;
   if (!p) { p = new MV.Follow(id, l); pals.set(key, p); } p.name = h.pets?.[id]?.n || ''; if (p.root.parent !== Z.scene) { Z.scene.add(p.root); p.reset(o); } p.root.visible = true; p.step(dt, clock, Z, o, big, !!(o === G.me ? o.seat : o.d?.sit)); return p;
@@ -87,10 +87,9 @@ MV.steps.push((dt, Z, mode) => {
   for (let i = 0; i < Math.max(L.length, tags.length); i++) { const e = L[i], t = tags[i] ||= Object.assign(G.tag('', 'pet'), { on: false }); if (!e) { G.place(t, 0, 0, 0, false); continue; } if (t.b.textContent !== e[0]) t.b.textContent = e[0]; if (e[4]) e[4].tag = t; const say = e[4] && e[4].hush > clock ? MV.PETS[e[4].id].cry : ''; if ((t.p.hidden ? '' : t.p.textContent) !== say) t.say(say); G.place(t, e[1], e[2], e[3], true); }
   /* 28번 판의 잘못으로 캐릭터 모습이 지워졌고 되돌릴 수 없던 사람에게 한 번 알립니다 */
   if (net.me.lost && mode === 'play' && !ui.busy() && (sorry += dt) > 1.5) { net.me.lost = 0; ui.toast('업데이트 중에 캐릭터 모습이 지워졌어요. 미안해요! 옷 모양 단추를 누르면 다시 고를 수 있어요', 9000); return; }
-  /* 달라진 점은 한 번만 알립니다 */
-  if (looks && told && mode === 'play' && !ui.busy() && !MV.deco.on && !Z.sea && mine(own).length && !$('toast').classList.contains('on') && (wait += dt) > 5) { looks = false; try { localStorage.setItem(LOOK, '1'); } catch {} ui.toast('이제 동물 친구의 색과 머리 장식을 고를 수 있어요! ‘동물 친구’의 ‘모습 바꾸기’를 눌러 보세요', 8000); MV.sfx('ok'); }
+  /* 동물을 소품으로 샀던 사람에게 돌려받은 점수를 한 번 알립니다. 새로 생긴 것은 ‘새 소식’ 창(news.js)이 알립니다 */
   if (told || mode !== 'play' || !net.id || ui.busy() || MV.deco.on || Z.sea || $('toast').classList.contains('on') || MV.newcomer?.()) return; if ((stay += dt) < 5) return; told = true; try { localStorage.setItem(KEY, '1'); } catch {}
-  const m = home(), all = mine(m), old = all.filter(id => !m.pets?.[id]?.d); if (all.length && !old.length) return; const sum = old.reduce((s, id) => s + MV.PETS[id].was * m.own[id], 0); ui.toast(old.length ? `동물은 이제 사고파는 소품이 아니라 가족이에요! 냈던 ${sum.toLocaleString('ko-KR')}점은 지갑에 돌려드렸어요. 이름을 지어 주세요` : '동물 친구를 입양해서 함께 다닐 수 있어요! 수학 마을의 ‘동물 친구 쉼터’에서 만나 보세요', 8000); MV.sfx('ok');
+  const m = home(), all = mine(m), old = all.filter(id => !m.pets?.[id]?.d); if (!old.length) return; const sum = old.reduce((s, id) => s + MV.PETS[id].was * m.own[id], 0); ui.toast(`동물은 이제 사고파는 소품이 아니라 가족이에요! 냈던 ${sum.toLocaleString('ko-KR')}점은 지갑에 돌려드렸어요. 이름을 지어 주세요`, 8000); MV.sfx('ok');
 });
 let seen = ''; setInterval(() => { if (ui.busy() === 'pets' && !pick && !edit && !busy && !dress) { const h = home(), k = JSON.stringify([h?.own, h?.pets, h?.pal, h?.put.length, h?.put2.length]); if (k !== seen) { seen = k; draw(); } } }, 700);
 })();

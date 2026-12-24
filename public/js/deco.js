@@ -63,10 +63,9 @@ const draw = () => {
     if ((cat === 'bag' || it.paper) && MV.canSell?.(it.id)) { const w = el('div', 'it'), s = el('button', 'sell', `${won(MV.sellPrice(it))}에 팔기`); s.type = 'button'; s.setAttribute('aria-label', `${it.n} ${won(MV.sellPrice(it))}에 팔기`); s.onclick = () => { cancel(); MV.sellAsk(it.id); }; w.append(b, s); L.append(w); } else L.append(b);
   });
 };
-/* 새 상품 소식은 한 달에 한 번만 알립니다 */
+/* 이달의 계절 상품 소식은 한 달에 한 번만 알립니다. 업데이트로 늘어난 소품은 ‘새 소식’ 창(news-data.js)에 적습니다 */
 MV.goodsNews = () => {
   if (MV.preview || ui.busy() || D.on) return;
-  const nu = Math.max(...MV.ITEMS.map(i => i.nu || 0)), fr = MV.ITEMS.filter(i => i.nu === nu && MV.fresh(i)); try { if (fr.length && localStorage.getItem('math-village-shop') !== String(nu)) { localStorage.setItem('math-village-shop', nu); ui.toast(`새 소품 ${fr.length}가지가 나왔어요! ${home()?.plot ? '집 안에서 꾸미기를 눌러 구경해 보세요' : '집을 지으면 들여놓을 수 있어요'}`, 7000); MV.sfx('ok'); return; } } catch { /* 저장할 수 없으면 알리지 않습니다 */ }
   const m = MV.month(), key = `${new Date(Date.now() + MV.clockGap + 324e5).getUTCFullYear()}-${m}`, l = MV.ITEMS.filter(i => MV.isNew(i, m)); try { if (!l.length || localStorage.getItem('math-village-goods') === key) return; localStorage.setItem('math-village-goods', key); } catch { return; }
   ui.toast(`${m}월 새 상품 ${l.length}가지가 나왔어요! ${home()?.plot ? '집 안에서 꾸미기를 눌러 구경해 보세요' : '집을 지으면 들여놓을 수 있어요'}`, 7000); MV.sfx('ok');
 };
