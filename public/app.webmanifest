@@ -1,0 +1,19 @@
+{
+  "id": "/", "start_url": "/", "scope": "/",
+  "name": "수학 마을", "short_name": "수학 마을",
+  "description": "카페에서 문제를 풀고, 점수를 모아 집을 짓는 3D 수학 마을",
+  "lang": "ko", "dir": "ltr", "display": "standalone", "orientation": "any",
+  "theme_color": "#23807b", "background_color": "#8fd3ec", "categories": ["games", "education"],
+  "icons": [
+    { "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/mask-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/app/mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/app/shot-1.webp", "sizes": "720x1280", "type": "image/webp", "form_factor": "narrow", "label": "섬마다 다른 마을을 돌아다녀요" },
+    { "src": "/app/shot-2.webp", "sizes": "720x1280", "type": "image/webp", "form_factor": "narrow", "label": "카페에서 학년에 맞는 문제를 풀어요" },
+    { "src": "/app/shot-3.webp", "sizes": "720x1280", "type": "image/webp", "form_factor": "narrow", "label": "집을 짓고 마음대로 꾸며요" },
+    { "src": "/app/shot-wide.webp", "sizes": "1280x760", "type": "image/webp", "form_factor": "wide", "label": "3D 수학 마을" }
+  ]
+}

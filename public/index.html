@@ -11,6 +11,11 @@
 <meta property="og:url" content="/" data-abs="/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/app/touch-180.png">
+<meta name="theme-color" content="#23807b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="수학 마을">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&family=Jua&display=swap">
@@ -25,6 +30,7 @@
 <h1 id="logo">수학 마을</h1>
 <form id="maker" autocomplete="off">
   <h2>내 캐릭터 만들기</h2>
+  <div id="ap-hi" hidden><p>쓰던 캐릭터가 있나요? 이어하기 코드를 넣으면 점수와 집이 그대로 이어져요.</p><button type="button" class="plain">코드 넣기</button></div>
   <label for="nick">이름</label>
   <div class="row"><input id="nick" maxlength="10" placeholder="마을에서 쓸 이름" enterkeyhint="done"><button type="button" id="dice" class="plain">무작위</button></div>
   <fieldset><legend>동물</legend><div id="p-sp" class="chips"></div></fieldset>
@@ -34,6 +40,7 @@
   <fieldset><legend>꾸미기</legend><div id="p-acc" class="chips"></div></fieldset>
   <div class="keep"><span>이어하기 코드 <b id="cd-me"></b></span><button type="button" id="cd-copy" class="plain">복사</button><button type="button" id="cd-open" class="plain">다른 코드로 이어하기</button><p>이 기기에서는 저절로 이어져요. 다른 기기에서 하려면 코드를 적어 두세요. 코드를 아는 사람은 내 캐릭터로 들어올 수 있으니 남에게 보여 주지 마세요.</p></div>
   <button type="button" id="hp-open" class="plain">놀이 방법 보기</button>
+  <button type="button" id="b-app" class="plain"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.6"/><path d="M12 7v7M9 11.2l3 3 3-3"/></svg>앱으로 설치하기</button>
   <button id="enter" class="main" disabled>마을을 여는 중</button>
 </form>
 
@@ -122,6 +129,7 @@
   <div id="fr-end" hidden><img id="fr-pic" alt=""><b id="fr-r" role="status"></b><p id="fr-rs"></p><div class="btns"><button id="fr-more" type="button" class="main">한 번 더</button><button id="fr-x" type="button" class="plain">그만하기</button></div></div></div></section>
 <section id="otter" class="cover" role="dialog" aria-modal="true" aria-labelledby="ot-h" hidden><div class="ticket"><header><img id="ot-pic" alt=""><div><h2 id="ot-h">수달의 퀴즈</h2><span id="ot-p">맞히면 10점이에요!</span></div><button class="x" aria-label="닫기">닫기</button></header>
   <div class="time"><i id="ot-t"></i></div><p id="ot-q"></p><div id="ot-a" class="opts"></div><div id="ot-end" hidden><b id="ot-r" role="status"></b><p id="ot-s"></p><button id="ot-x" type="button" class="main">좋아요</button></div></div></section>
+<section id="app" class="cover" role="dialog" aria-modal="true" aria-labelledby="ap-h" hidden><div class="ticket"><header><div><h2 id="ap-h">앱으로 설치하기</h2><span>무료예요. 홈 화면에서 바로 열려요</span></div><button class="x" aria-label="닫기">닫기</button></header><button id="ap-now" type="button" class="main" hidden>지금 설치하기</button><div id="ap-out" hidden><p id="ap-outp"></p><button id="ap-open" type="button" class="main">원래 브라우저에서 열기</button></div><ol id="ap-ol"></ol><div id="ap-code" hidden><p id="ap-note"></p><div><b id="ap-c"></b><button id="ap-copy" type="button" class="plain">코드 복사</button></div></div><div id="ap-tabs" class="chips" role="group" aria-label="다른 기기에서 설치하는 방법"></div></div></section>
 <section id="hname" class="cover" role="dialog" aria-modal="true" aria-labelledby="hn-h" hidden><div class="ticket"><header><div><h2 id="hn-h">집 이름 짓기</h2></div><button class="x" aria-label="닫기">닫기</button></header><form id="hn-form"><div id="hn-sign"><div><b id="hn-b"></b><span id="hn-o"></span></div></div><label for="hn-in">문패에 걸 이름을 10글자까지 써 주세요</label><div id="hn-row"><input id="hn-in" maxlength="10" autocomplete="off" placeholder="별빛 하우스"><span id="hn-c"></span></div><div id="hn-l" role="group" aria-label="이런 이름은 어때요?"></div><p id="hn-m" role="status"></p><button id="hn-go" class="main">이 이름으로 하기</button><button id="hn-x" type="button" class="plain">원래 이름으로 돌리기</button></form></div></section>
 <section id="trip" class="cover" role="dialog" aria-modal="true" aria-labelledby="tr-h" hidden><div class="ticket"><header><div><h2 id="tr-h">어느 섬으로 갈까요?</h2><span id="tr-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><ul id="tr"></ul><button id="tr-map" type="button" class="plain">지도로 보기</button></div></section>
 <section id="shot" class="cover" role="dialog" aria-modal="true" aria-labelledby="sh-h" hidden><div class="ticket"><header><div><h2 id="sh-h">사진이 나왔어요!</h2></div><button class="x" aria-label="닫기">닫기</button></header><img id="sh-img" alt="방금 찍은 사진"><div class="btns"><button id="sh-save" type="button" class="main" data-first="1">저장하기</button><button id="sh-share" type="button" class="plain">공유하기</button><button id="sh-again" type="button" class="plain">다시 찍기</button><button id="sh-end" type="button" class="plain">그만 찍기</button></div>
@@ -178,6 +186,7 @@
 <script src="/js/trip.js"></script>
 <script src="/js/house-name.js"></script>
 <script src="/js/back.js"></script>
+<script src="/js/app.js"></script>
 <script src="/js/bgm.js"></script>
 </body>
 </html>
