@@ -36,8 +36,8 @@ MV.WALLS = ['#f3d9a8', '#ffb7a3', '#a9d8cd', '#b9cdf2', '#fffaf0', '#d9b48c'];
 MV.ROOFS = ['#d9543f', '#1f7f7c', '#3f66b8', '#8f6ad1', '#e39a2c', '#4b5a66'];
 
 /* ---------- 소품 ---------- */
-MV.CATS = ['가구', '장식', '수학', '벽', '벽지와 바닥'];   // 소품의 c 번호. 5는 계절 상품, 6은 홈트(fit.js)
-MV.TABS = [[0, '가구'], [6, '홈트'], [1, '장식'], [2, '수학'], [3, '벽'], [4, '벽지와 바닥']];   // 가게에 보이는 차례
+/* 소품의 c 번호: 0 가구, 1 장식, 2 수학, 3 벽, 4 벽지와 바닥, 5 계절 상품(goods.js), 6 홈트(fit.js), 7 부엌과 간식, 8 취미와 놀이(shop1.js), 9 동물 친구(shop2.js) */
+MV.TABS = [[0, '가구'], [9, '동물 친구'], [7, '부엌과 간식'], [8, '취미와 놀이'], [1, '장식'], [2, '수학'], [6, '홈트'], [3, '벽'], [4, '벽지와 바닥']];   // 가게에 보이는 차례
 MV.ITEMS = [
   { id: 'chair', n: '나무 의자', p: 20, c: 0, w: .8, d: .8, seat: [[0, .04, 0, .23]], make: k => { k.add(cyl(.34, .32, .1, 18), honey, { y: .47 }); legs(k, .2, .2, .44, .035); k.add(rbox(.62, .42, .08, .04), honey, { y: .94, z: -.31 }); [-.2, .2].forEach(x => k.add(cyl(.03, .03, .5, 7), wood, { x, y: .68, z: -.31 })); } },
   { id: 'table', n: '둥근 탁자', p: 30, c: 0, w: 1.6, d: 1.6, make: k => { k.add(cyl(.78, .78, .1, 30), '#f3d3a2', { y: .85 }); k.add(torus(.77, .05, 8, 32), honey, { y: .85, rx: PI / 2 }); k.add(cyl(.08, .1, .8, 10), wood, { y: .42 }); k.add(cyl(.4, .46, .08, 20), wood, { y: .04 }); k.add(cyl(.09, .06, .18, 10), '#9be0d6', { y: .98 }); k.add(ball(.1, 8, 6), coral, { y: 1.14 }); k.add(ball(.08, 8, 6), yel, { x: .1, y: 1.1 }); } },
@@ -81,8 +81,9 @@ MV.ITEMS = [
   { id: 'w1', n: '줄무늬 벽지', p: 30, c: 4, paper: 'wp' }, { id: 'w2', n: '물방울 벽지', p: 30, c: 4, paper: 'wp' }, { id: 'w3', n: '모눈종이 벽지', p: 40, c: 4, paper: 'wp' }, { id: 'w4', n: '밤하늘 벽지', p: 50, c: 4, paper: 'wp' },
   { id: 'f1', n: '체크 타일', p: 30, c: 4, paper: 'fl' }, { id: 'f2', n: '삼각형 마루', p: 40, c: 4, paper: 'fl' }, { id: 'f3', n: '벌집 타일', p: 40, c: 4, paper: 'fl' }, { id: 'f4', n: '포근한 카펫', p: 30, c: 4, paper: 'fl' },
 ];
-const byId = new Map(MV.ITEMS.map(i => [i.id, i])); MV.item = id => byId.get(id); MV.addGoods = l => l.forEach(i => { MV.ITEMS.push(i); byId.set(i.id, i); });   // 계절 상품은 goods.js
-MV.MAX_PUT = 40;
+const byId = new Map(MV.ITEMS.map(i => [i.id, i])); MV.item = id => byId.get(id); MV.addGoods = (l, nu) => l.forEach(i => { if (nu) i.nu = nu; MV.ITEMS.push(i); byId.set(i.id, i); });   // 계절 상품은 goods.js. nu: 새로 나온 날
+MV.fresh = i => !!i.nu && Date.now() + MV.clockGap < i.nu + 21 * 864e5;   // 나온 지 3주까지는 ‘새 상품’
+MV.MAX_PUT = 60;
 
 /* 벽지·바닥 무늬. [그리기, 한 장이 덮는 크기] */
 const N = 256;
@@ -142,7 +143,7 @@ MV.stock = (h, id) => (h.own[id] || 0) - [...h.put, ...(h.put2 || [])].filter(p 
 /* 소품 하나의 3D 모델. 한 번 만든 뒤에는 모양을 함께 씁니다. */
 const protos = new Map();
 MV.makeItem = id => {
-  if (!protos.has(id)) { const g = new T.Group(), k = new Kit(); byId.get(id).make(k, m => g.add(m)); if (k.pos.length) g.add(k.mesh()); protos.set(id, g); }
+  if (!protos.has(id)) { const g = new T.Group(), k = new Kit(); const it = byId.get(id); it.make(k, m => g.add(m)); if (k.pos.length) g.add(k.mesh()); it.live?.(n => g.getObjectByName(n), it.at ?? 2.4, 1e9); protos.set(id, g); }
   return protos.get(id).clone();
 };
 })();

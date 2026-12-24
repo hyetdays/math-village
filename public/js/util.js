@@ -166,6 +166,8 @@ const tone = (f, t, d, v = .12, type = 'triangle') => {
   o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .012); g.gain.exponentialRampToValueAtTime(.0008, s + d);
   o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d + .02);
 };
+/* 소품이 내는 소리: [[높이, 늦추기, 길이, 크기, 소리결], …] */
+MV.play = l => { if (muted || !ac || ac.state !== 'running') return; l.forEach(n => tone(...n)); };
 MV.sfx = name => {
   if (muted || !ac || ac.state !== 'running') return;
   if (name === 'ok') [659, 784, 988, 1319].forEach((f, i) => tone(f, i * .09, .5, .11));

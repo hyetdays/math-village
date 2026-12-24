@@ -63,7 +63,7 @@ const size = (it, r) => r % 2 ? [it.d, it.w] : [it.w, it.d];
 const BAY = 1.7, UPH = 3.2, zs = 1.4;
 MV.buildHome = (plot, opt, floor = 1) => {
   const K = floor === 2 ? { put: 'put2', wp: 'wp2', fl: 'fl2' } : { put: 'put', wp: 'wp', fl: 'fl' }; let two = false, X1 = 4, zt = -3, hz = -2.5;
-  const scene = new T.Scene(); scene.background = new T.Color('#123840'); let home = null, D = 7, W = 8, room = null, items = [];
+  const scene = new T.Scene(); scene.background = new T.Color('#123840'); let home = null, D = 7, W = 8, room = null, items = [], lives = [];
   const amb = new T.HemisphereLight('#fff6e8', '#c9a684', 2.2), sun = new T.DirectionalLight('#ffeacb', 1.8); sun.position.set(-6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 2, far: 36 }); scene.add(amb, sun, sun.target);
   const things = new T.Group(); scene.add(things); const skyM = new T.MeshBasicMaterial({ color: '#a9defa' });
   const mark = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#2ec4a6', transparent: true, opacity: .5, depthWrite: false })); mark.visible = false; scene.add(mark); let ghost = null;
@@ -71,7 +71,9 @@ MV.buildHome = (plot, opt, floor = 1) => {
     id: (floor === 2 ? 'u' : 'h') + plot, plot, floor, K, name: '', get bay() { return two ? BAY : 0; }, get foot() { return { x: W / 2 + BAY / 2, z: zs + .95, ry: 0 }; }, scene, solids: [], spots: [], seats: [], owner: null, get home() { return home; }, get size() { return [W, D]; },
     spawn: { x: 0, z: 2, ry: PI }, ground: (x, z) => !two || x < W / 2 ? 0 : floor === 2 ? -UPH * clamp((z - hz) / 4.4, 0, 1) : UPH * clamp((zs - z) / (zs - zt), 0, 1), bound: p => { p.z = Math.min(p.z, D / 2 - .1); },
     door: p => two && p.x > W / 2 + .2 && (floor === 2 ? p.z > hz + 1.1 : p.z < zt + .7) ? (floor === 2 ? 'h' : 'u') + plot : floor === 1 && Math.abs(p.x) < 1 && p.z > D / 2 - .5 ? 'v' : null, doorAt: { x: 0, z: D / 2 },
-    light: hour => { const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.85, 1.4, d.glow); amb.intensity = lerp(2.2, 1.95, d.glow); }, update() {},
+    light: hour => { const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.85, 1.4, d.glow); amb.intensity = lerp(2.2, 1.95, d.glow); },
+    /* 저절로 움직이는 소품. 시각은 서버에 맞추어 놀러 온 친구에게도 같은 모습으로 보입니다 */
+    update() { const now = (Date.now() + MV.clockGap) / 1000, t = now % 86400; lives.forEach(([it, q, s]) => it.live(q, t, now - s.at)); },
     set(owner, h) {
       Z.owner = owner; Z.name = `${MV.homeName(owner, '')}${floor === 2 ? ' 2층' : ''}`; const key = h => h && [h.k, h.rf, h[K.wp], h[K.fl]].join(), old = key(home), M = MV.HOMES[h.k]; home = h; [W, D] = floor === 2 ? M.up : M.room; two = !!M.up; X1 = W / 2 + (two ? BAY : 0); zt = -D / 2 + .9; hz = -D / 2 + 1.5; Z.spots.length = 0;
       if (floor === 2) { Z.spawn = { x: W / 2 + BAY / 2, z: -D / 2 + .7, ry: -PI / 2 }; Z.spots.push({ x: W / 2 + .2, z: hz - .8, r: 1.5, act: 'down', label: '1층으로 내려가기' }); }
@@ -120,13 +122,20 @@ MV.buildHome = (plot, opt, floor = 1) => {
     if (MV.guestbook) k.at(1.8, 0, D / 2 + .62, 0, 1, k => { k.add(rbox(1.3, .4, .8, .08), wood, { y: -.2 }); k.add(cyl(.26, .3, .06, 20), '#8f5a3d', { y: .03 }); k.add(cyl(.06, .08, .72, 10), '#8f5a3d', { y: .4 }); k.add(rbox(.86, .06, .58, .03), '#a9714b', { y: .8, rx: .3 }); k.add(rbox(.72, .035, .48, .02), '#ff6f59', { y: .85, rx: .3 }); [-1, 1].forEach(s => { k.add(rbox(.33, .035, .43, .012), '#fffdf4', { x: s * .165, y: .885, rx: .3, rz: s * .08 }); for (let i = 0; i < 4; i++) k.add(rbox(.22, .006, .014, .002), '#b9c4c6', { x: s * .165, y: .935 - i * .022, z: -.105 + i * .078, rx: .3, rz: s * .08 }); }); k.add(cyl(.014, .014, .3, 6), '#ffc145', { x: .3, y: .96, z: .02, rz: -.9, rx: .3 }); k.add(cyl(.07, .055, .14, 12), '#2c918b', { x: -.53, y: .07, z: .1 }); [0, 1, 2].forEach(i => k.add(ball(.05, 8, 6), ['#ff8fab', '#ffd34f', '#fff'][i], { x: -.53 + Math.cos(i * 2.1) * .05, y: .2, z: .1 + Math.sin(i * 2.1) * .05 })); });
     room.add(k.mesh()); if (MV.guestbook) room.add(MV.panel(MV.canvasTex(240, 84, (g, w, h) => { g.fillStyle = '#fff3d6'; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 18); g.fill(); g.strokeStyle = '#8f5a3d'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#7c4b33'; g.font = `50px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('방명록', w / 2, h / 2 + 2); }), .8, .28, { x: 1.8, y: .56, z: D / 2 + .98, clear: 1 })); room.add(MV.panel(MV.canvasTex(320, 150, (g, w, h) => { g.fillStyle = '#d9543f'; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 24); g.fill(); g.strokeStyle = '#fff3d6'; g.lineWidth = 6; g.beginPath(); g.roundRect(15, 15, w - 30, h - 30, 16); g.stroke(); g.fillStyle = '#fff'; g.font = `48px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('나가는 곳', w / 2, h / 2 + 3); }), 1.7, .8, { y: .03, z: D / 2 - .45, rx: -PI / 2, clear: 1 }));
   };
+  /* 움직이는 소품과 눌러 볼 수 있는 소품. poked: 마지막으로 누른 시각(집을 다시 그려도 이어집니다) */
+  const poked = new Map(), alive = (it, m, x, z, r) => {
+    const key = [it.id, x, z].join(), s = poked.get(key) || { at: 0 }; poked.set(key, s);
+    if (it.live) { const parts = new Map(); m.traverse(c => { if (c.name) parts.set(c.name, c); }); lives.push([it, n => parts.get(n), s]); }
+    if (!it.touch) return; const [w, d] = it.wall ? [it.w, 0] : size(it, r), o = it.touch;
+    Z.spots.push({ x, z: it.wall ? -D / 2 + .5 : z, r: it.wall ? 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; MV.ui.toast(typeof o.say === 'function' ? o.say() : o.say[s.n % o.say.length], 5500); MV.play(o.snd || []); } });
+  };
   const fill = () => {
-    items.forEach(m => things.remove(m)); items = []; Z.seats.length = 0; Z.solids.length = 0;
+    items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0;
     Z.solids.push({ x0: -20, x1: -W / 2, z0: -20, z1: 20 }, { x0: X1, x1: 20, z0: -20, z1: 20 }, { x0: -20, x1: 20, z0: -20, z1: -D / 2 }); if (floor === 1) Z.solids.push({ x0: -20, x1: -1.05, z0: D / 2, z1: 20 }, { x0: 1.05, x1: 20, z0: D / 2, z1: 20 }); if (two) Z.solids.push(floor === 1 ? { x0: W / 2 - .05, x1: W / 2 + .1, z0: -20, z1: zs + .1 } : { x0: W / 2 - .05, x1: W / 2 + .1, z0: hz, z1: 20 });
     home[K.put].forEach(([id, x, z, r]) => {
-      const it = MV.item(id), m = MV.makeItem(id); place(m, it, x, z, r); things.add(m); items.push(m); if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
-      const [w, d] = size(it, r), tiny = id === 'cushion' || (it.fit !== undefined && MV.FITS[it.fit].soft); if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
-      (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
+      const it = MV.item(id), m = MV.makeItem(id); place(m, it, x, z, r); things.add(m); items.push(m); alive(it, m, x, z, r); if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
+      const [w, d] = size(it, r), tiny = id === 'cushion' || it.soft || (it.fit !== undefined && MV.FITS[it.fit].soft); if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
+      (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, reach: it.reach, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
     });
   };
   return Z;
@@ -144,8 +153,11 @@ MV.shot = (key, make, w = 180, h = 150, up = .36) => {
   if (key && shots.has(key)) return shots.get(key); let url = '';
   try {
     if (!tr) { const r = new T.WebGLRenderer({ antialias: true, alpha: true }), s = new T.Scene(), l = new T.DirectionalLight('#fff5e2', 2.4), c = new T.PerspectiveCamera(24, 1, .1, 200); l.position.set(-3, 6, 5); s.add(l, new T.HemisphereLight('#ffffff', '#d3c2a4', 2.1)); tr = { r, s, c }; }
-    const { r, s, c } = tr, o = make(), b = new T.Box3().setFromObject(o), q = b.getCenter(new T.Vector3()), R = b.getBoundingSphere(new T.Sphere()).radius; r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); const dist = R / Math.sin(12 * PI / 180) * .92; c.position.set(q.x + dist * .42, q.y + dist * up, q.z + dist * .83); c.lookAt(q); s.add(o); r.render(s, c); url = r.domElement.toDataURL(); s.remove(o);
+    const { r, s, c } = tr, o = make(), b = new T.Box3().setFromObject(o), q = b.getCenter(new T.Vector3()), R = b.getBoundingSphere(new T.Sphere()).radius; r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); const tall = b.max.y - b.min.y > 1.5 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z), dist = R / Math.sin(12 * PI / 180) * (tall ? 1.05 : .92); c.position.set(q.x + dist * .42, q.y + dist * up, q.z + dist * .83); c.lookAt(q); s.add(o); r.render(s, c); url = r.domElement.toDataURL(); s.remove(o);
   } catch {} if (key) shots.set(key, url); return url;
 };
+/* 가게 그림은 하나씩 차례로 그려서 창이 멈칫하지 않게 합니다 */
+let wait = [], shotT = 0; const tick = () => { shotT = 0; const end = performance.now() + 12; while (wait.length && performance.now() < end) { const [img, id] = wait.shift(); if (img.isConnected) img.src = MV.itemShot(id); } if (wait.length) shotT = setTimeout(tick, 16); };
+MV.lazyShot = (img, id) => { if (shots.has(id)) { img.src = shots.get(id); return; } wait.push([img, id]); shotT ||= setTimeout(tick, 0); };
 MV.itemShot = id => { const it = MV.item(id); if (it.paper) return MV.shot(id, () => { const m = new T.Mesh(rbox(3, 2.4, .1, .05), surface(id, 1, 1)); const p = new T.Mesh(new T.PlaneGeometry(3, 2.4), surface(id, 3, 2.4)); p.position.z = .06; m.material = new T.MeshLambertMaterial({ color: '#e9d3ab' }); const g = new T.Group(); g.add(m, p); return g; }); return MV.shot(id, () => MV.makeItem(id), 180, 150, it.rug ? .95 : .36); };
 })();

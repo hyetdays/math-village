@@ -49,21 +49,23 @@ TABS.forEach(([key, t]) => { const b = el('button', key === 's' ? 'season' : '',
 /* 지금 가게에 있는 계절 상품과 이번 계절에 곧 나올 것. 새로 나온 것이 앞에 옵니다. */
 MV.seasonGoods = f => { const l = MV.ITEMS.filter(i => i.s && (!f || f(i))), a = l.filter(i => MV.onSale(i)); return [...a.filter(i => MV.isNew(i)), ...a.filter(i => !MV.isNew(i)), ...l.filter(i => MV.soon(i))]; };
 MV.seasonNote = () => { return el('p', 'note', `${MV.SEASONS[MV.season()].m[1]}월까지만 팔아요. 산 것은 계속 쓸 수 있어요.`); };
-MV.seasonMark = (b, it) => { if (MV.soon(it)) { b.disabled = true; b.classList.add('soon'); b.lastChild.className = ''; b.lastChild.textContent = `${it.s[0]}월에 나와요`; } else if (MV.isNew(it)) b.append(el('i', 'new', '새 상품')); };
+MV.seasonMark = (b, it) => { if (MV.soon(it)) { b.disabled = true; b.classList.add('soon'); b.lastChild.className = ''; b.lastChild.textContent = `${it.s[0]}월에 나와요`; } else if (MV.isNew(it) || MV.fresh(it)) b.append(el('i', 'new', '새 상품')); };
 /* 주소로 다른 계절을 미리 보는 중이면 살 수 없습니다 */
 MV.canBuy = it => MV.inMonths(it.s, MV.monthOf(Date.now() + MV.clockGap)); MV.notNow = it => `${it.s[0]}월부터 ${it.s[1]}월까지만 파는 상품이에요`;
 const draw = () => {
   const h = home(), cash = net.cash(); if (!h) return; [...$('dc-tabs').children].forEach((b, i) => { const key = TABS[i][0]; b.setAttribute('aria-pressed', key === cat); if (key === 'bag') b.textContent = `보관함 ${bag().reduce((s, x) => s + MV.stock(h, x.id), 0)}`; if (key === 's') b.textContent = `${MV.SEASONS[MV.season()].n} 상품`; });
-  const L = $('dc-list'), list = cat === 'bag' ? bag() : cat === 's' ? MV.seasonGoods() : MV.ITEMS.filter(i => i.c === cat || (cat === 4 && i.s && i.paper && h.own[i.id])); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());
+  const L = $('dc-list'), list = cat === 'bag' ? bag() : cat === 's' ? MV.seasonGoods() : MV.ITEMS.filter(i => i.c === cat || (cat === 4 && i.s && i.paper && h.own[i.id])).sort((a, b) => MV.fresh(b) - MV.fresh(a)); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());
   if (!list.length) L.append(el('p', 'none', '보관함이 비어 있어요. 놓인 소품을 누르고 보관함에 넣을 수 있어요'));
   list.forEach(it => {
-    const b = el('button'), n = it.paper ? h.own[it.id] || 0 : MV.stock(h, it.id), used = it.paper && h[Z.K[it.paper]] === it.id, pic = el('img'); pic.alt = ''; pic.src = MV.itemShot(it.id); b.type = 'button';
-    b.append(pic, el('b', '', it.n), el('span', n || used ? 'have' : it.p > cash ? 'poor' : '', used ? '쓰는 중' : n ? it.paper ? '가지고 있어요' : `보관함에 ${n}개` : won(it.p))); if (it.s && !n && !used) MV.seasonMark(b, it); b.onclick = () => take(it); L.append(b);
+    const b = el('button'), n = it.paper ? h.own[it.id] || 0 : MV.stock(h, it.id), used = it.paper && h[Z.K[it.paper]] === it.id, pic = el('img'); pic.alt = ''; MV.lazyShot(pic, it.id); b.type = 'button';
+    b.append(pic, el('b', '', it.n), el('span', n || used ? 'have' : it.p > cash ? 'poor' : '', used ? '쓰는 중' : n ? it.paper ? '가지고 있어요' : `보관함에 ${n}개` : won(it.p))); if (!n && !used) MV.seasonMark(b, it); b.onclick = () => take(it); L.append(b);
   });
 };
 /* 새 상품 소식은 한 달에 한 번만 알립니다 */
 MV.goodsNews = () => {
-  if (MV.preview || ui.busy() || D.on) return; const m = MV.month(), key = `${new Date(Date.now() + MV.clockGap + 324e5).getUTCFullYear()}-${m}`, l = MV.ITEMS.filter(i => MV.isNew(i, m)); try { if (!l.length || localStorage.getItem('math-village-goods') === key) return; localStorage.setItem('math-village-goods', key); } catch { return; }
+  if (MV.preview || ui.busy() || D.on) return;
+  const nu = Math.max(...MV.ITEMS.map(i => i.nu || 0)), fr = MV.ITEMS.filter(i => i.nu === nu && MV.fresh(i)); try { if (fr.length && localStorage.getItem('math-village-shop') !== String(nu)) { localStorage.setItem('math-village-shop', nu); ui.toast(`새 소품 ${fr.length}가지가 나왔어요! ${home()?.plot ? '집 안에서 꾸미기를 눌러 구경해 보세요' : '집을 지으면 들여놓을 수 있어요'}`, 7000); MV.sfx('ok'); return; } } catch { /* 저장할 수 없으면 알리지 않습니다 */ }
+  const m = MV.month(), key = `${new Date(Date.now() + MV.clockGap + 324e5).getUTCFullYear()}-${m}`, l = MV.ITEMS.filter(i => MV.isNew(i, m)); try { if (!l.length || localStorage.getItem('math-village-goods') === key) return; localStorage.setItem('math-village-goods', key); } catch { return; }
   ui.toast(`${m}월 새 상품 ${l.length}가지가 나왔어요! ${home()?.plot ? '집 안에서 꾸미기를 눌러 구경해 보세요' : '집을 지으면 들여놓을 수 있어요'}`, 7000); MV.sfx('ok');
 };
 const free = id => { const [W, H] = Z.size, it = MV.item(id), c = []; for (let x = 0; x <= W / 2; x += .5) for (let z = 0; z <= (it.wall ? 0 : H / 2); z += .5) for (const s of [1, -1]) for (const q of [-1, 1]) c.push([x * s, z * q - (it.wall ? 0 : .5)]); c.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const [x, z] of c) { const [X, Y] = Z.clampTo(id, x, z, 0); if (Z.fits(id, X, Y, 0)) return [X, Y]; } return Z.clampTo(id, 0, 0, 0); };
