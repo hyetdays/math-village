@@ -138,9 +138,9 @@ export class Village extends DurableObject {
   async keys() { const get = () => this.sql.exec("SELECT v FROM conf WHERE k = 'push'").toArray()[0]; let q = get(); if (!q) { const k = await makeKeys(); this.sql.exec("INSERT OR IGNORE INTO conf (k, v) VALUES ('push', ?)", JSON.stringify(k)); q = get(); } return JSON.parse(q.v); }
   async ringKey() { return (await this.keys()).pub; }
   /* 기기 등록(다섯 대까지)과 시험 알림 */
-  async ringOn(id, s) { const q = goodSub(s || {}, this.env.TEST_PUSH); if (!q) return 'bad'; this.sql.exec('INSERT OR REPLACE INTO rings (ep, id, p, a, t) VALUES (?, ?, ?, ?, ?)', q.ep, id, q.p, q.a, Date.now()); this.sql.exec('DELETE FROM rings WHERE ep NOT IN (SELECT ep FROM rings ORDER BY t DESC LIMIT 5)'); const w = await push(await this.keys(), q, { test: 1 }); if (w !== 'ok') this.ringOff(q.ep); return w; }
+  async ringOn(id, s, quiet) { const q = goodSub(s || {}, this.env.TEST_PUSH); if (!q) return { w: 'bad' }; this.sql.exec('INSERT OR REPLACE INTO rings (ep, id, p, a, t) VALUES (?, ?, ?, ?, ?)', q.ep, id, q.p, q.a, Date.now()); this.sql.exec('DELETE FROM rings WHERE ep NOT IN (SELECT ep FROM rings ORDER BY t DESC LIMIT 5)'); if (quiet) return { w: 'quiet' }; const [w, c] = await push(await this.keys(), q, { test: 1 }); if (w !== 'ok') this.ringOff(q.ep); return { w, c }; }
   ringOff(ep) { this.sql.exec('DELETE FROM rings WHERE ep = ?', String(ep)); }
-  async ring(m) { const l = this.sql.exec('SELECT * FROM rings WHERE id <> ?', m.id).toArray(); if (!l.length) return; const k = await this.keys(); await Promise.all(l.map(async s => { if (await push(k, s, { n: m.n, on: m.on, v: m.v }) === 'gone') this.ringOff(s.ep); })); }
+  async ring(m) { const l = this.sql.exec('SELECT * FROM rings WHERE id <> ?', m.id).toArray(); if (!l.length) return; const k = await this.keys(); await Promise.all(l.map(async s => { if ((await push(k, s, { n: m.n, on: m.on, v: m.v }))[0] === 'gone') this.ringOff(s.ep); })); }
   /* 들어온 사람을 알릴지 정하기. 나간 지 30분이 지났을 때만 알리고, 연결이 끊겼다 저절로 이어진 것(again)은 세지 않습니다 */
   greet(id, n, again) {
     const now = Date.now(), q = this.sql.exec('SELECT t, o FROM came WHERE id = ?', id).toArray()[0]; this.sql.exec('INSERT OR REPLACE INTO came (id, t, o) VALUES (?, ?, 1)', id, now); if (q && (now - q.t < (+this.env.TEST_REST || REST) || (q.o && again))) return;
@@ -365,7 +365,7 @@ export class Village extends DurableObject {
     /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */
     if (m.t === 'admin') { const c = String(this.env.ADMIN_CODE || '').trim(), f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; const shut = f.n >= 10; if (c.length >= 8 && !shut && m.code === c) { a.adm = 1; this.keep(ws, a); this.send(ws, { t: 'cases', l: await this.hub().cases() }); } this.me(ws, a, this.row(a.id)); if (!a.adm) { if (!shut) f.n++; this.send(ws, { t: 'noadm', w: shut ? 1 : 0 }); } return; }
     /* 입장 알림. 켜는 것은 관리자만, 끄는 것은 그 기기의 주소를 아는 사람(그 기기)이면 됩니다 */
-    if (m.t === 'ring') { if (m.off) { await this.hub().ringOff(String(m.off).slice(0, 700)); return; } if (!a.adm) return; this.send(ws, m.sub ? { t: 'ring', w: await this.hub().ringOn(a.id, { ep: String(m.sub.ep), p: String(m.sub.p), a: String(m.sub.a) }) } : { t: 'ring', k: await this.hub().ringKey() }); return; }
+    if (m.t === 'ring') { if (m.off) { await this.hub().ringOff(String(m.off).slice(0, 700)); return; } if (!a.adm) return; this.send(ws, m.sub ? { t: 'ring', ...await this.hub().ringOn(a.id, { ep: String(m.sub.ep), p: String(m.sub.p), a: String(m.sub.a) }, m.q === 1) } : { t: 'ring', k: await this.hub().ringKey() }); return; }
     if (m.t === 'judge' && a.adm) { this.send(ws, { t: 'cases', l: await this.hub().judge(String(m.id), String(m.act)) }); return; }
     /* 관리자: 코드를 잊은 사람의 예전 기록(from)을 새로 만든 캐릭터(to)로 옮깁니다. 코드는 서버에도 없어서 찾아 줄 수 없습니다.
      * 예전 기록으로 지금 접속한 사람이 있으면 잃어버린 것이 아니므로 하지 않습니다. 옮긴 뒤에는 예전 코드로 들어와도 새 사람입니다. */

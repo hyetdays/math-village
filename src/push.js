@@ -21,7 +21,7 @@ const sign = async (keys, ep) => {
   const h = b64(te.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), p = b64(te.encode(JSON.stringify({ aud: new URL(ep).origin, exp: Math.floor(Date.now() / 1000) + 36000, sub: 'https://github.com/hyetdays/math-village' })));
   return `${h}.${p}.${b64(await C.sign({ name: 'ECDSA', hash: 'SHA-256' }, await C.importKey('jwk', keys.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), te.encode(`${h}.${p}`)))}`;
 };
-/* 돌려주는 값: 'ok' 보냄, 'gone' 그 기기가 알림을 껐거나 앱을 지움(다시 보내지 않아야 함), 'no' 이번에는 못 보냄 */
+/* 돌려주는 값: [결과, 상태 번호]. 'ok' 보냄, 'gone' 그 기기가 알림을 껐거나 앱을 지움(다시 보내지 않아야 함), 'no' 이번에는 못 보냄 */
 export const push = async (keys, sub, msg) => {
-  try { const r = await fetch(sub.ep, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { authorization: `vapid t=${await sign(keys, sub.ep)}, k=${keys.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '1800', urgency: 'high' }, body: await seal(sub, msg) }); r.body?.cancel(); return r.status === 404 || r.status === 410 ? 'gone' : r.ok ? 'ok' : 'no'; } catch { return 'no'; }
+  try { const r = await fetch(sub.ep, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { authorization: `vapid t=${await sign(keys, sub.ep)}, k=${keys.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '1800', urgency: 'high' }, body: await seal(sub, msg) }); r.body?.cancel(); return [r.status === 404 || r.status === 410 ? 'gone' : r.ok ? 'ok' : 'no', r.status]; } catch (e) { return ['no', String(e?.name || '')]; }
 };
