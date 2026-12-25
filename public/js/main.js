@@ -20,7 +20,8 @@ let fakeHour = null; const hour = () => { if (fakeHour !== null) return fakeHour
 MV.steps = []; MV.taps = [];
 const me = { x: 0, z: 12.9, ry: 0, v: 0, zone: village, seat: null, avatar: null, goal: null, say: null, book: null }; let mode = 'title', zoom = 1, time = 0; MV.over = 0;
 /* 확대·축소. 마을에서는 끝까지 줄이면 하늘에서 섬 전체를 봅니다. */
-const NEAR = .65, FAR = 1.45, SKY = 4, wide = () => me.zone === village || !!me.zone.sea, setZoom = z => { zoom = clamp(z, NEAR, wide() ? SKY : FAR); };
+/* 얼마나 멀리서 볼지. FAR보다 더 줄이면 섬이나 바다에서는 하늘 위로(SKY), 집 안에서는 방 전체가 보이는 곳으로(ROOM) 갑니다 */
+const NEAR = .65, FAR = 1.45, SKY = 4, ROOM = 2.6, wide = () => me.zone === village || !!me.zone.sea, most = () => wide() ? SKY : me.zone.plot ? ROOM : FAR, whole = () => zoom > (wide() ? 2 : 1.9), setZoom = z => { zoom = clamp(z, NEAR, most()); };
 
 /* ---------- 이름표 ---------- */
 const tag = (name, cls) => { const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); d.className = `tag ${cls || ''}`; p.hidden = true; b.textContent = name; d.append(p, b); $('tags').append(d); return { d, b, p, say(t) { p.textContent = t; p.hidden = !t; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } }; };
@@ -162,7 +163,7 @@ const takeBook = id => { me.book = id; ui.carrying(id); near = undefined; };
 /* 'v'는 "바깥"입니다: 집에서 나오면 그 집이 있는 섬, 카페에서 나오면 들어갈 때 있던 섬으로 나옵니다. isle을 주면 그 섬으로 갑니다. */
 let moving = false; const go = (id, at, isle) => {
   if (moving) return; const to = zoneOf(id), from = me.zone; if (!to) return; moving = true; MV.deco.close(); if ((id === 'v' || id === 's') && me.book) { takeBook(null); ui.toast('책은 책장에 꽂아 두었어요'); } me.goal = null; keys.clear(); $('wipe').classList.add('on'); MV.sfx('door');
-  setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : from.floor === 2 && z.floor === 1 && z.bay ? z.foot : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; me.trip = null; me.v = 0; z.scene.add(me.avatar.root); snap = true; if (zoom > FAR) zoom = 1; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
+  setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : from.floor === 2 && z.floor === 1 && z.bay ? z.foot : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; me.trip = null; me.v = 0; z.scene.add(me.avatar.root); snap = true; if (zoom > FAR && !(z.plot && z.plot === from.plot)) zoom = 1; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
 };
 
 /* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에, 'm'을 주면 대표 구조물 옆에, 'g'를 주면 운동 놀이터 앞에 내립니다. */
@@ -211,6 +212,12 @@ const turnStep = d => { const s = wide() ? PI / 4 : swing() / 2; turnTo((Math.ro
 $('b-left').onclick = () => { turnStep(-1); document.activeElement?.blur?.(); }; $('b-right').onclick = () => { turnStep(1); document.activeElement?.blur?.(); };
 $('b-front').onclick = () => { turnTo(Math.round(yawT / (PI * 2)) * PI * 2); document.activeElement?.blur?.(); };
 const resize = () => { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize);
+/* 방의 모든 귀퉁이가 화면 안(가장자리와 위아래 단추 자리는 빼고)에 들어오는 가장 가까운 거리. y: 바라보는 높이, el: 내려다보는 각, a: 옆으로 돌린 각, tn: 화각의 절반의 탄젠트 */
+const roomFar = (W, D, bay, y, el, a, tn, w, h) => {
+  const wx = tn * w / h * .95, wy = tn * Math.max(.6, 1 - 170 / h), S = Math.sin, C = Math.cos; let d = 0;
+  for (const x of [-W / 2 - .3, W / 2 + bay + .3]) for (const [q, z] of [[0, D / 2 + .4], [0, -D / 2], [4.5, -D / 2 - .2], [4.5, D / 2 + .15]]) { const X = x - bay / 2, Y = q - y, across = X * C(a) - z * S(a), out = X * S(a) + z * C(a), up = Y * C(el) - out * S(el), near = Y * S(el) + out * C(el); d = Math.max(d, near + Math.abs(across) / wx, near + Math.abs(up) / wy); }
+  return d;
+};
 const camera = dt => {
   if (MV.photo?.on) { if (cam.view) cam.clearViewOffset(); MV.photo.aim(cam, me, dt); MV.over = 0; snap = true; return; }
   const tall = clamp((1.25 - cam.aspect) / .75, 0, 1), w = innerWidth, h = innerHeight; let fov;
@@ -232,16 +239,18 @@ const camera = dt => {
     else if (me.zone.plot) {
       const [W, D] = me.zone.size; fov = lerp(34, 46, tall);
       if (MV.deco.on) { const side = w > 640 && w > h, pw = side ? 372 : 0, ph = side ? 0 : h * .46, tn = Math.tan(fov * PI / 360), L = Math.max((W / 2 + .8) * h / ((w - pw) * tn), (D * .34 + 2.2) * h / ((h - ph) * tn)); cam.setViewOffset(w, h, pw / 2, ph / 2, w, h); look.set(0, 1, -.2); eye.set(0, 1 + L * .62, L * .79); }
-      else { const z = zoom * lerp(1, 1.08, tall), gy = me.zone.ground(me.x, me.z) * .55, b = me.zone.bay, x = clamp(me.x, -W / 2 + 2.6, W / 2 - 2.6 + b * 1.6); look.set(x > W / 2 - 2.6 ? lerp((W / 2 - 2.6) * lerp(.7, 1, tall), x, (x - W / 2 + 2.6) / (b * 1.6)) : x * lerp(.7, 1, tall), 1.35 + gy, me.z * .35 - .5); eye.set(look.x, 1.35 + gy + 6.2 * z, look.z + 12 * z); }
+      else { const z = Math.min(zoom, FAR) * lerp(1, 1.08, tall), gy = me.zone.ground(me.x, me.z) * .55, b = me.zone.bay, x = clamp(me.x, -W / 2 + 2.6, W / 2 - 2.6 + b * 1.6); look.set(x > W / 2 - 2.6 ? lerp((W / 2 - 2.6) * lerp(.7, 1, tall), x, (x - W / 2 + 2.6) / (b * 1.6)) : x * lerp(.7, 1, tall), 1.35 + gy, me.z * .35 - .5); eye.set(look.x, 1.35 + gy + 6.2 * z, look.z + 12 * z);
+        /* 더 줄이면 방 한가운데를 보면서 물러납니다. t가 1이면 바닥과 벽이 모두 화면에 들어옵니다 */
+        if (zoom > FAR) { const t = Math.log(zoom / FAR) / Math.log(ROOM / FAR), e = t * t * (3 - 2 * t), el = lerp(Math.atan2(6.2, 12), lerp(.72, .92, tall), e), tn = Math.tan(fov * PI / 360), d0 = Math.hypot(6.2, 12) * z; look.set(lerp(look.x, b / 2, e), lerp(look.y, 1.1, e), lerp(look.z, 0, e)); const d = lerp(d0, roomFar(W, D, b, 1.1, el, yaw, tn, w, h), e), up = w <= 640 && h > w ? 138 * 2 / h * tn * d * e : 0; /* 좁은 화면에서는 아래쪽 단추를 피해 방을 위로 올립니다 */ look.y -= Math.cos(el) * up; look.x += Math.sin(yaw) * Math.sin(el) * up; look.z += Math.cos(yaw) * Math.sin(el) * up; eye.set(look.x, look.y + d * Math.sin(el), look.z + d * Math.cos(el)); } }
     }
     else { const q = clamp((1.6 - me.z) / 3.6, 0, 1) * clamp((7.5 - me.x) / 1.5, 0, 1), fx = clamp(me.x, lerp(-8.6, -12.6, tall), lerp(11.8, 15.4, tall)), fz = Math.min(me.z, 4.2), z = zoom * lerp(1, 1.08, tall); fov = lerp(36, 46, tall); look.set(fx, lerp(3, 1.9, tall) + q * .3, fz - q * 1.2); eye.set(fx, 1.5 + (7.4 - q * 1.6) * z, fz + 14.2 * z); }
   }
   const k = snap ? 1 : 1 - Math.exp(-dt * 7), ex = eye.x - look.x, ez = eye.z - look.z; if (MV.deco.on && yawT) turnTo(0); yaw = snap ? yawT : lerp(yaw, yawT, 1 - Math.exp(-dt * 9));
   cl.lerp(look, k); cy = mode === 'title' ? (snap ? Math.atan2(ex, ez) : angLerp(cy, Math.atan2(ex, ez), k)) : snap ? yaw : angLerp(cy, yaw, 1 - Math.exp(-dt * 24)); cr = lerp(cr, Math.hypot(ex, ez), k); ch = lerp(ch, eye.y - look.y, k); snap = false;
   cam.position.set(cl.x + Math.sin(cy) * cr, cl.y + ch, cl.z + Math.cos(cy) * cr); cam.lookAt(cl); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
-  MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; $('b-sky').hidden = !wide(); $('b-sky').setAttribute('aria-pressed', zoom > 2);
+  MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; { const b = $('b-sky'), plot = !!me.zone.plot; b.hidden = !(wide() || plot) || MV.deco.on; document.body.classList.toggle('roomy', plot && whole() && !MV.deco.on); b.setAttribute('aria-pressed', whole()); const l = plot ? '방 전체 보기' : '섬 전체 보기'; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
 };
-$('b-sky').onclick = () => { setZoom(zoom > 2 ? 1 : SKY); if (zoom > 2) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
+$('b-sky').onclick = () => { setZoom(whole() ? 1 : most()); if (whole()) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
 /* 하늘에서 볼 때 집과 장소에 붙는 이름 */
 const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big', 'stall', 'gym'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
 let marksOn = false; const drawMarks = () => {
