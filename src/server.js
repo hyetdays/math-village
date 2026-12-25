@@ -5,9 +5,11 @@
  * 로그인은 없습니다. 기기마다 만들어지는 "이어하기 코드"가 열쇠이고, 남에게는 그 코드로 만든 id만 보입니다. */
 import { DurableObject } from 'cloudflare:workers';
 
+import { makeKeys, goodSub, push } from './push.js';
 import { OTTER, otterAt, gemAt, todayIsle } from './finds.js';
 import { POINTS, EXTRA, DAY_MAX, POTS, THIRST, SNACKS, PER, ISLES, START, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
 
+const REST = 18e5;   // 나간 지 30분이 안 되어 돌아온 사람은 관리자에게 다시 알리지 않습니다
 const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
 
 /* 다른 사람에게 보일 내 모습. 정해진 항목만 받습니다. */
@@ -65,12 +67,14 @@ export class Village extends DurableObject {
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'vi')) this.sql.exec('ALTER TABLE players ADD COLUMN vi INTEGER NOT NULL DEFAULT 0');
     /* 수달(o1, o2…)과 보물(g1, g2…)을 섬마다 하나씩. k: 몇 번째 차례, src·n: 먼저 잡은 사람, u: 이때까지 풀 수 있음, ok: 끝남, miss: 틀린 사람들 */
     this.sql.exec("CREATE TABLE IF NOT EXISTS finds (key TEXT PRIMARY KEY, k INTEGER NOT NULL, src TEXT NOT NULL, n TEXT NOT NULL, u INTEGER NOT NULL, ok INTEGER NOT NULL, miss TEXT NOT NULL DEFAULT '')");
+    /* 관리자 알림: 마지막으로 들어오거나(o 1) 나간(o 0) 때. 1번 마을에만 rings 알림을 받을 기기(관리자 코드를 넣은 것만), conf 서버의 열쇠 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS came (id TEXT PRIMARY KEY, t INTEGER NOT NULL, o INTEGER NOT NULL)');
     /* 3D 화면이 끊기거나 검게 나와서 저절로 다시 불러온 횟수. 누구인지는 적지 않습니다 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS gfx (k TEXT PRIMARY KEY, c INTEGER NOT NULL)');
     this.moves = new Map(); this.gifts = new Map(); this.pens = new Map(); this.away = new Map(); this.hops = new Map(); this.crowd = new Map(); this.book = null; this.live = null;
     this.v = 1; for (let v = 2; v <= MAX_TOWNS; v++) if (env.VILLAGE.idFromName(`v${v}`).equals(ctx.id)) this.v = v;   // 나는 몇 번 마을인지
     /* 1번 마을에만: folk 2번 뒤의 마을에 사는 사람(여기에 없고 players에 있으면 1번에 삽니다), towns 새로 열린 마을, reports 신고 */
-    if (this.v === 1) { this.sql.exec('CREATE TABLE IF NOT EXISTS folk (id TEXT PRIMARY KEY, v INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS towns (v INTEGER PRIMARY KEY, t INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS reports (k INTEGER PRIMARY KEY AUTOINCREMENT, v INTEGER NOT NULL, who TEXT NOT NULL, n TEXT NOT NULL, src TEXT NOT NULL, sn TEXT NOT NULL, why INTEGER NOT NULL, kind TEXT NOT NULL, msg TEXT NOT NULL, ok INTEGER NOT NULL, t INTEGER NOT NULL)'); this.sql.exec('CREATE INDEX IF NOT EXISTS reports_who ON reports (who)'); }
+    if (this.v === 1) { this.sql.exec('CREATE TABLE IF NOT EXISTS rings (ep TEXT PRIMARY KEY, id TEXT NOT NULL, p TEXT NOT NULL, a TEXT NOT NULL, t INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS folk (id TEXT PRIMARY KEY, v INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS towns (v INTEGER PRIMARY KEY, t INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS reports (k INTEGER PRIMARY KEY AUTOINCREMENT, v INTEGER NOT NULL, who TEXT NOT NULL, n TEXT NOT NULL, src TEXT NOT NULL, sn TEXT NOT NULL, why INTEGER NOT NULL, kind TEXT NOT NULL, msg TEXT NOT NULL, ok INTEGER NOT NULL, t INTEGER NOT NULL)'); this.sql.exec('CREATE INDEX IF NOT EXISTS reports_who ON reports (who)'); }
     /* 새로 온 사람을 받는 기준: 집, 지금 있는 사람, 이레 안에 온 사람이 이보다 적을 때. 마지막은 새 마을을 먼저 채우는 사람 수. TEST_로 시작하는 값은 시험할 때만 씁니다. */
     this.lim = String(env.TEST_ROOM || '150,70,500,60').split(',').map(Number); this.max = +env.TEST_FULL || 100;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
@@ -129,6 +133,19 @@ export class Village extends DurableObject {
   go(ws) { this.send(ws, { t: 'go' }); try { ws.close(4005, 'go'); } catch {} }   // 여기 사는 사람이 아니니 /join부터 다시
   async list() { const l = []; for (let v = 1; v <= this.count(); v++) { const c = await this.seen(v); l.push({ v, on: c.on, homes: c.homes, ok: c.on < this.max && c.homes < PER * ISLES ? 1 : 0 }); } return l; }
   async status() { const l = await this.list(); let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return { version: VERSION, online: l.reduce((s, t) => s + t.on, 0), notes, towns: l.length, reports: this.sql.exec('SELECT COUNT(DISTINCT who) AS c FROM reports').one().c, gfx: Object.fromEntries(this.sql.exec('SELECT * FROM gfx').toArray().map(q => [q.k, q.c])) }; }
+
+  /* ---------- 관리자에게 알리기 ---------- 누가 들어오면 관리자가 켜 둔 기기로만 이름을 보냅니다 */
+  async keys() { const get = () => this.sql.exec("SELECT v FROM conf WHERE k = 'push'").toArray()[0]; let q = get(); if (!q) { const k = await makeKeys(); this.sql.exec("INSERT OR IGNORE INTO conf (k, v) VALUES ('push', ?)", JSON.stringify(k)); q = get(); } return JSON.parse(q.v); }
+  async ringKey() { return (await this.keys()).pub; }
+  /* 기기 등록(다섯 대까지)과 시험 알림 */
+  async ringOn(id, s) { const q = goodSub(s || {}, this.env.TEST_PUSH); if (!q) return 'bad'; this.sql.exec('INSERT OR REPLACE INTO rings (ep, id, p, a, t) VALUES (?, ?, ?, ?, ?)', q.ep, id, q.p, q.a, Date.now()); this.sql.exec('DELETE FROM rings WHERE ep NOT IN (SELECT ep FROM rings ORDER BY t DESC LIMIT 5)'); const w = await push(await this.keys(), q, { test: 1 }); if (w !== 'ok') this.ringOff(q.ep); return w; }
+  ringOff(ep) { this.sql.exec('DELETE FROM rings WHERE ep = ?', String(ep)); }
+  async ring(m) { const l = this.sql.exec('SELECT * FROM rings WHERE id <> ?', m.id).toArray(); if (!l.length) return; const k = await this.keys(); await Promise.all(l.map(async s => { if (await push(k, s, { n: m.n, on: m.on, v: m.v }) === 'gone') this.ringOff(s.ep); })); }
+  /* 들어온 사람을 알릴지 정하기. 나간 지 30분이 지났을 때만 알리고, 연결이 끊겼다 저절로 이어진 것(again)은 세지 않습니다 */
+  greet(id, n, again) {
+    const now = Date.now(), q = this.sql.exec('SELECT t, o FROM came WHERE id = ?', id).toArray()[0]; this.sql.exec('INSERT OR REPLACE INTO came (id, t, o) VALUES (?, ?, 1)', id, now); if (q && (now - q.t < (+this.env.TEST_REST || REST) || (q.o && again))) return;
+    const on = new Set(this.ctx.getWebSockets().map(w => this.at(w)).filter(a => a?.p).map(a => a.id)).size; this.ctx.waitUntil(Promise.resolve(this.hub().ring({ id, n, on, v: this.v })).catch(() => {}));
+  }
 
   /* ---------- 신고 ---------- */
   /* 하루에 한 사람이 같은 사람을 한 번, 모두 10번까지. 문제를 풀어 본 사람 3명이 하루 안에 신고하면 참을 돌려줍니다. */
@@ -223,7 +240,7 @@ export class Village extends DurableObject {
     const s = m.t === 'p' ? m.d?.say : m.t === 'enter' ? m.p?.say : null; if (s) { if (a.mu > now) { if (m.t === 'p') delete m.d.say; else delete m.p.say; } else if (s.t) a.said = [...(a.said || []), text(s.t, 40)].slice(-3); }
     if (m.t === 'enter') {
       let n = nameOf(m.n); const l = lookOf(m.a), old = this.row(a.id); if (old?.bn && n === old.bn) n = nameOf(''); if (!old && await this.hub().claim(a.id, this.v) !== this.v) return this.go(ws); this.sql.exec('INSERT INTO players (id, n, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET n = excluded.n, a = excluded.a, t = excluded.t', a.id, n, JSON.stringify(l), now);
-      a.p = { n, a: l }; this.patch(a.p, m.p); a.p.s ||= 'v'; this.keep(ws, a); this.all({ t: 'p', k: a.k, by: a.id, d: a.p }, ws);
+      const anew = !a.p; a.p = { n, a: l }; this.patch(a.p, m.p); a.p.s ||= 'v'; this.keep(ws, a); if (anew) this.greet(a.id, n, m.again === 1); this.all({ t: 'p', k: a.k, by: a.id, d: a.p }, ws);
       if (old && old.n !== n) { if (old.pt) this.all({ t: 'score', id: a.id, n, pt: old.pt, sv: old.sv }); if (old.home) this.all({ t: 'house', id: a.id, n, h: old.home }); } return;
     }
     if (m.t === 'p' && a.p) {
@@ -347,6 +364,8 @@ export class Village extends DurableObject {
     }
     /* 관리자: Cloudflare에 ADMIN_CODE(8자 이상)를 정해 두었을 때만. 틀린 코드가 10번 쌓이면 1분에 한 번씩만 다시 해 볼 수 있습니다. */
     if (m.t === 'admin') { const c = String(this.env.ADMIN_CODE || '').trim(), f = this.wrong; f.n = Math.max(0, f.n - (now - f.t) / 60000); f.t = now; const shut = f.n >= 10; if (c.length >= 8 && !shut && m.code === c) { a.adm = 1; this.keep(ws, a); this.send(ws, { t: 'cases', l: await this.hub().cases() }); } this.me(ws, a, this.row(a.id)); if (!a.adm) { if (!shut) f.n++; this.send(ws, { t: 'noadm', w: shut ? 1 : 0 }); } return; }
+    /* 입장 알림. 켜는 것은 관리자만, 끄는 것은 그 기기의 주소를 아는 사람(그 기기)이면 됩니다 */
+    if (m.t === 'ring') { if (m.off) { await this.hub().ringOff(String(m.off).slice(0, 700)); return; } if (!a.adm) return; this.send(ws, m.sub ? { t: 'ring', w: await this.hub().ringOn(a.id, { ep: String(m.sub.ep), p: String(m.sub.p), a: String(m.sub.a) }) } : { t: 'ring', k: await this.hub().ringKey() }); return; }
     if (m.t === 'judge' && a.adm) { this.send(ws, { t: 'cases', l: await this.hub().judge(String(m.id), String(m.act)) }); return; }
     /* 관리자: 코드를 잊은 사람의 예전 기록(from)을 새로 만든 캐릭터(to)로 옮깁니다. 코드는 서버에도 없어서 찾아 줄 수 없습니다.
      * 예전 기록으로 지금 접속한 사람이 있으면 잃어버린 것이 아니므로 하지 않습니다. 옮긴 뒤에는 예전 코드로 들어와도 새 사람입니다. */
@@ -363,7 +382,7 @@ export class Village extends DurableObject {
   patch(p, d) {
     if (!d || typeof d !== 'object') return null; const out = {}; for (const k in FIELD) if (k in d) { const v = d[k] === null ? null : FIELD[k](d[k]); if (JSON.stringify(v) === JSON.stringify(p[k] ?? null)) continue; if (v === null) delete p[k]; else p[k] = v; out[k] = v; } return Object.keys(out).length ? out : null;
   }
-  leave(ws) { const a = this.at(ws); if (a?.p) { a.p = null; this.keep(ws, a); this.all({ t: 'bye', k: a.k }, ws); } const k = this.key(ws); this.mem.delete(k); this.moved.delete(k); this.rate.delete(k); }
+  leave(ws) { const a = this.at(ws); if (a?.p) { a.p = null; this.sql.exec('UPDATE came SET t = ?, o = 0 WHERE id = ?', Date.now(), a.id); this.keep(ws, a); this.all({ t: 'bye', k: a.k }, ws); } const k = this.key(ws); this.mem.delete(k); this.moved.delete(k); this.rate.delete(k); }
   webSocketClose(ws, code) { this.leave(ws); try { ws.close(code === 1006 || code === 1005 ? 1000 : code); } catch {} }
   webSocketError(ws) { this.leave(ws); }
 }

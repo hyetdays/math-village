@@ -18,7 +18,7 @@ $('cd-form').onsubmit = e => {
 };
 /* 관리자 코드는 이어하기 코드와 칸을 나눕니다. 한 칸에 두면 휴대폰이 대문자로 바꾸고, 10자리 코드는 새 캐릭터로 바뀌어 버립니다. */
 net.onNoAdmin = m => { $('ad-msg').textContent = m.w ? '여러 번 틀려서 잠깐 잠겼어요. 1분 뒤에 다시 해 주세요' : '코드가 달라요. ‘보기’를 눌러 대문자, 소문자까지 똑같은지 봐 주세요'; };
-net.onAdmin = () => { if (ui.busy() === 'codes') ui.close(); ui.toast(net.cases.length ? `관리자로 확인됐어요. 신고가 ${net.cases.length}건 있어요. 사람 목록에서 볼 수 있어요` : '관리자로 확인됐어요. 사람 목록에서 친구의 점 세 개를 누르면 기록을 이어 줄 수 있어요', 7000); };
+net.onAdmin = () => { if (ui.busy() === 'codes') ui.close(); ui.toast(net.cases.length ? `관리자로 확인됐어요. 신고가 ${net.cases.length}건 있어요. 사람 목록에서 볼 수 있어요` : '관리자로 확인됐어요. 사람 목록에서 입장 알림을 켜거나, 친구의 기록을 이어 줄 수 있어요', 7000); };
 $('ad-form').onsubmit = e => {
   e.preventDefault(); const v = $('ad-in').value.trim(); if (!v) return;
   $('ad-msg').textContent = net.admin ? '이미 관리자로 확인됐어요' : net.beAdmin(v) ? '확인하는 중이에요' : '아직 서버와 연결되지 않았어요';
