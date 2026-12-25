@@ -19,6 +19,28 @@ for (const id in S.PRICES) eq(S.giftPrice(id), /^[wf]\d+$/.test(id) ? 0 : items[
 { const P = {}; new Function('window', js('pets.js'))({ MV: Object.assign(P, { josa: () => '', item: () => null }) }); eq(Object.keys(S.PETS).sort(), pets, '동물 친구'); eq(sort(S.PETS), sort(Object.fromEntries(Object.entries(P.PETS).map(([k, p]) => [k, p.was]))), '돌려줄 점수'); for (const id of pets) { eq([S.giftPrice(id), S.isPet(id), id in S.PRICES], [0, true, false], '팔지 않는 동물 ' + id); if (!js('../js/pets.js').includes(`${id}: {`)) bad.push(id); }
 /* 서로 다른 파일이 같은 이름(MV.어쩌고)을 덮어쓰지 않는지. 일부러 바꿔 끼우는 것만 빼고 봅니다 */
 { const own = new Map(), html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'); for (const [, f] of html.matchAll(/<script src="\/?js\/([\w-]+\.js)/g)) for (const [, n] of js(f).matchAll(/(?:^|[;{}\s])MV\.(\w+) = /g)) { if (own.has(n) && own.get(n) !== f && !SHARED.has(n)) bad.push(`이름이 겹쳐요: MV.${n} (${own.get(n)}, ${f})`); own.set(n, own.get(n) || f); } }
+/* 가게 놀이 12가지: 문제마다 정답을 따로 계산해서 맞춰 봅니다 */
+{
+  const W = {}; new Function('window', js('stall-data.js'))(W); const { SHOP, KINDS, deal, round } = W.FAIR, no = (q, w) => bad.push(`가게 놀이 ${q.k}: ${w} | ${q.q} | 정답 ${q.a}`), num = t => [...t.matchAll(/\d[\d,]*/g)].map(x => +x[0].replace(/,/g, '')); eq(KINDS.length, 12, '가게 놀이 수'); let all = 0; const seen = {};
+  for (const id of Object.keys(SHOP)) for (const k of KINDS) for (const r of [0, 1, 2]) for (let t = 0; t < 250; t++) {
+    const q = round(k, id, r), a = q.a, text = JSON.stringify(q); all++; (seen[k] ||= new Set()).add(q.q + (q.type === 'pick' ? text : a)); if (/잔(를|가 |와|였|예)|개(을|이 |과|이었|이에)|undefined|NaN|null/.test(text)) no(q, '글이 이상함 ' + text.slice(0, 200)); if (q.k !== k) no(q, '종류'); if (q.type !== 'dial' && !(q.left > 9)) no(q, '시간');
+    if (k === 'bake' && !(a[0] / a[1] > .1 && a[0] / a[1] < .9)) no(q, '분수'); if (k === 'wind' && !(a >= 45 && a <= 315 && q.q.includes(`${a}도`))) no(q, '각도');
+    if (k === 'clock') { const n = num(q.q); if ((n.length > 2 ? n[1] : 0) !== q.m || n.at(-1) + q.m !== a || a - q.m > 50) no(q, '시계'); }
+    if (k === 'weigh') { const n = q.l.length; let hit = 0; for (let b = 1; b < 1 << n; b++) if (q.l.reduce((s, v, i) => s + (b >> i & 1 ? v : 0), 0) === a) hit++; if (!hit || new Set(q.l).size < n || !q.q.includes(`${a}g`)) no(q, '무게'); }
+    if (k === 'change') { const n = num(q.q), cost = r === 0 ? n[0] : r === 1 ? n[0] * n[1] : n[0] * n[1] + n[2]; if (n.at(-1) - cost !== a || a % 100 || a < 100 || Math.floor(a / 1000) + Math.floor(a % 1000 / 500) + a % 500 / 100 > 14) no(q, '거스름돈'); }
+    if (q.type !== 'pick') continue; if (new Set(q.opts).size !== q.opts.length || !(q.i >= 0) || q.opts.length < 2) no(q, '보기'); if (!q.food && !q.spin && k !== 'cheap' && num(q.opts[q.i])[0] !== a) no(q, '보기의 정답');
+    if (k === 'count' && (q.cell.filter(c => c.id === id).length !== a || new Set(q.cell.map(c => c.c)).size !== q.cell.length || q.cell.some(c => c.c > 17))) no(q, '개수');
+    if (k === 'row' && q.food) { const s = q.pics; let ok = 0; for (let p = 1; p <= 4; p++) if (s.length >= p * 2 && s.every((v, i) => i < p || v === s[i - p])) { ok++; if (s[s.length - p] !== q.opts[q.i]) no(q, '다른 규칙으로도 보임'); } if (!ok) no(q, '규칙'); }
+    if (k === 'row' && q.nums) { const s = q.nums, d = s.slice(1).map((v, i) => v - s[i]), e = d.slice(1).map((v, i) => v - d[i]), n = s.length, last = s[n - 1]; const w = q.say.startsWith('두 배') ? last * 2 : q.say.startsWith('한 칸') ? s[n - 2] + (s[2] - s[0]) : q.say.startsWith('늘어나는') ? last + d.at(-1) + e[0] : last + d[0]; if (w !== a || s.some(v => v < 0)) no(q, '수의 규칙 ' + s); }
+    if (k === 'order' && a !== (r === 2 ? q.list.reduce((x, y) => x + y) : q.list[['첫', '두', '세'].indexOf(q.q[0])])) no(q, '주문');
+    if (k === 'turn') { const n = num(q.q), back = q.q.startsWith('시계 반대'), d = q.q.includes('두 번') ? -180 : (back ? -n[0] : n[0]) + (n[1] || 0); if (((q.start + d) % 360 + 360) % 360 !== a || a === q.start || q.opts[q.i] !== a) no(q, '돌리기'); }
+    if (k === 'cheap') { const u = q.opts.map(o => { const n = num(o); return n[1] / n[0]; }), m = Math.min(...u); if (u[q.i] !== m || u.filter(x => x === m).length > 1 || q.opts.some((o, i) => num(o)[0] !== q.pack[i])) no(q, '싼 것'); }
+    if (k === 'share') { const n = num(q.q); if (a !== [n[0] / n[1], n[0] % n[1], Math.ceil(n[0] / n[1])][r] || n[0] !== q.n) no(q, '나누기'); }
+    if (k === 'scale' && (q.L[0] * a + q.L[1] !== q.R[0] * a + q.R[1] || q.L[0] === q.R[0])) no(q, '저울');
+  }
+  const b = {}; let prev = []; for (let g = 0; g < 400; g++) { const l = deal(b); if (new Set(l).size !== 3 || l.some(k => prev.includes(k))) bad.push(`가게 놀이가 잇달아 나옴: ${prev} → ${l}`); prev = l; } for (const j of [{ q: 'x' }, { q: ['옛날 놀이', 'bake'], last: ['wind'] }]) if (new Set(deal(j)).size !== 3) bad.push('가게 놀이 기록이 이상할 때');
+  console.log(`가게 놀이 확인 완료: ${KINDS.length}가지, ${all.toLocaleString()}문제의 정답이 맞음 (서로 다른 문제: ${KINDS.map(k => `${k} ${seen[k].size}`).join(', ')})`);
+}
 /* 새 소식: 새것이 위에 오고, 아직 올리지 않은 버전을 적지 않았는지 */
 { const W = {}; new Function('window', js('news-data.js'))(W); W.NEWS.forEach((n, i) => { if (!(n.v > 0 && n.v <= +S.VERSION) || (i && n.v > W.NEWS[i - 1].v) || !n.d || !n.t || !n.s || !n.pic) bad.push(`새 소식 ${i + 1}번째 칸(${n.t})을 확인하세요`); }); }
 /* 동물 친구의 모습: 가짓수가 서버와 같고, 동물마다 색이 빠짐없이 있는지 */
