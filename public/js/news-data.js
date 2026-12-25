@@ -1,7 +1,6 @@
-/* 새 소식: 새 버전을 올릴 때 눈에 띄는 변화가 있으면 맨 위에 한 칸을 더합니다. 이 목록을 못 본 사람에게 들어올 때 한 번 보여 줍니다(news.js).
+/* 새 소식: 새 버전을 올릴 때 눈에 띄는 변화가 있으면 맨 위에 한 칸을 더합니다. 놀러 온 사람이 새로 해 볼 수 있는 것만 적고, 오류를 고친 일이나 관리자만 알면 되는 일은 적지 않습니다. 이 목록을 못 본 사람에게 들어올 때 한 번 보여 줍니다(news.js).
  * v: 그 기능이 들어간 버전(src/rules.js의 VERSION), d: 날짜, t: 제목, s: 설명, pic: 그림(주소, svg, 또는 그림 주소를 돌려주는 함수), go: [단추 글, 할 일], hide: 참이면 보여 주지 않음 */
 window.NEWS = [
-  { v: 35, d: '12월 25일', t: '검은 화면 고치기', s: '휴대폰에서 마을이 갑자기 까맣게 보이면, 이제 있던 자리로 저절로 다시 불러와요.', pic: '<svg viewBox="0 0 60 50" aria-hidden="true"><rect x="17" y="3" width="26" height="44" rx="6" fill="#17414a"/><rect x="20" y="8" width="20" height="32" rx="2" fill="#9adcec"/><path d="M20 32c6-6 14-6 20 0v6a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2z" fill="#8fcf6a"/><path d="M36.500 22a6.500 6.500 0 1 1-2-4.700" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M36.500 12.500v6h-6z" fill="#fff"/></svg>' },
   { v: 34, d: '12월 25일', t: '섬마다 다른 카페', s: '꽃 지붕, 이글루, 벌집, 커다란 커피잔까지! 섬마다 카페 모양이 달라졌어요. 카페 뒤로 가면 모양에 숨은 수학 이야기도 읽을 수 있어요.', pic: MV => MV.shopPic(), go: ['다른 섬 가기', () => document.getElementById('b-trip').click()] },
   { v: 34, d: '12월 25일', t: '동물 친구 쉼터 찾기', s: '수학 마을의 지도에 ‘동물 친구 쉼터’ 이름이 보여요. 이름을 누르면 바로 만나러 갈 수 있어요.', pic: MV => MV.palShot('catnap', [1, 0, 0]), go: ['지도 열기', () => document.getElementById('b-map').click()] },
   { v: 33, d: '12월 25일', t: '앱으로 설치하기', s: '수학 마을을 앱으로 설치할 수 있어요! 홈 화면에서 누르면 바로 열리고, 돈은 들지 않아요.', pic: () => '/app/icon-192.png', hide: MV => MV.asApp, go: ['설치 방법 보기', () => document.getElementById('b-app').click()] },
