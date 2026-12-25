@@ -1,5 +1,5 @@
-/* 바깥: 섬, 광장, 카페 겉모습, 공터 8곳.
- * 섬이 여러 개여도 화면은 하나입니다. setTown으로 섬을 바꾸면 나뭇잎과 땅의 색, 문패, 지어진 집이 바뀝니다. */
+/* 바깥: 섬, 광장, 공터 8곳. 카페 겉모습은 cafes.js.
+ * 섬이 여러 개여도 화면은 하나입니다. setTown으로 섬을 바꾸면 나뭇잎과 땅의 색, 카페, 문패, 지어진 집이 바뀝니다. */
 (() => {
 const MV = window.MV, T = window.THREE, { Kit, ball, cone, cyl, caps, torus, rbox, clamp, lerp } = MV, PI = Math.PI;
 
@@ -24,8 +24,7 @@ MV.drawIsle = (cv, n, homes) => {
   const leaf = { pine: '#3d9a68', pink: '#f5a5b9', gold: '#efb846' }, dye = t => (S.on && (t.kind === 'pine' ? S.pine : S.all || !leaf[t.kind])) ? (Math.sin(t.x * 1.7 + t.z * 2.3) > 0 ? S.A : S.B) : null; plant(D).trees.forEach(t => { if (t.off) return; const r = (t.kind === 'pine' ? 1.15 : 1.4) * t.s; g.beginPath(); g.arc(t.x + .35, t.z + .45, r, 0, 7); g.fillStyle = 'rgba(30,80,40,.2)'; g.fill(); g.beginPath(); g.arc(t.x, t.z, r, 0, 7); const q = dye(t); g.fillStyle = q ? snowy ? q[0] : q[+(q === S.B)] : leaf[t.kind] || '#5fb552'; g.fill(); g.beginPath(); g.arc(t.x - .25 * r, t.z - .28 * r, r * .56, 0, 7); g.fillStyle = snowy ? 'rgba(255,255,255,.92)' : q ? q[1] : 'rgba(255,255,255,.28)'; g.fill(); });
   const box = (x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
   /* 카페 */
-  box(-6.4, -3.4, 12.8, 6, .5, '#fff3da'); box(-1.1, -.4, 2.2, 3, .3, '#23807b'); [-4.4, 3].forEach(x => box(x, -.2, 1.8, 1.5, .2, '#a9dbe8')); box(-7.2, -8, 14.4, 5, .8, '#23807b'); for (let i = 0; i < 9; i++) box(-7.2 + i * 1.6, -3.2, 1.6, 1.5, [0, 0, .7, .7], i % 2 ? '#fffaf0' : '#e8604c');
-  g.fillStyle = '#fffaf0'; g.font = `4px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('π', 0, -5.5);
+  MV.shopIcon(g, n); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (D.look) { g.save(); g.translate(D.mark[0], D.mark[1]); D.look.icon(g); g.restore(); }
   /* 섬마다 더 있는 구조물 */
   (MV.MORE[D.id - 1] || []).forEach(q => { const [t, c] = q.icon, [x, z] = q.at; g.beginPath(); g.arc(x, z, 3, 0, 7); g.fillStyle = '#fffaf0'; g.fill(); g.beginPath(); g.arc(x, z, 2.55, 0, 7); g.fillStyle = c; g.fill(); g.fillStyle = '#fff'; g.font = `${t.length > 3 ? 1.9 : t.length > 1 ? 2.4 : 3.5}px ${MV.TITLE}`; g.fillText(t, x, z + .14, 4.5); });
@@ -119,101 +118,8 @@ const flower = (k, x, z, c, s = 1) => k.at(x, 0, z, x * 7, s, k => {
   k.add(ball(.045, 6, 5), c === '#ffd34f' ? '#d98324' : '#ffd34f', { y: .335 });
 });
 
-/* 카페 겉모습 (정면은 +z) */
-const buildCafe = night => {
-  const g = new T.Group(), k = new Kit(), mats = [];
-  const wood = '#7c4b33', cream = '#fffaf0', teal = '#1f7f7c', coral = '#ff6f59', cz = -2.3;
-  k.add(rbox(13.8, .36, 10, .12), '#cda27c', { y: .16, z: cz });
-  k.add(rbox(12.8, 4.7, 9, .22), '#ffd995', { y: 2.55, z: cz, top: '#fff0c9' });
-  k.add(rbox(13, 1.15, 9.2, .1), '#2c918b', { y: .85, z: cz, top: '#3aa59d' });
-  k.add(rbox(13.1, .16, 9.3, .06), cream, { y: 1.46, z: cz });
-  [-6.35, 6.35].forEach(x => k.add(rbox(.42, 4.5, .42, .1), cream, { x, y: 2.5, z: 2.12 }));
-  /* 지붕 */
-  const tri = new T.Shape([new T.Vector2(-4.55, 0), new T.Vector2(4.55, 0), new T.Vector2(0, 3)]);
-  k.add(new T.ExtrudeGeometry(tri, { depth: 12.5, bevelEnabled: false }), '#ffe4ae', { x: -6.25, y: 4.8, z: cz, ry: PI / 2 });
-  const an = Math.atan2(3, 4.55), L = 6.3;
-  [1, -1].forEach(s => {
-    k.at(0, 7.95, cz, s > 0 ? 0 : PI, 1, k => {
-      const rows = 7;
-      for (let i = 0; i < rows; i++) { const d = (i + .5) / rows * L; k.add(rbox(14.1, .26, L / rows + .16, .1), i % 2 ? '#1f7f7c' : '#268c87', { y: -Math.sin(an) * d + .05, z: Math.cos(an) * d, rx: an + .05 }); }
-    });
-  });
-  k.add(caps(.24, 13.7), '#186b69', { y: 8.04, z: cz, rz: PI / 2 });
-  k.add(rbox(1.1, 2.6, 1.1, .08), '#d98b6a', { x: -4.6, y: 7.6, z: -4.2 }); k.add(rbox(1.35, .3, 1.35, .08), cream, { x: -4.6, y: 8.95, z: -4.2 });
-  /* 지붕 위 커다란 잔 */
-  k.at(2.9, 7.75, cz, -.2, 1, k => {
-    k.add(cyl(1.9, 1.6, .22, 30), cream, { y: .35 }); k.add(cyl(1.32, .9, 1.7, 30), '#f3e6cf', { y: 1.3, top: '#ffffff' });
-    k.add(torus(1.3, .09, 8, 36), cream, { y: 2.13, rx: PI / 2 }); k.add(cyl(1.22, 1.22, .1, 26), '#6b3f28', { y: 2.06 }); k.add(torus(.48, .15, 10, 22), cream, { x: 1.38, y: 1.35 });
-  });
-  /* 문 */
-  k.add(rbox(2.7, 3.35, .34, .12), cream, { y: 1.95, z: 2.2 }); k.add(rbox(2.2, 2.95, .3, .06), teal, { y: 1.8, z: 2.27 });
-  [-.24, .24].forEach(x => k.add(caps(.045, .4), '#ffc145', { x, y: 1.6, z: 2.5 }));
-  k.add(rbox(2.9, .22, 1.2, .08), '#e2bd95', { y: .24, z: 2.85 });
-  k.add(rbox(1.9, .04, .9, .02), coral, { y: .37, z: 2.9 });
-  /* 차양 */
-  const awn = (x, y, w, n) => k.at(x, y, 2.3, 0, 1, k => {
-    for (let i = 0; i < n; i++) { const c = i % 2 ? cream : coral, px = (i + .5) / n * w - w / 2; k.add(rbox(w / n, .09, 1.45, .03, 1), c, { x: px, y: -.3, z: .6, rx: .5 }); k.add(cyl(w / n / 2, w / n / 2, .07, 14), c, { x: px, y: -.68, z: 1.24, rx: PI / 2 }); }
-  });
-  awn(0, 4.15, 3.1, 7); awn(-4.1, 4.15, 3.5, 7); awn(4.1, 4.15, 3.5, 7);
-  /* 창틀과 꽃 상자 */
-  const win = (x, z, ry, w) => k.at(x, 2.45, z, ry, 1, k => {
-    k.add(rbox(w + .4, 1.95, .24, .08), cream); k.add(rbox(w + .5, .2, .6, .06), wood, { y: -1.05, z: .18 });
-    for (let i = 0; i < 6; i++) { const fx = (i + .5) / 6 * w - w / 2; k.add(ball(.17, 8, 6), '#4fa84d', { x: fx, y: -.88, z: .24, top: '#86cf62' }); k.add(ball(.075, 7, 5), ['#ff8fab', '#ffd34f', '#fff'][i % 3], { x: fx + .05, y: -.74, z: .33 }); }
-  });
-  win(-4.1, 2.2, 0, 2.6); win(4.1, 2.2, 0, 2.6); win(-6.4, -2.3, -PI / 2, 3); win(6.4, -2.3, PI / 2, 3);
-  /* 뒷면: 벽화, 뒷문, 창문, 커피 자루 */
-  const bz = -6.8; k.at(0, 0, bz, PI, 1, k => {   // 이 안에서는 +z가 북쪽, +x가 서쪽
-    k.add(rbox(6.9, 3, .16, .06), cream, { x: -2.2, y: 2.95, z: .06 });
-    k.add(rbox(1.7, 2.6, .24, .08), cream, { x: 4.1, y: 1.6, z: .02 }); k.add(rbox(1.36, 2.3, .24, .05), coral, { x: 4.1, y: 1.5, z: .07 }); k.add(rbox(.86, .8, .1, .04), '#ffd98a', { x: 4.1, y: 2.06, z: .19 }); k.add(ball(.07, 10, 8), '#ffc145', { x: 3.6, y: 1.42, z: .23 }); k.add(rbox(1.9, .2, 1, .06), '#e2bd95', { x: 4.1, y: .2, z: .5 });
-    for (let i = 0; i < 5; i++) { const c = i % 2 ? cream : teal, px = 4.1 + (i - 2) * .42; k.add(rbox(.42, .09, 1.1, .03), c, { x: px, y: 3.1, z: .48, rx: .5 }); k.add(cyl(.21, .21, .07, 14), c, { x: px, y: 2.8, z: .97, rx: PI / 2 }); }
-    k.add(cyl(.04, .04, .3, 8), wood, { x: 5.45, y: 2.9, z: .2, rx: PI / 2 }); k.add(ball(.17, 12, 9), '#ffe3a0', { x: 5.45, y: 2.76, z: .36 });
-    [[2.5, .34, .55, 0], [1.9, .32, .75, .5], [2.2, .86, .62, .2]].forEach(([x, y, z, ry]) => { k.add(rbox(.66, .56, .5, .2), '#c9a477', { x, y: y + .02, z, ry, top: '#e0c194' }); k.add(cyl(.07, .13, .14, 8), '#b58d5f', { x, y: y + .34, z }); k.add(rbox(.26, .2, .05, .04), '#7c4b33', { x: x + Math.sin(ry) * .24, y: y + .04, z: z + Math.cos(ry) * .24, ry }); });
-    [[-4.6, .36], [-5.4, .36], [-5, 1.04]].forEach(([x, y]) => { k.add(rbox(.72, .62, .66, .04), '#b9825a', { x, y, z: .6 }); [-.2, .2].forEach(q => k.add(rbox(.76, .1, .7, .02), '#d3a077', { x, y: y + q, z: .6 })); }); [[-5.2, 1.44, '#ff7a4a'], [-4.9, 1.46, '#ffc145'], [-5, 1.44, '#7cc65a']].forEach(([x, y, c], i) => k.add(ball(.15, 10, 8), c, { x, y, z: .52 + i * .1 }));
-    k.add(cyl(.42, .36, .9, 18), '#a56b45', { x: -3.5, y: .5, z: .62 }); [.24, .72].forEach(y => k.add(torus(.42, .035, 6, 22), '#6d5a4c', { x: -3.5, y, z: .62, rx: PI / 2 })); k.add(ball(1, 12, 9), '#3f9a47', { x: -3.5, y: 1.12, z: .62, sx: .46, sy: .34, sz: .46, top: '#93d665' }); for (let i = 0; i < 6; i++) k.add(ball(.08, 8, 6), ['#ff8fab', '#ffd34f', '#fff'][i % 3], { x: -3.5 + Math.cos(i * 1.05) * .32, y: 1.32 + (i % 2) * .08, z: .62 + Math.sin(i * 1.05) * .32 });
-  });
-  const mural = MV.panel(MV.canvasTex(1280, 544, (c, w, h) => {
-    const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff1c9'); q.addColorStop(1, '#ffdcae'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.lineJoin = c.lineCap = 'round';
-    c.fillStyle = '#ffb48f'; c.beginPath(); c.moveTo(0, h); c.lineTo(0, 400); for (let x = 0; x <= w; x += 8) c.lineTo(x, 416 + Math.sin(x / w * PI * 5) * 44); c.lineTo(w, h); c.fill(); c.fillStyle = '#7cc2ba'; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) c.lineTo(x, 470 + Math.sin(x / w * PI * 7 + 1.4) * 30); c.lineTo(w, h); c.fill();
-    c.fillStyle = '#ffc145'; c.beginPath(); c.arc(172, 164, 96, 0, 7); c.fill(); c.strokeStyle = '#fffaf0'; c.lineWidth = 9; c.beginPath(); c.moveTo(172, 164); c.lineTo(268, 164); c.stroke(); c.fillStyle = '#7c4b33'; c.font = 'italic 700 46px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('r', 220, 138); c.font = 'italic 700 58px Georgia, serif'; c.fillText('πr²', 160, 206);
-    const s = 25, ox = 432, oy = 236; c.lineWidth = 6; c.strokeStyle = '#17414a'; [['#ff9f87', [[ox, oy], [ox + 4 * s, oy], [ox + 4 * s, oy + 4 * s], [ox, oy + 4 * s]]], ['#ffe08a', [[ox - 3 * s, oy - 3 * s], [ox, oy - 3 * s], [ox, oy], [ox - 3 * s, oy]]], ['#9fd3ea', [[ox, oy - 3 * s], [ox + 4 * s, oy], [ox + 7 * s, oy - 4 * s], [ox + 3 * s, oy - 7 * s]]], ['#fffaf0', [[ox, oy - 3 * s], [ox, oy], [ox + 4 * s, oy]]]].forEach(([f, p]) => { c.fillStyle = f; c.beginPath(); p.forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); c.fill(); c.stroke(); });
-    c.fillStyle = '#23807b'; c.font = `116px ${MV.TITLE}`; c.fillText('수학은', 836, 116); c.fillStyle = '#d9472f'; c.fillText('맛있다', 836, 246);
-    c.fillStyle = '#fffaf0'; c.strokeStyle = '#7c4b33'; c.lineWidth = 9; c.beginPath(); c.moveTo(1050, 210); c.lineTo(1210, 210); c.quadraticCurveTo(1208, 350, 1130, 352); c.quadraticCurveTo(1052, 350, 1050, 210); c.fill(); c.stroke(); c.beginPath(); c.arc(1216, 262, 34, -1.3, 1.5); c.stroke(); c.fillStyle = '#7a4a30'; c.beginPath(); c.ellipse(1130, 212, 78, 17, 0, 0, 7); c.fill(); c.strokeStyle = '#d9472f'; c.lineWidth = 8; [1096, 1130, 1164].forEach((x, i) => { c.beginPath(); for (let y = 0; y <= 92; y += 4) c.lineTo(x + Math.sin(y / 14 + i) * 9, 178 - y); c.stroke(); }); c.fillStyle = '#7c4b33'; c.font = `50px ${MV.TITLE}`; c.fillText('1+1', 1130, 282);
-    c.fillStyle = '#8f6ad1'; [[640, 352, 30], [716, 330, 22], [960, 344, 26]].forEach(([x, y, r], i) => { c.fillStyle = ['#8f6ad1', '#4f86e8', '#f58bb0'][i]; c.beginPath(); for (let j = 0; j < 5 + i; j++) c.lineTo(x + Math.cos(j / (5 + i) * PI * 2 - PI / 2) * r, y + Math.sin(j / (5 + i) * PI * 2 - PI / 2) * r); c.closePath(); c.fill(); });
-  }), 6.6, 2.72, { x: 2.2, y: 2.95, z: bz - .15, ry: PI }); g.add(mural); mats.push(mural.material);
-  /* 간판 */
-  [-2.3, 2.3].forEach(x => k.add(cyl(.08, .08, 1.2, 8), wood, { x, y: 5.1, z: 2.7 }));
-  k.add(rbox(6, 1.5, .28, .16), wood, { y: 5.85, z: 2.75 }); k.add(rbox(6.24, 1.72, .16, .16), '#ffc145', { y: 5.85, z: 2.68 });
-  const body = k.mesh(MV.outdoor(MV.paint().clone(), '', 0, 1)); mats.push(body.material); g.add(body);
-  const sign = MV.panel(MV.canvasTex(1024, 240, (c, w, h) => {
-    c.fillStyle = '#7c4b33'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff6df'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `150px ${MV.TITLE}`; c.fillText('수학 카페', w / 2, h / 2 + 8); c.fillStyle = '#ffc966'; c.font = '700 110px Georgia, serif'; c.fillText('π', 105, h / 2); c.fillText('√', w - 105, h / 2);
-  }), 5.6, 1.31, { y: 5.85, z: 2.9 }); g.add(sign); mats.push(sign.material);
-  /* 창문 유리 */
-  const glass = MV.canvasTex(256, 160, (c, w, h) => {
-    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe6a3'); gr.addColorStop(1, '#ffc873'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#c98146'; c.fillRect(0, 118, w, 42); c.fillStyle = '#8a4f33'; [40, 128, 210].forEach(x => { c.fillRect(x - 1, 0, 3, 30); c.beginPath(); c.arc(x, 40, 13, PI, 0); c.fill(); });
-    c.fillStyle = '#fff6d8'; [40, 128, 210].forEach(x => { c.beginPath(); c.arc(x, 43, 7, 0, PI); c.fill(); });
-    c.fillStyle = '#2f7f7a'; [70, 170].forEach(x => { c.beginPath(); c.roundRect(x - 20, 96, 40, 9, 4); c.fill(); c.fillRect(x - 3, 100, 6, 40); });
-    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(20, 0); c.lineTo(70, 0); c.lineTo(20, h); c.lineTo(-30, h); c.fill();
-    c.fillStyle = '#fffaf0'; c.fillRect(w / 2 - 4, 0, 8, h);
-  });
-  const gm = new T.MeshBasicMaterial({ map: glass }); mats.push(gm); g.userData.glass = gm;
-  const pane = (w, h, x, y, z, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), gm); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
-  pane(2.6, 1.6, -4.1, 2.45, 2.34); pane(2.6, 1.6, 4.1, 2.45, 2.34); pane(3, 1.6, -6.54, 2.45, -2.3, -PI / 2); pane(3, 1.6, 6.54, 2.45, -2.3, PI / 2);
-  pane(.78, 1.7, -.52, 2.15, 2.44); pane(.78, 1.7, .52, 2.15, 2.44);
-  /* 잔의 π */
-  const pi = MV.panel(MV.canvasTex(256, 256, c => { c.fillStyle = '#ff6f59'; c.font = '900 230px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('π', 128, 128); }), 1.35, 1.35, { x: 2.67, y: 9.08, z: -1.13, ry: -.2, rx: -.12, clear: 1 });
-  g.add(pi); mats.push(pi.material);
-  /* 김 */
-  const puff = []; const pm = new T.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .8 });
-  for (let i = 0; i < 4; i++) { const p = new T.Mesh(ball(.4, 12, 9), pm.clone()); g.add(p); puff.push(p); }
-  g.userData.puff = puff; g.userData.mats = mats;
-  mats.forEach(m => { m.userData.clear = m.transparent; });
-  return g;
-};
-
 MV.buildVillage = opt => {
-  const scene = new T.Scene(), r = MV.seeded(20), solids = [], spots = [], seats = [];
+  const scene = new T.Scene(), r = MV.seeded(20), solids = [], spots = [], seats = []; let fade = 1;   // fade: 카페가 비치는 정도
   const L = MV.daylight(12); let town = 1, homesNow = new Map();
   let season = '', decor = null; const outdoor = MV.outdoor, fallen = MV.buildFall(); scene.add(fallen.mesh);   // 계절 색과 눈, 꽃잎은 season.js
   scene.fog = new T.Fog(L.low, MV.fogNear, 104);
@@ -290,8 +196,9 @@ MV.buildVillage = opt => {
   const lotM = outdoor(new T.MeshLambertMaterial({ map: lotTex, ...up }), 'lot');
 
   /* ---------- 카페 ---------- */
-  const cafe = buildCafe(); scene.add(cafe); solids.push({ x0: -6.7, x1: 6.7, z0: -7.1, z1: 2.2 }, { x0: 2.9, x1: 5.9, z0: -7.95, z1: -7 }, { x0: -2.9, x1: -1.5, z0: -7.9, z1: -7 });
-  spots.push({ x: 1.6, z: -9.3, r: 2.6, label: '벽화 보기', say: ['카페 뒤 벽화', '원의 넓이, 피타고라스 정리, 그리고 커피 한 잔. 수학은 맛있다! 카페 뒤까지 찾아온 사람만 볼 수 있는 그림이에요.'] });
+  let cafe = null, shop = null, shopNo = 0; const cafeBox = new T.Box3(new T.Vector3(-6.9, 0, -7.2), new T.Vector3(6.9, 7.6, 2.5));
+  const swap = (all, old, now) => { old.forEach(q => { const i = all.indexOf(q); if (i >= 0) all.splice(i, 1); }); all.push(...now); };
+  const openShop = n => { const no = MV.design(n).id; if (no === shopNo) return false; const old = shop, was = cafe; shopNo = no; cafe = MV.buildShop(n); shop = cafe.userData; shop.spot = { x: 1.6, z: -9.3, r: 2.6, ...shop.spot }; swap(solids, old?.solids || [], shop.solids); swap(spots, old ? [old.spot] : [], [shop.spot]); if (was) { scene.remove(was); MV.dropShop(was); } scene.add(cafe); cafeBox.max.y = shop.h; fade = 1; return true; };
 
   /* ---------- 광장 소품 ---------- */
   const table = (x, z, c) => {
@@ -430,8 +337,8 @@ MV.buildVillage = opt => {
   };
 
   /* ---------- 매 프레임 ---------- */
-  const F = new T.Vector3(), DR = new T.Vector3(), HP = new T.Vector3(), RY = new T.Ray(), cafeBox = new T.Box3(new T.Vector3(-6.9, 0, -7.2), new T.Vector3(6.9, 7.6, 2.5));
-  let time = 0, fade = 1, gateFade = 1; const dm = new T.Matrix4(); let glow01 = 0;
+  const F = new T.Vector3(), DR = new T.Vector3(), HP = new T.Vector3(), RY = new T.Ray();
+  let time = 0, gateFade = 1; const dm = new T.Matrix4(); let glow01 = 0;
   /* 공터에 집 세우기·고치기·치우기. homes: 공터 번호 → { n: 이름, h: 집 } */
   const dropHome = L => { if (L.home) { L.home.objs.forEach(m => { scene.remove(m); m.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); }); L.home.solids.forEach(q => { const i = solids.indexOf(q); if (i >= 0) solids.splice(i, 1); }); L.home = null; } };
   const setHomes = (homes, pop) => {
@@ -447,23 +354,30 @@ MV.buildVillage = opt => {
   };
   const tint = () => { for (const id in lots) lots[id].home?.g.userData.glass.color.set('#bfe6f2').lerp(new T.Color('#ffd98a'), glow01); };
   /* 다른 섬으로 바꾸기 */
-  const setTown = n => { if (n === town) return; town = n; raise(n); dress(); nameTex.userData.redraw(); setHomes(homesNow); };
+  const setTown = n => { if (n === town) return; town = n; raise(n); if (openShop(n)) { adorn(); shine(); } dress(); nameTex.userData.redraw(); setHomes(homesNow); };
   /* 계절과 섬에 맞는 색 입히기, 계절이 바뀌면 장식도 바꾸기 */
   const dress = () => { const q = MV.scape(town, season); MV.setScape(q); fallen.set(q.fall); if (flowers) flowers.visible = q.snow < .9; water.material.color.set(season === 'winter' ? '#c4e8f4' : '#7fd8ea'); };
   const setSeason = se => {
-    if (se === season) return; season = se; if (decor) { scene.remove(decor.group); decor.group.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); [[solids, decor.solids], [spots, decor.spots]].forEach(([all, mine]) => mine.forEach(q => { const i = all.indexOf(q); if (i >= 0) all.splice(i, 1); })); }
-    decor = MV.buildDecor(se, glowPos, decorM); scene.add(decor.group); solids.push(...decor.solids); spots.push(...decor.spots); dress();
+    if (se === season) return; season = se; adorn(); dress();
   };
+  /* 계절 장식. 처마의 줄은 카페마다 다르게 걸려서, 카페가 바뀌어도 다시 겁니다 */
+  const adorn = () => {
+    if (decor) { scene.remove(decor.group); decor.group.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); [[solids, decor.solids], [spots, decor.spots]].forEach(([all, mine]) => mine.forEach(q => { const i = all.indexOf(q); if (i >= 0) all.splice(i, 1); })); }
+    decor = MV.buildDecor(season, glowPos, decorM, shop.hooks); scene.add(decor.group); solids.push(...decor.solids); spots.push(...decor.spots);
+  };
+  const shine = () => shop.glass.color.set('#ffffff').lerp(new T.Color('#9fc4d6'), (1 - glow01) * .3);   // 카페 창문의 불빛
   const own = id => MV.isleOf(id) === town ? lots[(id - 1) % MV.PER + 1] : null;
   const light = hour => {
     setSeason(MV.season()); const d = MV.daylight(hour); sky.material.uniforms.a.value = d.top; sky.material.uniforms.b.value = d.low; scene.fog.color.copy(d.low); amb.color.copy(d.amb); amb.groundColor.copy(d.gnd); amb.intensity = d.ai; sun.color.copy(d.sun); sun.intensity = d.si;
-    sea.material.color.copy(d.sea).lerp(new T.Color('#ffffff'), .12); bulbM.emissiveIntensity = d.glow * 1.6; glow.material.opacity = d.glow * .8; glow.visible = d.glow > .02; cafe.userData.glass.color.set('#ffffff').lerp(new T.Color('#9fc4d6'), (1 - d.glow) * .3); cloudMat.emissiveIntensity = .25 * (1 - d.glow * .8); glow01 = d.glow; tint();
+    sea.material.color.copy(d.sea).lerp(new T.Color('#ffffff'), .12); bulbM.emissiveIntensity = d.glow * 1.6; glow.material.opacity = d.glow * .8; glow.visible = d.glow > .02; cloudMat.emissiveIntensity = .25 * (1 - d.glow * .8); glow01 = d.glow; shine(); tint();
   };
-  raise(1, r);
+  raise(1, r); openShop(1);
   return {
     get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, get dock() { return { x: 0, z: 38.2 + D.dz, ry: PI }; }, get design() { return D; },
     /* 대표 구조물과 그 옆에 서는 자리 */
-    get mark() { return D.look ? { n: D.look.big.n, x: D.mark[0], z: D.mark[1], r: D.mark[2] } : null; }, get markAt() { return D.look ? { x: D.mark[0] + D.mark[2] + .9, z: D.mark[1] + .6, ry: -PI / 2 } : null; }, get gym() { return isle.gym; }, ride: (dt, t, on) => MV.runRides(isle.rigs, dt, t, on), get gymAt() { return isle.gym.front; }, scene, solids, spots, seats, light, setHomes,
+    get mark() { return D.look ? { n: D.look.big.n, x: D.mark[0], z: D.mark[1], r: D.mark[2] } : null; }, get markAt() { return D.look ? { x: D.mark[0] + D.mark[2] + .9, z: D.mark[1] + .6, ry: -PI / 2 } : null; }, get gym() { return isle.gym; },
+    /* 지도와 하늘에서 이름이 보이는 다른 곳 (지금은 동물 친구 쉼터) */
+    get rest() { const q = (MV.MORE[D.id - 1] || []).find(q => q.named); return q ? { n: q.n, x: q.at[0], z: q.at[1], f: q.front } : null; }, get restAt() { const q = this.rest; return q ? { x: q.x, z: q.z + q.f + 1.1, ry: PI } : null; }, ride: (dt, t, on) => MV.runRides(isle.rigs, dt, t, on), get gymAt() { return isle.gym.front; }, scene, solids, spots, seats, light, setHomes,
     /* 집에서 나왔을 때 서는 자리 */
     front: id => { const H = own(id)?.home; return H ? { x: H.B.x, z: H.B.front + 1.75, ry: 0 } : null; },
     hitCafe: ray => { const q = ray.intersectBox(cafeBox, new T.Vector3()); return q && q.distanceTo(ray.origin) < 60 + MV.over * 400; },
@@ -485,7 +399,7 @@ MV.buildVillage = opt => {
       fallen.update(dt, focus, glow01); isle.ticks.forEach(f => f(time, dt)); seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); isle.foam.scale.set(1 + w * .008, 1, 1 + w * .008); foamM.opacity = .55 + w * .2;
       clouds.rotation.y = time * .0035; boat.position.y = -.5 + Math.sin(time * 1.1) * .06; boat.rotation.z = Math.sin(time * .9) * .035; dode.rotation.y = time * .5; dode.position.y = 2.25 + Math.sin(time * 1.4) * .06;
       for (let i = 0; i < 40; i++) { const u = (time * .75 + i * .173) % 1, a = i * 2.4; dm.makeTranslation(8.4 + Math.cos(a) * (.6 + u * .75), 1.62 + u * .5 - u * u * 1.65, 8.6 + Math.sin(a) * (.6 + u * .75)); drops.setMatrixAt(i, dm); } drops.instanceMatrix.needsUpdate = true;
-      cafe.userData.puff.forEach((p, i) => { const u = (time * .16 + i / 4) % 1; p.position.set(2.9 + Math.sin(u * 5 + i) * .35, 10.2 + u * 2.9, -2.3); p.scale.setScalar(.35 + u * 1.05); p.material.opacity = .75 * Math.sin(u * PI) * fade; });
+      shop.tick.forEach(f => f(time)); shop.puff.forEach((p, i) => { const u = (time * .16 + i / 4) % 1, q = shop.steam(time, i); p.position.set(q[0] + Math.sin(u * 5 + i) * .35, q[1] + u * 2.9, q[2]); p.scale.setScalar(.35 + u * 1.05); p.material.opacity = .75 * Math.sin(u * PI) * fade; });
       /* 카메라와 나 사이를 가리는 건물은 비치게, 나무와 소품은 내 둘레만 뚫어 보이게 */
       F.set(focus.x, 1, focus.z); DR.copy(F).sub(cam.position); const far = DR.length(); RY.set(cam.position, DR.divideScalar(far)); const hides = b => b.containsPoint(cam.position) || (RY.intersectBox(b, HP) && HP.distanceTo(cam.position) < far - .7);
       hole.value.copy(F).applyMatrix4(cam.matrixWorldInverse);
@@ -493,7 +407,7 @@ MV.buildVillage = opt => {
       /* 마을 문이 나와 카메라 사이에 있으면 비치게 (1번 섬의 문은 낮아서 그대로) */
       const veil = D.look && cam.position.z > 24 && focus.z < 24.6 && MV.over < .1 ? .1 : 1; gateFade = lerp(gateFade, veil, 1 - Math.exp(-dt * 7)); [gateM, nameA.material, nameB.material].forEach(m => { const c = gateFade < .985; if (m.transparent !== c) { m.transparent = c; m.needsUpdate = true; } m.opacity = c ? gateFade : 1; });
       const behind = hides(cafeBox) ? .1 : 1; fade = lerp(fade, behind, 1 - Math.exp(-dt * 7));
-      cafe.userData.mats.forEach(m => { const t = fade < .985; if (m.transparent !== (t || m.userData.clear)) { m.transparent = t || m.userData.clear; m.needsUpdate = true; } m.opacity = t ? fade : 1; });
+      shop.mats.forEach(m => { const t = fade < .985; if (m.transparent !== (t || m.userData.clear)) { m.transparent = t || m.userData.clear; m.needsUpdate = true; } m.opacity = (t ? fade : 1) * (m.userData.thin || 1); });
     },
   };
 };

@@ -109,7 +109,10 @@ MV.shapes = { star, heart, pumpkin, gift, tulip };
 
 /* 줄에 매단 장식: 처마를 따라 n마디, 마디마다 m개 */
 const swag = (put, n = 6, m = 6, w = 13.4, y = 4.32, z = 3.12) => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = (j + .5) / m; put(-w / 2 + (i + u) * w / n, y - .42 * Math.sin(u * PI), z, i * m + j, u); } };
-const cord = (k, c) => swag((x, y, z, i, u) => k.add(caps(.022, .36), c, { x, y: y + .06, z, rz: PI / 2 - .42 * PI * Math.cos(u * PI) / (13.4 / 6) * .9 }));
+/* 카페 처마에 늘어뜨린 줄. hooks(카페마다 다른 고리 자리, buildDecor가 정함) 사이를 잇고, 약 .37마다 put(x, y, z, i) */
+let hooks = [];
+const droop = put => { let i = 0; hooks.slice(1).forEach((b, n) => { const a = hooks[n], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(2, Math.round(L / .372)); for (let j = 0; j < m; j++) { const at = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - .19 * L * Math.sin(u * PI), a[2] + (b[2] - a[2]) * u]; put(...at((j + .5) / m), i++, at(j / m), at((j + 1) / m)); } }); };
+const cord = (k, c) => droop((x, y, z, i, a, b) => MV.isleKit.rod(k, [a[0], a[1] + .06, a[2]], [b[0], b[1] + .06, b[2]], .022, c));
 const DECOR = {
   winter: (k, lit, lamps) => {
     k.at(-4.9, 0, 11.5, 0, 1, k => {   // 겨울 나무
@@ -125,7 +128,7 @@ const DECOR = {
     });
     k.at(-5, 0, 28.6, .5, 1, k => { k.add(new T.SphereGeometry(1.35, 24, 10, 0, PI * 2, 0, PI / 2), '#e9f3fb', { top: '#ffffff' }); for (let i = 0; i < 4; i++) k.add(torus(1.36 * Math.cos(i * .33), .025, 5, 40), '#c3d8e8', { y: .02 + 1.36 * Math.sin(i * .33), rx: PI / 2 }); k.add(cyl(.62, .62, .9, 18), '#f4f9ff', { y: .3, z: 1.3, rx: PI / 2 }); k.add(cyl(.42, .42, .93, 18), '#3d5a78', { y: .27, z: 1.31, rx: PI / 2 }); });
     gift(k, 4.6, 0, 28.4, .95, coral, cream, .3); gift(k, 5.7, 0, 28.9, .75, teal, yel, -.4); gift(k, 4.75, .95, 28.45, .58, '#8f6ad1', yel, .9); gift(k, 5.15, 0, 27.6, .5, yel, coral, .1);
-    cord(k, '#2f6b52'); swag((x, y, z, i) => lit.add(ball(.1, 9, 7), ['#ff6b5a', '#ffd34f', '#6fd7ff', '#8be08a'][i % 4], { x, y: y - .06, z }));
+    cord(k, '#2f6b52'); droop((x, y, z, i) => lit.add(ball(.1, 9, 7), ['#ff6b5a', '#ffd34f', '#6fd7ff', '#8be08a'][i % 4], { x, y: y - .06, z }));
     k.at(0, 3.02, 2.72, 0, 1, k => { for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; k.add(ball(.13, 8, 6), i % 2 ? '#2f8a5c' : '#43a870', { x: Math.cos(a) * .36, y: Math.sin(a) * .36 }); if (i % 3 === 0) k.add(ball(.05, 7, 5), coral, { x: Math.cos(a) * .36, y: Math.sin(a) * .36, z: .12 }); } [-1, 1].forEach(q => k.add(ball(1, 8, 6), coral, { x: q * .13, y: -.36, z: .12, sx: .14, sy: .08, sz: .05, rz: q * .4 })); });
     lamps.forEach(([x, z]) => k.at(x, 2.5, z, 0, 1, k => { for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; k.add(ball(.09, 7, 5), i % 2 ? '#2f8a5c' : '#43a870', { x: Math.cos(a) * .24, y: Math.sin(a) * .24, z: .08 }); } k.add(ball(1, 7, 5), coral, { y: -.24, z: .16, sx: .15, sy: .08, sz: .05 }); }));
     return { solids: [{ x: -4.9, z: 11.5, r: .85 }, { x: 4.9, z: 11.6, r: .85 }, { x: -5, z: 28.6, r: 1.45 }, { x: 5, z: 28.4, r: 1.1 }], spots: [
@@ -140,7 +143,7 @@ const DECOR = {
     k.at(4.9, 0, 11.5, 0, 1, k => { k.add(cyl(1.42, 1.5, .3, 30), '#d9a77a', { y: .13 }); k.add(cyl(1.32, 1.32, .06, 30), '#7a5138', { y: .27 }); k.at(0, .27, 0, 0, 1, k => [1, 3, 5, 7].forEach((n, i) => { for (let j = 0; j < n; j++) tulip(k, (j - (n - 1) / 2) * .3, -.62 + i * .44, ['#ff6f8f', '#ffd34f', '#ff8a5c', '#b795ef'][i], 1); })); });   // 튤립 1, 3, 5, 7
     k.at(-5, 0, 28.6, .3, 1, k => { k.add(rbox(2.6, .05, 2, .02), '#ffd9e2', { y: .05 }); [-.9, -.3, .3, .9].forEach(x => k.add(rbox(.24, .055, 2.01, .02), '#ff9ab4', { x, y: .052 })); k.at(-.6, .06, -.3, .4, 1, k => { k.add(rbox(.8, .42, .54, .08), honey, { y: .22 }); k.add(torus(.3, .035, 7, 18, PI), wood, { y: .42 }); }); k.add(cyl(.26, .2, .05, 18), cream, { x: .55, y: .1, z: .2 }); k.add(cone(.17, .3, 3), '#fff', { x: .55, y: .25, z: .2 }); k.add(cyl(.09, .07, .2, 12), teal, { x: .15, y: .17, z: .5 }); });
     k.at(5, 0, 28.6, -.4, 1, k => { [-1, 1].forEach(x => { k.add(cyl(.07, .09, 2.5, 8), cream, { x: x * 1.15, y: 1.25, rz: x * .06 }); }); k.add(cyl(.07, .07, 2.5, 8), cream, { y: 2.46, rz: PI / 2 }); [-.62, .62].forEach(x => k.add(cyl(.018, .018, 1.8, 5), '#d9b98f', { x, y: 1.55 })); k.add(rbox(1.5, .09, .5, .04), honey, { y: .66 }); for (let i = 0; i < 11; i++) k.add(ball(.15, 8, 6), ['#ff9ab4', '#fff', '#ffd34f', '#7cc65a'][i % 4], { x: -1.1 + i * .22, y: 2.5 + (i % 2) * .07, z: .05 }); });   // 꽃 그네
-    cord(k, '#6fb05a'); swag((x, y, z, i) => { k.add(ball(.13, 8, 6), ['#ff9ab4', '#ffffff', '#ffd34f'][i % 3], { x, y: y - .05, z }); k.add(ball(1, 7, 5), '#7cc65a', { x: x + .17, y: y - .02, z, sx: .11, sy: .05, sz: .07 }); });
+    cord(k, '#6fb05a'); droop((x, y, z, i) => { k.add(ball(.13, 8, 6), ['#ff9ab4', '#ffffff', '#ffd34f'][i % 3], { x, y: y - .05, z }); k.add(ball(1, 7, 5), '#7cc65a', { x: x + .17, y: y - .02, z, sx: .11, sy: .05, sz: .07 }); });
     lamps.forEach(([x, z], q) => k.at(x, 2.35, z, 0, 1, k => { k.add(cyl(.2, .12, .22, 12), honey, { z: .26 }); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; k.add(ball(.1, 7, 5), ['#ff9ab4', '#ffd34f', '#fff', '#b795ef'][(i + q) % 4], { x: Math.cos(a) * .13, y: .17, z: .26 + Math.sin(a) * .13 }); } }));
     return { solids: [{ x: -4.9, z: 11.5, r: .55 }, { x: 4.9, z: 11.5, r: 1.5 }, { x: 3.95, z: 28.2, r: .25 }, { x: 6.05, z: 29, r: .25 }, { x: 5, z: 28.6, r: .6 }], spots: [
       { x: -4.9, z: 13, r: 1.5, label: '벚나무 보기', say: ['벚나무', '벚꽃의 꽃잎은 5장이에요. 꽃잎의 수에는 3, 5, 8, 13처럼 피보나치 수가 자주 나온답니다.'] },
@@ -158,7 +161,7 @@ const DECOR = {
     });
     k.at(-5, 0, 28.6, .4, 1, k => { k.add(cyl(1.35, 1.6, .16, 28), '#f0d79c', { y: .06 }); [[-.6, -.4], [.6, -.4], [0, .35]].forEach(([x, z], i) => { const h = i === 2 ? .7 : 1; k.add(cyl(.32, .36, h, 14), '#eccb85', { x, y: .12 + h / 2, z }); for (let j = 0; j < 5; j++) { const a = j / 5 * PI * 2; k.add(rbox(.13, .13, .13, .03), '#eccb85', { x: x + Math.cos(a) * .26, y: .18 + h, z: z + Math.sin(a) * .26 }); } }); k.add(rbox(1.1, .5, .22, .05), '#eccb85', { y: .35, z: -.4 }); k.add(cyl(.02, .02, .6, 5), wood, { y: 1.1, z: .35 }); k.add(cone(.13, .3, 3), coral, { x: .13, y: 1.3, z: .35, rz: -PI / 2, sz: .2 }); });
     k.at(5, 0, 28.6, 0, 1, k => { for (let i = 0; i < 12; i++) k.add(new T.TorusGeometry(.72, .26, 12, 5, PI / 6), i % 2 ? '#fff' : '#ff7f6e', { x: -.35, y: .27, rx: PI / 2, rz: i / 12 * PI * 2 }); ['#ff6f59', '#fff', '#ffc145', '#fff', '#4fb7e0', '#fff'].forEach((c, i) => k.add(new T.SphereGeometry(.45, 5, 14, i / 6 * PI * 2, PI / 3), c, { x: .95, y: .45, z: .5, rz: .5 })); });
-    cord(k, '#d9b98f'); swag((x, y, z, i) => k.add(cone(.17, .34, 3), [coral, yel, '#4fb7e0', '#fff', '#7cc65a'][i % 5], { x, y: y - .17, z, rx: PI, sz: .16 }));
+    cord(k, '#d9b98f'); droop((x, y, z, i) => k.add(cone(.17, .34, 3), [coral, yel, '#4fb7e0', '#fff', '#7cc65a'][i % 5], { x, y: y - .17, z, rx: PI, sz: .16 }));
     lamps.forEach(([x, z], q) => k.at(x, 2.55, z, 0, 1, k => { k.add(cyl(.02, .02, .7, 5), wood, { x: .3, rz: PI / 2, y: .3 }); k.add(rbox(.42, .56, .04, .02), ['#4fb7e0', '#ffc145', coral, '#7cc65a'][q % 4], { x: .42 }); k.add(ball(1, 9, 7), '#fff', { x: .42, z: .03, sx: .12, sy: .12, sz: .02 }); }));
     return { solids: [{ x: -5.2, z: 11.1, r: .3 }, { x: -4.3, z: 11.5, r: .7 }, { x: 4.4, z: 11.4, r: .75 }, { x: 5.4, z: 11.6, r: .75 }, { x: -5, z: 28.6, r: 1.4 }, { x: 4.65, z: 28.6, r: .95 }, { x: 5.95, z: 29.1, r: .5 }], spots: [
       { x: -4.5, z: 13.1, r: 1.5, label: '수박 보기', say: ['여름 수박', '똑같이 8조각으로 나눈 수박에서 3조각을 먹었어요. 먹은 양은 8분의 3, 남은 양은 8분의 5!'] },
@@ -177,7 +180,7 @@ const DECOR = {
       k.add(rbox(.3, .3, .02, .01), yel, { x: .2, y: 1.4, z: .21 }); k.add(ball(.38, 18, 14), '#f3dcae', { y: 2.36 }); [-.13, .13].forEach(x => k.add(ball(.045, 8, 6), ink, { x, y: 2.42, z: .35 })); k.add(torus(.13, .02, 6, 14, PI), ink, { y: 2.3, z: .35, rz: PI }); k.add(cyl(.66, .7, .06, 22), '#e0a93f', { y: 2.62 }); k.add(cone(.4, .55, 18), '#e8b64c', { y: 2.9 }); k.add(cyl(.41, .42, .1, 18), coral, { y: 2.69 });
     });
     k.at(5, 0, 28.6, 0, 1, k => { const r = MV.seeded(6), c = ['#d9541f', '#f08a3c', '#ffc83d', '#c23b22', '#e8a02c']; k.add(ball(1, 18, 10), '#d9782c', { y: -.05, sx: 1.25, sy: .95, sz: 1.1, top: '#ffb347' }); for (let i = 0; i < 70; i++) { const a = r() * 6.3, q = Math.sqrt(r()) * 1.35, y = Math.max(.03, .92 * Math.sqrt(Math.max(0, 1 - (q / 1.3) ** 2))); k.add(ball(1, 6, 4), c[i % 5], { x: Math.cos(a) * q, y: y + .02, z: Math.sin(a) * q * .9, sx: .17, sy: .03, sz: .12, ry: r() * 6, rx: r() - .5, rz: r() - .5 }); } });
-    cord(k, '#a9683a'); swag((x, y, z, i) => { k.add(ball(1, 7, 5), ['#d9541f', '#ffc83d', '#f08a3c', '#c23b22'][i % 4], { x, y: y - .1, z, sx: .12, sy: .16, sz: .04, rz: (i % 3 - 1) * .4 }); });
+    cord(k, '#a9683a'); droop((x, y, z, i) => { k.add(ball(1, 7, 5), ['#d9541f', '#ffc83d', '#f08a3c', '#c23b22'][i % 4], { x, y: y - .1, z, sx: .12, sy: .16, sz: .04, rz: (i % 3 - 1) * .4 }); });
     lamps.forEach(([x, z]) => k.at(x, 2.45, z, 0, 1, k => { [-1, 0, 1].forEach(q => { k.add(ball(1, 9, 7), '#ffc83d', { x: q * .11, y: -.06, z: .14, sx: .07, sy: .24, sz: .07, rz: q * .3 }); k.add(ball(1, 7, 5), '#c9b26a', { x: q * .15, y: .17, z: .14, sx: .04, sy: .18, sz: .05, rz: -q * .5 }); }); k.add(ball(1, 7, 5), coral, { y: .12, z: .2, sx: .13, sy: .07, sz: .05 }); }));
     return { solids: [{ x: -4.9, z: 11.4, r: 1.3 }, { x: 4.3, z: 11.3, r: .75 }, { x: 5.4, z: 11.7, r: .75 }, { x: -5, z: 28.6, r: .5 }, { x: 5, z: 28.6, r: 1.1 }], spots: [
       { x: -4.9, z: 13.3, r: 1.5, label: '호박 탑 보기', say: ['호박 탑', '위에서부터 1개, 3개, 6개를 쌓았어요. 모두 10개! 이렇게 정사면체 모양으로 쌓은 수 1, 4, 10, 20, …을 사면체수라고 해요.'] },
@@ -191,7 +194,8 @@ MV.dressCafe = se => {
   g.add(k.mesh()); if (win) g.add(put.mesh(new T.MeshBasicMaterial({ vertexColors: true }), false, false));
   [[-.1, 2.27, -4.6, .8], [-9.85, 1.24, -4.6, .62], [1.86, 1.24, -4.6, .62]].forEach(([x, y, z, s], i) => { const m = MV.makeItem(ids[i]); m.position.set(x, y, z); m.scale.setScalar(s); g.add(m); }); return g;
 };
-MV.buildDecor = (se, lamps, mat) => {
+MV.buildDecor = (se, lamps, mat, eaves) => {
+  hooks = eaves;
   const k = new Kit(), lit = new Kit(), q = DECOR[se](k, lit, lamps), g = new T.Group(); g.add(k.mesh(mat)); if (lit.pos.length) g.add(lit.mesh(new T.MeshBasicMaterial({ vertexColors: true }), false, false)); return { group: g, ...q };
 };
 })();

@@ -1,5 +1,5 @@
 /* 섬마다 다른 모습: 해안선, 공터 자리, 길, 문, 바닥 그림, 대표 구조물
- * 카페와 광장, 순환길은 모든 섬이 같고, 나머지는 여기에서 정합니다. 9번 섬부터는 2번 섬 모습부터 되풀이합니다. */
+ * 광장과 순환길은 모든 섬이 같고, 카페는 cafes.js, 나머지는 여기에서 정합니다. 9번 섬부터는 2번 섬 모습부터 되풀이합니다. */
 (() => {
 const MV = window.MV, PI = Math.PI, RAD = PI / 180;
 
@@ -76,7 +76,7 @@ const swarm = (C, x, y, z, n, R, H) => { for (let i = 0; i < n; i++) { const m =
 const disc = (g, w, rim, bg) => { const c = w / 2; g.fillStyle = rim; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(c, c, c - 26, 0, 7); g.fill(); return c; };
 const poly = (g, x, y, r, n, a0) => { g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(x + r * Math.cos(a0 + i * 2 * PI / n), y + r * Math.sin(a0 + i * 2 * PI / n)); g.closePath(); };
 const posts = (k, c, h = 4.2, r = .3) => [-3.6, 3.6].forEach(x => { k.add(cyl(r, r + .06, h, 16), c, { x, y: h / 2 }); k.add(cyl(r + .22, r + .3, .3, 16), stone, { x, y: .15 }); });
-MV.isleKit = { rod, tube, plate, pyr, prism, suit, die, tet, sier, geo };
+MV.isleKit = { rod, tube, bee, plate, pyr, prism, suit, die, tet, sier, geo };
 const L = [-8.3, 8.4], RR = [8.4, 8.6];   // 광장 왼쪽과 오른쪽 자리
 
 const LOOKS = [

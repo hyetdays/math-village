@@ -166,7 +166,7 @@ let moving = false; const go = (id, at, isle) => {
   setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || z.out : from.floor === 2 && z.floor === 1 && z.bay ? z.foot : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; me.trip = null; me.v = 0; z.scene.add(me.avatar.root); snap = true; if (zoom > FAR && !(z.plot && z.plot === from.plot)) zoom = 1; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
 };
 
-/* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에, 'm'을 주면 대표 구조물 옆에, 'g'를 주면 운동 놀이터 앞에 내립니다. */
+/* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에, 'm'을 주면 대표 구조물 옆에, 'g'를 주면 운동 놀이터 앞에, 'p'를 주면 동물 친구 쉼터 앞에 내립니다. */
 const here = () => me.zone.sea ? 0 : me.zone.plot ? MV.isleOf(me.zone.plot) : village.town;
 const sail = (n, plot) => { if (moving || (n === village.town && me.zone === village && !plot)) return; if (me.zone.sea) course(n, plot); else if (n === here()) arrive(n, plot); else board(n, plot); };
 /* 배에 오르기. n을 주면 그 섬까지 배가 알아서 가고, 없으면 직접 몹니다. */
@@ -175,7 +175,7 @@ const steer = pts => { me.goal = pts.reduceRight((next, [x, z]) => ({ x, z, t: 0
 /* n번 섬까지 저절로 가기. 가까우면 천천히, 멀면 빨리 가서 4~8초쯤 걸립니다. */
 const course = (n, plot) => { const I = sea.isles.get(n); if (!I) return; const at = sea.close(me); if (at?.n === n) { arrive(n, plot); return; } const d = sea.dock(n), pts = sea.route(me.x, me.z, d.x, d.z); let len = 0, p = [me.x, me.z]; pts.forEach(q => { len += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; }); me.trip = { n, plot, len, sp: clamp(len / 6, 2.9, 7.2), gone: 0 }; near = undefined; steer(pts); ui.toast(`${MV.isle(n).n}까지 배를 타고 가요!`, 3500); MV.sfx('door'); };
 const welcome = n => { const D = village.design, q = D.look && MV.MORE[D.id - 1][0].n, m = D.look?.big.n; return `${MV.isle(n).n}에 도착했어요${q ? `! ${q}${MV.josa(q, '과', '와')} ${m}, ${village.gym.name}${MV.josa(village.gym.name, '이', '가')} 있어요` : ''}`; };
-const arrive = (n, plot) => { if (moving) return; if (me.seat) stand(); me.trip = null; const cafe = plot === 'c', big = plot === 'm', gym = plot === 'g', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : gym ? village.gymAt : big ? village.markAt || village.dock : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : gym ? `${village.gym.name}예요. 타고 싶은 기구를 눌러 보세요!` : big ? `${village.mark?.n} 앞이에요` : !plot ? welcome(n) : o ? `${MV.homeName(o)} 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
+const arrive = (n, plot) => { if (moving) return; if (me.seat) stand(); me.trip = null; const cafe = plot === 'c', big = plot === 'm', gym = plot === 'g', rest = plot === 'p', o = plot && net.homes.get(plot); go('v', () => cafe ? village.out : gym ? village.gymAt : big ? village.markAt || village.dock : rest ? village.restAt || village.dock : (plot && (village.front(plot) || village.sign(plot))) || village.dock, n); setTimeout(() => ui.toast(cafe ? '수학 카페 앞이에요' : gym ? `${village.gym.name}예요. 타고 싶은 기구를 눌러 보세요!` : big || rest ? `${(big ? village.mark : village.rest)?.n} 앞이에요` : !plot ? welcome(n) : o ? `${MV.homeName(o)} 앞이에요` : `공터 ${plot} 앞이에요`, 3500), 650); };
 /* 하늘에서 보기 */
 const sky = () => { if (wide()) { setZoom(SKY); turnTo(Math.round(yawT / (PI * 2)) * PI * 2); } };
 
@@ -252,12 +252,12 @@ const camera = dt => {
 };
 $('b-sky').onclick = () => { setZoom(whole() ? 1 : most()); if (whole()) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
 /* 하늘에서 볼 때 집과 장소에 붙는 이름 */
-const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big', 'stall', 'gym'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
+const marks = [...Array(MV.PER).keys(), 'cafe', 'dock', 'big', 'stall', 'gym', 'rest'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
 let marksOn = false; const drawMarks = () => {
-  const on = MV.over > .3; if (!on && !marksOn) return; marksOn = on; const D = village.design, big = village.mark;
+  const on = MV.over > .3; if (!on && !marksOn) return; marksOn = on; const D = village.design, big = village.mark, rest = village.rest;
   marks.forEach(m => {
-    const st = m.k === 'stall' && MV.stallAt; if (!on || (m.k === 'big' && !big) || (m.k === 'stall' && !st)) { place(m, 0, 0, 0, false); return; } let t, c = 'mark place', x = 0, z = 0;
-    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; } else if (st) { t = st.shop; x = st.x; z = st.z + 2.6; } else if (m.k === 'gym') { t = village.gym.name; x = D.gym[0]; z = D.gym[1] + 4.6; }
+    const st = m.k === 'stall' && MV.stallAt; if (!on || (m.k === 'big' && !big) || (m.k === 'rest' && !rest) || (m.k === 'stall' && !st)) { place(m, 0, 0, 0, false); return; } let t, c = 'mark place', x = 0, z = 0;
+    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; } else if (m.k === 'rest') { t = rest.n; c += ' one'; x = rest.x + 3; z = rest.z - 1.9; } else if (st) { t = st.shop; x = st.x; z = st.z + (rest ? 5 : 2.6); } else if (m.k === 'gym') { t = village.gym.name; x = D.gym[0]; z = D.gym[1] + 4.6; }
     else { const p = D.PLOTS[m.k], id = (village.town - 1) * MV.PER + p.id, o = net.homes.get(id); t = o ? o.n : `공터 ${id}`; c = `mark ${o ? o.me ? 'mine' : 'home' : 'lot'}`; x = p.x; z = p.z + (o ? p.up ? -4.4 : 3.4 + MV.over * 2.4 : 1.9); }
     if (m.d.textContent !== t) m.d.textContent = t; if (m.d.className !== c) m.d.className = c; place(m, x, 0, z, true);
   });

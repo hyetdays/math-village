@@ -1,6 +1,8 @@
 /* 새 소식: 새 버전을 올릴 때 눈에 띄는 변화가 있으면 맨 위에 한 칸을 더합니다. 이 목록을 못 본 사람에게 들어올 때 한 번 보여 줍니다(news.js).
  * v: 그 기능이 들어간 버전(src/rules.js의 VERSION), d: 날짜, t: 제목, s: 설명, pic: 그림(주소, svg, 또는 그림 주소를 돌려주는 함수), go: [단추 글, 할 일], hide: 참이면 보여 주지 않음 */
 window.NEWS = [
+  { v: 34, d: '12월 25일', t: '섬마다 다른 카페', s: '꽃 지붕, 이글루, 벌집, 커다란 커피잔까지! 섬마다 카페 모양이 달라졌어요. 카페 뒤로 가면 모양에 숨은 수학 이야기도 읽을 수 있어요.', pic: MV => MV.shopPic(), go: ['다른 섬 가기', () => document.getElementById('b-trip').click()] },
+  { v: 34, d: '12월 25일', t: '동물 친구 쉼터 찾기', s: '수학 마을의 지도에 ‘동물 친구 쉼터’ 이름이 보여요. 이름을 누르면 바로 만나러 갈 수 있어요.', pic: MV => MV.palShot('catnap', [1, 0, 0]), go: ['지도 열기', () => document.getElementById('b-map').click()] },
   { v: 33, d: '12월 25일', t: '앱으로 설치하기', s: '수학 마을을 앱으로 설치할 수 있어요! 홈 화면에서 누르면 바로 열리고, 돈은 들지 않아요.', pic: () => '/app/icon-192.png', hide: MV => MV.asApp, go: ['설치 방법 보기', () => document.getElementById('b-app').click()] },
   { v: 33, d: '12월 25일', t: '집 안 전체 보기', s: '집 안에서 두 손가락으로 끝까지 줄이면 방 전체가 한눈에 보여요. 왼쪽 아래의 네모 모양 단추를 눌러도 돼요.', pic: '<svg viewBox="0 0 60 50" aria-hidden="true"><path d="M13 7h34l6 14-5 22H12L7 21z" fill="#ecd3a4"/><path d="M17 19h26l5 24H12z" fill="#d9985f"/><path d="M15 27h30M13.5 35h33" stroke="#c4824a" stroke-width="1.5"/><rect x="19" y="17" width="9" height="9" rx="2" fill="#8fc1e3"/><rect x="32" y="14" width="8" height="9" rx="1.5" fill="#8a5a3c"/><circle cx="30" cy="34" r="4" fill="#fff3dc"/><path d="M4 13V4h9M56 13V4h-9M4 37v9h9M56 37v9h-9" fill="none" stroke="#23807b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
   { v: 32, d: '12월 25일', t: '가게 놀이 12가지', s: '붕어빵, 군고구마 같은 계절 가게의 놀이가 할 때마다 바뀌어요. 거스름돈 주기, 규칙 찾기, 저울 맞추기처럼 새로운 놀이를 만나 보세요.', pic: MV => MV.shot('snackbung', () => MV.makeSnack('bung'), 150, 150, .3) },

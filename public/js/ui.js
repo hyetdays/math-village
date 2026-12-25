@@ -148,6 +148,7 @@ const mapInfo = () => {
   if (pick === 'c') { say('수학 카페', c.c ? `지금 ${c.c}명이 안에 있어요` : '지금은 안에 아무도 없어요'); btn('카페 앞으로 가기', sail(seeIsle, 'c')); }
   else if (pick === 'g') { const M = MV.gymOf(MV.design(seeIsle)), k = [...new Set(M.rides.map(r => r.n))]; say(M.n, `${k.join(', ')}${MV.josa(k[k.length - 1], '이', '가')} 있어요`); btn('운동하러 가기', sail(seeIsle, 'g')); }
   else if (pick === 'm') { say(look.big.n, look.big.say[1].split(/(?<=[.!?]) /)[0]); btn('보러 가기', sail(seeIsle, 'm')); }
+  else if (pick === 'p') { say(restOf().n, '가족을 기다리는 동물 친구들이 지내는 곳이에요. 여기에서 입양할 수 있어요'); btn('만나러 가기', sail(seeIsle, 'p')); }
   else if (o) { say(MV.homeName(o), `${o.h.nm ? o.me ? '내 집, ' : `${o.n}네 집, ` : ''}${MV.HOMES[o.h.k].n}`); if (o.me && MV.nameHouse) btn('집 이름 바꾸기', () => MV.nameHouse(), 'plain'); btn('집 앞으로 가기', sail(seeIsle, pick)); if (!o.me && MV.giftTo) btn('선물 주기', () => MV.giftTo(o.id, o.n), 'plain'); if (MV.guestbook) btn(o.me ? '방명록 보기' : '방명록 쓰기', () => MV.guestbook(o.id, o.n), 'plain'); }
   else if (pick) { say(`공터 ${pick}`, mine ? '비어 있는 자리예요. 이사 올 수도 있어요' : '비어 있는 자리예요. 여기에 집을 지을 수 있어요'); btn('이 자리로 가기', sail(seeIsle, pick)); }
   else if (seeIsle === here) { say('지금 여기에 있어요', '집이나 공터를 누르면 바로 갈 수 있어요'); if (out) btn('하늘에서 보기', () => { ui.close(); game.sky(); }, 'plain'); }
@@ -155,6 +156,8 @@ const mapInfo = () => {
   if (mine && !pick) btn('내 집으로 가기', sail(MV.isleOf(mine), mine), seeIsle === here ? 'main' : 'plain').id = 'il-home';
   box.append(t, b);
 };
+/* 지도에 이름을 적는 다른 곳 (동물 친구 쉼터) */
+const restOf = () => (MV.MORE[MV.design(seeIsle || 1).id - 1] || []).find(q => q.named);
 const mapNames = () => {
   const { net } = MV, D = MV.design(seeIsle || 1), box = $('il-n'); box.textContent = ''; box.classList.toggle('far', !seeIsle);
   if (!seeIsle) { const n = MV.openIsles(net.homes.keys()), o = MV.seaBox(n); for (let i = 1; i <= n; i++) { const [x, z] = MV.seaAt(i), b = el('button', (i === hereNow() ? 'mine' : '') + (pick === i ? ' on' : '')); b.type = 'button'; b.dataset.id = i; b.style.left = `${MV.seaX(x, n)}%`; b.style.top = `${MV.seaZ(z + 4.4, n)}%`; b.style.setProperty('--h', `${50 * 9 / o.span}%`); b.setAttribute('aria-pressed', pick === i); b.append(el('span', '', MV.isle(i).n)); b.onclick = () => { pick = pick === i ? 0 : i; mapNames(); mapInfo(); box.querySelector(`[data-id="${i}"]`)?.focus({ preventScroll: true }); MV.sfx('pop'); }; box.append(b); } return; } box.style.setProperty('--h', `${460 / D.span}%`); const add = (id, x, z, name, c, label) => { const b = el('button', c + (pick === id ? ' on' : '')); b.type = 'button'; b.dataset.id = id; b.style.left = `${MV.mapX(x, seeIsle)}%`; b.style.top = `${MV.mapZ(z, seeIsle)}%`; b.setAttribute('aria-label', label); b.setAttribute('aria-pressed', pick === id); b.append(el('span', '', name)); b.onclick = () => { pick = pick === id ? 0 : id; mapNames(); mapInfo(); box.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); MV.sfx('pop'); }; box.append(b); };
@@ -162,6 +165,7 @@ const mapNames = () => {
   if (D.look) add('m', D.mark[0], D.mark[1] - 4.4, D.look.big.n, 'cafe', D.look.big.n);
   add('g', D.gym[0], D.gym[1] - 4.6, MV.gymOf(D).n, 'cafe', MV.gymOf(D).n);
   D.PLOTS.forEach(p => { const id = (seeIsle - 1) * MV.PER + p.id, o = net.homes.get(id); add(id, p.x + (D.id === 1 && Math.abs(p.x) < 12 ? Math.sign(p.x) * .9 : 0), p.z + (p.up ? 4.4 : -4), o ? o.h.nm || (o.me ? '내 집' : o.n) : `공터 ${id}`, (o ? o.me ? 'mine' : '' : 'lot') + (p.up ? ' up' : ''), o ? MV.homeName(o) : `공터 ${id}`); });
+  const q = restOf(); if (q) add('p', q.at[0] - 3.4, q.at[1] + 2.4, q.n, 'cafe tight', q.n);
 };
 /* 섬 목록에 넣는 작은 섬 모양 */
 const shapeOf = (n, c) => { const D = MV.design(n), p = Array.from({ length: 91 }, (_, i) => { const a = i * 4 * Math.PI / 180, r = D.R(a); return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r - D.zc).toFixed(1)}`; }).join('L'); return `<svg viewBox="-62 -62 124 124" aria-hidden="true"><path d="M${p}Z" fill="${c}" stroke="#f6e0ae" stroke-width="9" stroke-linejoin="round"/></svg>`; };
