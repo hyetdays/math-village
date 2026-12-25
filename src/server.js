@@ -137,7 +137,9 @@ export class Village extends DurableObject {
   }
   go(ws) { this.send(ws, { t: 'go' }); try { ws.close(4005, 'go'); } catch {} }   // 여기 사는 사람이 아니니 /join부터 다시
   async list() { const l = []; for (let v = 1; v <= this.count(); v++) { const c = await this.seen(v); l.push({ v, on: c.on, homes: c.homes, ok: c.on < this.max && c.homes < PLOTS ? 1 : 0 }); } return l; }
-  async status() { const l = await this.list(); let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return { version: VERSION, online: l.reduce((s, t) => s + t.on, 0), notes, towns: l.length, reports: this.sql.exec('SELECT COUNT(DISTINCT who) AS c FROM reports').one().c, gfx: Object.fromEntries(this.sql.exec('SELECT * FROM gfx').toArray().map(q => [q.k, q.c])) }; }
+  async status() { const l = await this.list(); let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return { version: VERSION, online: l.reduce((s, t) => s + t.on, 0), notes, towns: l.length, reports: this.sql.exec('SELECT COUNT(DISTINCT who) AS c FROM reports').one().c, gfx: Object.fromEntries(this.sql.exec('SELECT * FROM gfx').toArray().map(q => [q.k, q.c])), today: this.tally(Date.now()) }; }
+  /* 오늘 점수를 얻은 사람 수(n), 하루 상한에 닿은 사람 수(full), 가장 최근에 점수가 오른 때(몇 초 전). 누구인지는 담지 않습니다 */
+  tally(now) { const d = this.day(now), q = this.sql.exec('SELECT COUNT(*) AS n, SUM(dp >= ?) AS full, MAX(dp) AS top FROM players WHERE dd = ? AND dp > 0', DAY_MAX, d).one(); return { n: q.n, full: q.full || 0, top: q.top || 0, last: this.lastUp ? Math.round((now - this.lastUp) / 1000) : null }; }
 
   /* ---------- 관리자에게 알리기 ---------- 누가 들어오면 관리자가 켜 둔 기기로만 이름을 보냅니다 */
   async keys() { const get = () => this.sql.exec("SELECT v FROM conf WHERE k = 'push'").toArray()[0]; let q = get(); if (!q) { const k = await makeKeys(); this.sql.exec("INSERT OR IGNORE INTO conf (k, v) VALUES ('push', ?)", JSON.stringify(k)); q = get(); } return JSON.parse(q.v); }
@@ -211,7 +213,7 @@ export class Village extends DurableObject {
   /* 하루에 오를 수 있는 만큼만 점수를 올리고, 실제로 오른 점수를 돌려줍니다 */
   /* 오늘의 섬에서는 가게와 수달 점수가 두 배 */
   twice(i, now) { return i === todayIsle(this.day(now)) ? 2 : 1; }
-  add(r, pts, now) { const d = this.day(now); if (r.dd !== d) { r.dd = d; r.dp = 0; } const p = Math.max(0, Math.min(pts, (+this.env.TEST_DAY_MAX || DAY_MAX) - r.dp)); r.dp += p; r.pt += p; this.sql.exec('UPDATE players SET pt = ?, sv = ?, seq = ?, dd = ?, dp = ?, wt = ?, t = ? WHERE id = ?', r.pt, r.sv, r.seq, r.dd, r.dp, r.wt, now, r.id); if (p) this.all({ t: 'score', id: r.id, n: r.n, pt: r.pt, sv: r.sv }); return p; }
+  add(r, pts, now) { const d = this.day(now); if (r.dd !== d) { r.dd = d; r.dp = 0; } const p = Math.max(0, Math.min(pts, (+this.env.TEST_DAY_MAX || DAY_MAX) - r.dp)); r.dp += p; r.pt += p; this.sql.exec('UPDATE players SET pt = ?, sv = ?, seq = ?, dd = ?, dp = ?, wt = ?, t = ? WHERE id = ?', r.pt, r.sv, r.seq, r.dd, r.dp, r.wt, now, r.id); if (p) { this.lastUp = now; this.all({ t: 'score', id: r.id, n: r.n, pt: r.pt, sv: r.sv }); } return p; }
   /* 깜짝 2배: 카페 문제나 수달 퀴즈를 맞힌 사람에게 LUCK번에 한 번(번마다 새로 뽑음) 점수를 두 배로 주고, 그 사람에게만 알립니다. 오늘 받을 자리가 모자라면 다음으로 미룹니다. TEST_LUCK은 시험할 때만 */
   quiz(ws, r, pts, now, on) {
     const ate = this.taste(r, pts, now, on); pts = ate.pts; const left = this.left(r, now); let lk = r.lk > 0 ? r.lk : +this.env.TEST_LUCK || LUCK[0] + Math.floor(Math.random() * (LUCK[1] - LUCK[0] + 1)); const hit = lk === 1 && left >= pts * 2; if (lk > 1) lk--; else if (hit) lk = 0;
