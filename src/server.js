@@ -326,10 +326,10 @@ export class Village extends DurableObject {
       const used = this.plots(); if (used.includes(plot)) return no('taken'); if (plot > PLOTS || isleOf(plot) > openIsles(used)) return no('plot'); if (now - (this.moves.get(a.id) || 0) < 20000) return no('soon');
       this.moves.set(a.id, now); h.plot = plot; h.v = now; this.sql.exec('UPDATE players SET home = ?, t = ? WHERE id = ?', JSON.stringify(h), now, a.id); this.all({ t: 'house', id: a.id, n: r.n, h }); this.send(ws, { t: 'moved', plot }); return;
     }
-    /* 빵 사기: 카페 안에서, 들어온 문이 있는 섬의 오늘의 빵을 지갑의 점수로 삽니다. 같은 빵은 하루에 한 번. 값은 gv에 적어 두고, 순위 점수는 줄지 않습니다. */
+    /* 빵 사기: 카페 안에서, 들어온 문이 있는 섬의 오늘의 빵을 지갑의 점수로 삽니다. 빵은 하루에 하나. 값은 gv에 적어 두고, 순위 점수는 줄지 않습니다. */
     if (m.t === 'bread') {
       const r = this.row(a.id), i = int(m.i, 1, ISLES), id = String(m.b), d = this.day(now), no = why => this.send(ws, { t: 'nobread', why, b: id }); if (!r || !Object.hasOwn(BREAD, id)) return; const B = BREAD[id], s = slotOf(id), l = JSON.parse(r.br); if (l.d !== d) { l.d = d; l.got = []; }
-      if (a.p?.s !== 'c' || (a.il && a.il !== i) || i > openIsles(this.plots())) return no('where'); if (breadOf(i, d) !== id) return no('gone'); if (l.got.includes(id)) return no('got'); if (l[s]) return no('full'); if (r.pt - spent(r.home) - r.gv < B.p) return no('poor');
+      if (a.p?.s !== 'c' || (a.il && a.il !== i) || i > openIsles(this.plots())) return no('where'); if (breadOf(i, d) !== id) return no('gone'); if (l.got.length) return no('got'); if (l[s]) return no('full'); if (r.pt - spent(r.home) - r.gv < B.p) return no('poor');
       l.got.push(id); l[s] = { b: id, n: B.c }; r.br = JSON.stringify(l); r.gv += B.p; this.sql.exec('UPDATE players SET br = ?, gv = ?, t = ? WHERE id = ?', r.br, r.gv, now, a.id);
       /* 카스텔라: 지금 카페에 있고, 먹고 있는 문제 빵이 없는 친구에게도 */
       const who = []; if (B.share) for (const w of this.ctx.getWebSockets()) { const b = this.at(w); if (!b?.id || b.id === a.id || b.p?.s !== 'c' || who.includes(b.id)) continue; const q = this.row(b.id), k = q && JSON.parse(q.br); if (!q || k[s]) continue; k[s] = { b: id, n: B.c }; q.br = JSON.stringify(k); this.sql.exec('UPDATE players SET br = ? WHERE id = ?', q.br, q.id); who.push(b.id); this.mine(b.id, (w2, c) => { this.me(w2, c, q); this.send(w2, { t: 'shared', b: id, id: a.id, n: r.n }); }); }

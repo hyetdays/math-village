@@ -1,7 +1,7 @@
 /* 오늘의 빵: 섬마다 하나씩, 날마다 자리를 바꿔 카페에서 팝니다. 규칙은 src/bread.js, 여기서는 모양과 진열장, 사는 창, 혜택 표시를 만듭니다.
  * 카페 안은 하나이고, 어느 섬의 문으로 들어왔는지(village.town)에 따라 진열장의 빵이 달라집니다. */
 (() => {
-const MV = window.MV, T = window.THREE, { net, ui } = MV, { BREAD, breadOf, slotOf } = MV.BREADS, G = MV.game, $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, PI = Math.PI;
+const MV = window.MV, T = window.THREE, { net, ui } = MV, { BREAD, breadOf, slotOf, worthFrom } = MV.BREADS, G = MV.game, $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, PI = Math.PI;
 if (!G || !MV.Kit) return; const { Kit, ball, cyl, caps, torus, rbox } = MV, J = (w, a, b) => w + MV.josa(w, a, b), won = n => n.toLocaleString('ko-KR');
 
 /* ---------- 빵 모양 ---------- 손에 드는 크기. 앞(+z)이 보기 좋게 */
@@ -38,11 +38,12 @@ MV.steps.push((dt, Zn) => {
 let bought = null;
 const more = id => { const b = BREAD[id]; return `${b.d}. ${b.c}번까지${b.x?.includes(1.5) ? ' (점수는 5점 단위로 올려요)' : ''}`; }, eaten = s => net.br[s] && BREAD[net.br[s].b] ? { ...net.br[s], ...BREAD[net.br[s].b] } : null;
 const draw = () => {
-  if (ui.busy() !== 'bread') return; const n = here(), id = bought || today(n), b = BREAD[id], s = slotOf(id), now = eaten(s), cash = net.cash(), inside = G.zoneId() === 'c', got = net.br.got.includes(id), go = $('br-go'), m = $('br-m'); $('br-s').textContent = `${MV.isle(n).n} 카페에서만 파는 빵이에요. 지갑 ${won(cash)}점`; $('br-pic').src = pic(id); $('br-n').textContent = b.n; $('br-t').textContent = b.t; $('br-d').textContent = more(id); go.disabled = false; go.hidden = false; m.textContent = '';
+  if (ui.busy() !== 'bread') return; const n = here(), id = bought || today(n), b = BREAD[id], s = slotOf(id), now = eaten(s), cash = net.cash(), inside = G.zoneId() === 'c', got = net.br.got.length > 0, go = $('br-go'), m = $('br-m'); $('br-s').textContent = `${MV.isle(n).n} 카페에서만 파는 빵이에요. 지갑 ${won(cash)}점`; $('br-pic').src = pic(id); $('br-n').textContent = b.n; $('br-t').textContent = b.t; $('br-d').textContent = more(id); go.disabled = false; go.hidden = false; m.textContent = '';
   if (bought) { go.textContent = s === 'q' ? '문제 풀러 가기' : '좋아요'; go.onclick = () => { bought = null; if (s === 'q') ui.menu(); else ui.close(); }; m.textContent = `${J(b.n, '을', '를')} 먹었어요! 혜택은 다 쓸 때까지 사라지지 않아요.${friends}`; }
   else if (!inside) { go.textContent = '카페 앞으로 가기'; go.onclick = () => { ui.close(); G.sail(n, 'c'); }; m.textContent = got ? '오늘은 이미 샀어요' : '카페 안의 진열장에서 살 수 있어요'; }
   else { go.textContent = `${b.p}점 내고 먹기`; go.onclick = () => { go.disabled = true; m.textContent = '빵을 꺼내는 중이에요'; if (!net.buyBread(n, id)) { go.disabled = false; m.textContent = net.why; } };
-    if (got) { go.disabled = true; go.textContent = '오늘은 이미 샀어요'; m.textContent = '같은 빵은 하루에 한 번만 살 수 있어요. 다른 섬의 빵은 어때요?'; } else if (now) { go.disabled = true; m.textContent = `지금 먹은 ${now.n} 혜택이 ${now.n2}번 남았어요. 다 쓰고 나면 살 수 있어요`; } else if (cash < b.p) { go.disabled = true; m.textContent = `지갑에 ${won(b.p - cash)}점이 더 있으면 살 수 있어요. 문제를 풀어 모아 보세요!`; } else if (!net.left()) m.textContent = '오늘은 2,000점을 다 모았어요. 혜택은 남겨 두었다가 내일 써도 돼요'; }
+    if (got) { go.disabled = true; go.textContent = '오늘은 이미 샀어요'; m.textContent = '빵은 하루에 하나만 살 수 있어요. 내일은 또 다른 빵이 나와요!'; } else if (now) { go.disabled = true; m.textContent = `지금 먹은 ${now.n} 혜택이 ${now.n2}번 남았어요. 다 쓰고 나면 살 수 있어요`; } else if (cash < b.p) { go.disabled = true; m.textContent = `지갑에 ${won(b.p - cash)}점이 더 있으면 살 수 있어요. 문제를 풀어 모아 보세요!`; } else if (!net.left()) m.textContent = '오늘은 2,000점을 다 모았어요. 혜택은 남겨 두었다가 내일 써도 돼요';
+    else { const f = s === 'q' ? worthFrom(id, MV.MENU.map(q => q.pt)) : 0, q = MV.MENU.find(q => q.pt === f); m.textContent = `빵은 하루에 하나만 살 수 있어요${q && q !== MV.MENU[0] ? `. ${q.name}(${q.pt}점)부터 풀면 빵값보다 많이 돌려받아요` : ''}`; } }
   const u = $('br-l'); u.textContent = ''; for (let i = 1; i <= MV.openIsles(net.homes.keys()); i++) { if (i === n) continue; const q = today(i), c = BREAD[q], li = el('li'), a = el('button'), im = el('img'), t = el('div'); a.type = 'button'; im.src = pic(q); im.alt = ''; t.append(el('small', '', MV.isle(i).n), el('b', '', c.n), el('span', '', c.t)); a.append(im, t, el('em', net.br.got.includes(q) ? 'did' : '', net.br.got.includes(q) ? '샀어요' : `${c.p}점`)); a.onclick = () => { ui.close(); G.sail(i, 'c'); }; li.append(a); u.append(li); }
 };
 let friends = '';
@@ -59,7 +60,7 @@ const chip = () => {
 MV.ateOff = () => { document.querySelectorAll('.ate').forEach(e => e.remove()); chip(); };
 /* 빵 덕분에 점수가 더 올랐을 때. was: 원래 점수, v: 빵을 먹은 점수, p: 실제로 오른 점수 */
 const ate = m => {
-  const b = BREAD[m.b], now = ui.busy(), end = m.on === 'quiz' && now === 'quiz' ? $('q-end') : m.on === 'otter' && now === 'otter' ? $('ot-end') : m.on === 'stall' && now === 'fair' ? $('fr-end') : null, how = b.x?.length > 1 ? `${m.v / m.was}배` : b.add ? `${b.add}점 더` : `${b.x[0]}배`, left = m.n ? `${m.n}번 남았어요` : '혜택을 다 썼어요. 다른 섬의 빵도 먹어 볼까요?'; chip();
+  const b = BREAD[m.b], now = ui.busy(), end = m.on === 'quiz' && now === 'quiz' ? $('q-end') : m.on === 'otter' && now === 'otter' ? $('ot-end') : m.on === 'stall' && now === 'fair' ? $('fr-end') : null, how = b.x?.length > 1 ? `${m.v / m.was}배` : b.add ? `${b.add}점 더` : `${b.x[0]}배`, left = m.n ? `${m.n}번 남았어요` : '혜택을 다 썼어요. 내일은 어떤 빵을 먹어 볼까요?'; chip();
   if (end && !end.hidden && !end.classList.contains('no')) {
     const t = end.querySelector('b'), s = end.querySelector('p')?.firstChild; t.textContent = t.textContent.replace(/\+[\d,]+점/, `+${won(m.p)}점`); if (s?.nodeType === 3) s.data = s.data.replace(/모두 [\d,]+점/, `모두 ${won(net.me.pt)}점`);
     end.querySelectorAll('.ate').forEach(e => e.remove()); const q = el('p', 'ate'), i = el('img'); i.src = pic(m.b); i.alt = ''; q.append(i, `${b.n} ${how}! ${left}`); t.after(q); return;
@@ -71,7 +72,7 @@ net.onBread = (how, m) => {
   if (how === 'ate') return ate(m);
   if (how === 'bought') { bought = m.b; friends = !BREAD[m.b].share ? '' : m.who ? ` 카페에 있던 친구 ${m.who}명과 나눠 먹었어요!` : ' 지금은 카페에 다른 친구가 없어서 혼자 먹었어요.'; G.treat(m.b); G.me.avatar.emote('jump'); MV.sfx('buy'); setTimeout(() => MV.sfx('ok'), 260); ui.money(); if (ui.busy() === 'bread') draw(); else { bought = null; ui.toast(`${J(BREAD[m.b].n, '을', '를')} 먹었어요! ${more(m.b)}`, 5000); } return; }
   if (how === 'shared') { if (MV.hidden?.(m.id)) return; if (!G.me.seat) G.treat(m.b); MV.sfx('ok'); ui.toast(`${m.n}님이 ${J(BREAD[m.b].n, '을', '를')} 나눠 줬어요! 카페 문제 점수가 2배예요. ${BREAD[m.b].c}번까지`, 7000); return; }
-  draw(); const t = { gone: '방금 날짜가 바뀌어서 오늘의 빵도 바뀌었어요', got: '이 빵은 오늘 이미 샀어요', full: '먹고 있는 빵의 혜택을 다 쓰고 나면 살 수 있어요', poor: '지갑의 점수가 모자라요', where: '카페 안의 진열장에서 살 수 있어요' }[m.why] || '빵을 사지 못했어요. 다시 해 주세요'; if (ui.busy() === 'bread') $('br-m').textContent = t; else ui.toast(t, 5000);
+  draw(); const t = { gone: '방금 날짜가 바뀌어서 오늘의 빵도 바뀌었어요', got: '빵은 하루에 하나만 살 수 있어요', full: '먹고 있는 빵의 혜택을 다 쓰고 나면 살 수 있어요', poor: '지갑의 점수가 모자라요', where: '카페 안의 진열장에서 살 수 있어요' }[m.why] || '빵을 사지 못했어요. 다시 해 주세요'; if (ui.busy() === 'bread') $('br-m').textContent = t; else ui.toast(t, 5000);
 };
 MV.bread = { basket, draw, make, pic, today, state: () => ({ C, bought }) };
 })();
