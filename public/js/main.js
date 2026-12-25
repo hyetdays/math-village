@@ -338,5 +338,5 @@ const boot = d => {
 };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 1, in: mode === 'play', zone: me.zone.id, x: me.seat ? me.seat.ox : me.x, z: me.seat ? me.seat.oz : me.z, ry: me.ry, cup: me.cup || null, book: me.book, read: ui.readState(), quiz: ui.quizState() }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
-Promise.all([document.fonts.load('40px Jua', '수학마을카페공터네곱셈구구집지을자리메뉴판순위스터디룸나가는곳에스프레소아메리카노라떼푸치모콜드브루첫번째가비어있요문제를맞히면이름올라오늘도한걸음!0123456789'), document.fonts.load('700 40px Gaegu', '초등중학고년123456,오늘의문제맞히면음료한잔!')]).then(MV.fontsReady).catch(() => {});
+Promise.all([document.fonts.load('40px Jua', '수학마을카페공터네곱셈구구집지을자리메뉴판순위스터디룸나가는곳핫초코에스프레소아메리카노라떼푸치모콜드브루첫번째가비어있요문제를맞히면이름올라오늘도한걸음!0123456789'), document.fonts.load('700 40px Gaegu', '초등중학고년123456,오늘의문제맞히면음료한잔!')]).then(MV.fontsReady).catch(() => {});
 })();

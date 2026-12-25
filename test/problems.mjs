@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 const w = {}, box = {}, js = f => readFileSync(new URL('../public/js/' + f, import.meta.url), 'utf8'), bad = new Map();
 const localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
-for (const f of ['problems.js', 'bank1.js', 'bank2.js', 'bank3.js', 'concepts.js', 'hints.js']) new Function('window', 'localStorage', js(f))(w, localStorage);
+for (const f of ['problems.js', 'bank1.js', 'bank0.js', 'bank2.js', 'bank3.js', 'concepts.js', 'hints.js']) new Function('window', 'localStorage', js(f))(w, localStorage);
 const { MV } = w, say = (k, m, p) => { if (!bad.has(k + m)) bad.set(k + m, `${k} ${m}: ${p?.q ?? ''}`); };
 let kinds = 0;
 for (const { id } of MV.MENU) {

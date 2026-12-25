@@ -274,12 +274,13 @@ const H23 = [
   () => { const [n, a, b] = pick([[36, 1, 3], [72, 1, 3], [100, 1, 5], [50, 1, 5], [48, 1, 4], [80, 1, 4], [64, 1, 2], [100, 1, 2], [90, 2, 3], [75, 2, 5]]), v = Math.random() < .6; return { u: '이항분포', q: `확률변수 $X$가 이항분포 $\\mathrm{B}\\left(${n},\\,${F(a, b)}\\right)$${josa(a, '을/를')} 따를 때, $X$의 ${v ? '분산' : '평균'}을 구하세요.`, a: v ? n * a * (b - a) / b / b : n * a / b, sol: v ? `$V(X)=${n}\\times ${F(a, b)}\\times ${F(b - a, b)}=${n * a * (b - a) / b / b}$입니다.` : `$E(X)=${n}\\times ${F(a, b)}=${n * a / b}$입니다.` }; },
 ];
 
-const BANK = { e34: E34, e56: E56, m12: M12, m3: M3, h1: H1, h23: H23 };
+const BANK = { e12: [], e34: E34, e56: E56, m12: M12, m3: M3, h1: H1, h23: H23 };
 
 /* ---------- 메뉴판 ----------
- * pt: 맞히면 쌓이는 점수. 고학년일수록 10점씩 커집니다. */
+ * pt: 맞히면 쌓이는 점수. 핫초코는 5점, 그다음부터는 고학년일수록 10점씩 커집니다. */
 MV.TOP = 5;   // 칠판에 보이는 순위 수
 MV.MENU = [
+  { id: 'e12', name: '핫초코', grade: '초등 1, 2학년', pt: 5, cup: 'cocoa', drink: 0x6b3d26 },
   { id: 'e34', name: '에스프레소', grade: '초등 3, 4학년', pt: 10, cup: 'demi', drink: 0x4a2a1a },
   { id: 'e56', name: '아메리카노', grade: '초등 5, 6학년', pt: 20, cup: 'mug', drink: 0x5b3520 },
   { id: 'm12', name: '라떼', grade: '중학 1, 2학년', pt: 30, cup: 'mug', drink: 0xc99a6b },
@@ -290,7 +291,7 @@ MV.MENU = [
 
 MV.FIG = { svg, tx, tri: figTri, iso: figIso, para: figPara, trap: figTrap, triH: figTriH, box: figBox, right: figRight, ins: figIns, tan: figTan, rhom: figRhom };
 
-/* 다른 문제 파일(bank1.js, bank2.js, bank3.js)이 함께 쓰는 도구 */
+/* 다른 문제 파일(bank0.js~bank3.js)이 함께 쓰는 도구 */
 MV.PT = { ri, pick, nz, gcd, lcm, rd, shuffle, fact, nCr, nPr, josa, J, F, fr, mix, poly, pm, pa, root, xm, svg, tx, draw, fit, rad, cm, figTri, figIso, figPara, figTrap, figTriH, figRhom, figBox, figRight, figIns, figTan, TRIPLES, NAMES };
 MV.addProblems = (id, list) => BANK[id].push(...list);
 

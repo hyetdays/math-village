@@ -170,6 +170,7 @@ MV.makeCup = m => {
     const r = m.cup === 'demi' ? .095 : .125, h = m.cup === 'demi' ? .13 : .17;
     k.add(cyl(r, r * .72, h, 20), '#efe9dc', { y: h / 2, top: w }); k.add(torus(r * .45, .018, 8, 14), w, { x: r * 1.12, y: h * .52 }); k.add(cyl(r * .9, r * .9, .012, 18), m.drink, { y: h - .002 });
     k.add(cyl(r * 1.55, r * 1.2, .02, 20), w, { y: 0 });
+    if (m.cup === 'cocoa') { k.add(torus(r * .8, .012, 6, 20), '#e0503c', { y: h * .3, rx: Math.PI / 2 }); [[.03, .035, '#fffaf0', .4], [-.045, .01, '#ffd3de', -.3], [.005, -.05, '#fffaf0', .9]].forEach(([x, z, c, ry]) => k.add(rbox(.058, .046, .058, .016, 1), c, { x, y: h + .018, z, ry })); }
     if (m.cup === 'foam') k.add(ball(1, 16, 8), '#fff8ea', { y: h, sx: r * .9, sy: .05, sz: r * .9 });
     if (m.cup === 'cream') { k.add(ball(1, 14, 8), '#fffaf0', { y: h + .015, sx: r * .85, sy: .06, sz: r * .85 }); k.add(cone(.05, .09, 12), '#fffaf0', { y: h + .085 }); k.add(ball(.018, 8, 6), '#6b3d26', { x: .04, y: h + .06, z: .03 }); }
   }

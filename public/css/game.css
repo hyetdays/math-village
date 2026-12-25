@@ -92,11 +92,11 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 .board h2{font-size:clamp(34px,5vw,54px);color:#ffe08a}
 .board .x{background:rgba(255,250,240,.16);color:var(--chalk)}
 .board>p{margin:8px 0 0;color:#e2ece2;font-size:17px}
-#items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);margin-top:clamp(12px,2vw,22px)}
+#items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);margin-top:clamp(12px,2vw,22px)}
 #items button{background:rgba(255,255,255,.05);color:inherit;border:3px dashed rgba(255,250,240,.42);border-radius:18px;padding:clamp(8px,1.5vw,18px) 6px clamp(10px,1.6vw,20px);display:flex;flex-direction:column;align-items:center;gap:2px}
 #items button:hover,#items button:focus-visible{background:rgba(255,224,138,.17);border-color:#ffe08a}
 #items svg{width:clamp(56px,9vw,96px);height:auto}
-#items b{font:400 clamp(25px,3.7vw,43px)/1.15 var(--t)}
+#items b{font:400 clamp(24px,3vw,36px)/1.15 var(--t)}
 #items span{color:var(--rose);font-size:clamp(15px,1.7vw,18px)}
 #items small{font:400 clamp(17px,1.9vw,21px)/1.2 var(--t);color:#234539;background:#ffe08a;border-radius:14px;padding:4px 14px;margin-top:6px}
 #rank .board{width:min(620px,100%)}
@@ -140,7 +140,7 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .keys button{min-height:48px;border-radius:14px;background:#eef4e6;font:400 22px/1 var(--t)}
 .keys button:hover{background:#dcecd0}
-.keys .del{grid-column:span 3;font-size:18px}
+.keys .del{grid-column:span 3;font-size:18px}.keys.easy .del{grid-column:span 2}
 #skip{display:block;margin:12px auto 0;background:none;text-decoration:underline;text-underline-offset:4px;color:var(--soft);min-height:44px;padding:4px 14px;font-size:16px}
 #q-end{margin-top:18px;border-radius:20px;padding:16px 20px 20px;background:#e4f3e4}#q-end.no{background:#ffece4}#q-end .plain{background:var(--paper)}#q-end .plain:hover{background:#fff3cf}
 #q-res{font:400 27px/1.3 var(--t);color:#1c6d4a}.no #q-res{color:#b43c26}
@@ -214,7 +214,7 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 .case{position:relative;width:min(980px,100%);background:#a56b45;border:14px solid #7c4b33;border-radius:20px;padding:clamp(16px,2.6vw,28px);color:#fff6df;box-shadow:0 20px 50px rgba(0,0,0,.4);animation:rise .24s ease-out;text-align:center}
 .case h2{font-size:clamp(32px,4.6vw,48px)}.case p{margin:6px 0 0}
 .case .x{background:rgba(255,250,240,.2);color:#fff6df}
-#vols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);margin-top:20px;padding:0 6px;border-bottom:16px solid #7c4b33;align-items:end}
+#vols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);margin-top:20px;padding:0 6px;border-bottom:16px solid #7c4b33;align-items:end}
 .vol{background:linear-gradient(90deg,rgba(0,0,0,.3) 0 7%,rgba(255,255,255,.16) 7% 9%,transparent 9%) var(--c);color:#fffaf0;border-radius:6px 12px 12px 6px;height:clamp(210px,27vw,270px);padding:14px 8px 14px 16px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:5px 0 0 -1px #fff3d6,8px 4px 12px rgba(40,18,6,.4);transition:transform .16s}
 .vol:hover,.vol:focus-visible{transform:translateY(-10px)}
 .vol i{font:400 clamp(34px,4.4vw,50px)/1.5 Georgia,var(--t);width:1.5em;height:1.5em;border-radius:50%;background:#ffe9a8;color:var(--c)}
@@ -263,10 +263,10 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
   #hold{left:0;right:0;translate:0 0;bottom:0;border-radius:26px 26px 0 0;flex-wrap:wrap;justify-content:center;padding:14px 18px}#hold div{flex-basis:100%;text-align:center;margin:0 0 4px}#h-put{flex-basis:100%}
 }
 @media(max-width:640px){
-  #items{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #items{grid-template-columns:repeat(2,minmax(0,1fr))}#items button:first-child{grid-column:span 2;display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;column-gap:18px}#items button:first-child svg{grid-row:span 3}#items button:first-child>*{align-self:center}
   .board{border-width:9px;padding:16px 12px}.board .x{right:8px;top:10px}.board h2{text-align:left;padding-left:6px}.board>p{text-align:left;padding-left:6px;font-size:15px}
   .num{grid-template-columns:minmax(0,1fr);gap:12px}.num .main{margin-top:10px}
-  .keys{grid-template-columns:repeat(5,1fr)}.keys button{order:var(--o)}.keys .del{order:20}
+  .keys{grid-template-columns:repeat(5,1fr)}.keys button{order:var(--o)}.keys .del{order:20}.keys.easy .del{grid-column:span 5}
   #q-fig svg{max-height:min(172px,25vh)}
   #q-note{font-size:13px;margin-top:6px}#q-ans{margin-top:10px}#q-body{margin-top:12px;padding-top:12px}
   #toast{word-break:keep-all;text-wrap:balance;left:14px;translate:0 0;max-width:calc(100vw - 100px);font-size:16px}
@@ -308,6 +308,8 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 #box .ticket{width:min(520px,100%)}#bx{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
 #bx li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff6d8;border-radius:20px;padding:10px 14px}#bx img{width:76px;aspect-ratio:6/5;object-fit:contain}
 #bx b{display:block;font:400 20px/1.3 var(--t)}#bx span{display:block;font-size:15px;color:var(--soft)}#bx q{display:block;font-size:16px;line-height:1.45;margin-top:3px;overflow-wrap:anywhere}#bx .main{min-height:48px;padding:6px 20px;font-size:18px}
+/* 깜짝 2배 */
+#quiz .lucky,#otter .lucky{background:linear-gradient(160deg,#ffe9a0,#ffd24d);box-shadow:0 0 0 4px #ffc13b,0 0 34px 6px rgba(255,190,40,.55);animation:lucky .6s cubic-bezier(.3,1.6,.5,1)}#quiz .lucky b,#otter .lucky b{color:#8a4b00}#q-end .shh,#ot-end .shh{margin:2px 0 6px;font:400 17px/1.4 var(--t);color:#7a5200}@keyframes lucky{0%{transform:scale(.9)}60%{transform:scale(1.03)}100%{transform:none}}
 /* 놀이 방법 */
 #hp-open,#b-app{width:100%;margin-top:10px;min-height:48px;font-size:18px}
 #help .ticket{width:min(900px,100%)}#hp-tabs{margin-top:12px;gap:6px}#hp-tabs button{min-height:42px;padding:4px 13px;font-size:16px}#hp-b{margin-top:14px;display:grid;gap:14px}

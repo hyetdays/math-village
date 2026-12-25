@@ -9,8 +9,8 @@ const drawMenu = (g, w, h) => {
   g.fillStyle = '#ffe08a'; g.font = `96px ${MV.TITLE}`; g.fillText('메뉴판', w / 2, 82);
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 5; g.setLineDash([2, 13]); g.lineCap = 'round'; g.beginPath(); g.moveTo(90, 148); g.lineTo(w - 90, 148); g.stroke(); g.setLineDash([]);
   MV.MENU.forEach((m, i) => {
-    const x = w * (i % 2 ? .75 : .25), y = 224 + Math.floor(i / 2) * 158;
-    g.fillStyle = '#fffaf0'; g.font = `74px ${MV.TITLE}`; g.fillText(m.name, x, y); g.font = `700 47px ${MV.CHALK}`; const a = g.measureText(m.grade).width, b = g.measureText(`${m.pt}점`).width, l = x - (a + 20 + b) / 2; g.textAlign = 'left'; g.fillStyle = '#ffc3ae'; g.fillText(m.grade, l, y + 62); g.fillStyle = '#ffe08a'; g.fillText(`${m.pt}점`, l + a + 20, y + 62); g.textAlign = 'center';
+    const x = i ? w * (i % 2 ? .25 : .75) : w / 2, y = 199 + Math.ceil(i / 2) * 126;   // 맨 위 가운데에 핫초코, 그 아래로 두 칸씩
+    g.fillStyle = '#fffaf0'; g.font = `68px ${MV.TITLE}`; g.fillText(m.name, x, y); g.font = `700 42px ${MV.CHALK}`; const a = g.measureText(m.grade).width, b = g.measureText(`${m.pt}점`).width, l = x - (a + 20 + b) / 2; g.textAlign = 'left'; g.fillStyle = '#ffc3ae'; g.fillText(m.grade, l, y + 54); g.fillStyle = '#ffe08a'; g.fillText(`${m.pt}점`, l + a + 20, y + 54); g.textAlign = 'center';
   });
 };
 /* 칠판 오른쪽: 순위 */
@@ -96,8 +96,8 @@ MV.buildCafeIn = opt => {
   const BC = [coral, teal, yel, '#4f86e8', '#8f6ad1', '#f58bb0', '#6fbf4b', cream, '#33424f'];
   const shelf = (x, z, ry, w, rows) => { k.at(x, 0, z, ry, 1, k => { const h = rows * .82 + .15; k.add(box(w, h, .12), '#8f5a3d', { y: h / 2, z: -.3 }); [-1, 1].forEach(s => k.add(box(.12, h, .7), wood, { x: s * w / 2, y: h / 2 })); for (let i = 0; i <= rows; i++) { const y = i * .82 + .08; k.add(box(w, .1, .7), wood, { y }); if (i === rows) break; let px = -w / 2 + .14; while (px < w / 2 - .25) { if (r() < .1) { px += .22; continue; } const bwid = .09 + r() * .08, bhei = .42 + r() * .22; k.add(new T.BoxGeometry(bwid, bhei, .42), BC[Math.floor(r() * 9)], { x: px + bwid / 2, y: y + .05 + bhei / 2, z: .06 }); px += bwid + .012; } } }); const c = Math.abs(Math.cos(ry)) > .5; solids.push({ x0: x - (c ? w / 2 : .45), x1: x + (c ? w / 2 : .45), z0: z - (c ? .45 : w / 2), z1: z + (c ? .45 : w / 2) }); };
   shelf(5.6, Z0 + .5, 0, 4.2, 2); shelf(X0 + .5, .2, PI / 2, 2.6, 5); shelf(X1 - .5, -3.2, -PI / 2, 5, 4);
-  /* 스터디룸 책장: 학년별 개념 책 6권과 팻말 */
-  k.at(X1 - .5, 0, -3.2, -PI / 2, 1, k => { MV.BOOKS.forEach((b, i) => { const x = -1.95 + i * .78, y = 1.77 + .31; k.add(MV.rbox(.6, .62, .16, .03), b.color, { x, y, z: .36 }); k.add(MV.rbox(.56, .09, .17, .01), '#ffe9a8', { x, y: y + .17, z: .362 }); k.add(MV.rbox(.24, .24, .17, .04), '#ffe9a8', { x, y: y - .07, z: .364 }); }); });
+  /* 스터디룸 책장: 학년별 개념 책 7권과 팻말 */
+  k.at(X1 - .5, 0, -3.2, -PI / 2, 1, k => { MV.BOOKS.forEach((b, i) => { const x = -2.04 + i * .68, y = 1.77 + .31; k.add(MV.rbox(.56, .62, .16, .03), b.color, { x, y, z: .36 }); k.add(MV.rbox(.52, .09, .17, .01), '#ffe9a8', { x, y: y + .17, z: .362 }); k.add(MV.rbox(.24, .24, .17, .04), '#ffe9a8', { x, y: y - .07, z: .364 }); }); });
   k.at(X1 - 1, 3.44, -1.7, -PI / 4, 1, k => { [-.7, .7].forEach(x => k.add(cyl(.05, .05, .3, 8), wood, { x, y: .12 })); k.add(MV.rbox(2.2, .72, .16, .1), wood, { y: .6 }); });
   scene.add(MV.panel(MV.canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.font = `96px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('개념 책장', w / 2, h / 2 + 5); }), 1.98, .56, { x: X1 - 1 - Math.sin(PI / 4) * .09, y: 4.04, z: -1.7 + Math.cos(PI / 4) * .09, ry: -PI / 4 }));
   const sb = new T.Mesh(new T.BoxGeometry(1.1, 3.6, 5.1), new T.MeshBasicMaterial()); sb.position.set(X1 - .5, 1.8, -3.2); sb.visible = false; scene.add(sb); clicks.push({ mesh: sb, act: 'books' });
