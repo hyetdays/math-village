@@ -9,16 +9,18 @@ const step = (t, ms, f) => { clearTimeout(late); busy = t; draw(); late = setTim
 const reg = () => navigator.serviceWorker.ready, look = async () => { if (!can) return; try { const r = await navigator.serviceWorker.getRegistration('/'); sub = was1() && Notification.permission === 'granted' && await r?.pushManager.getSubscription() || null; } catch {} draw(); };
 const b64 = v => btoa(String.fromCharCode(...new Uint8Array(v))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const off = async () => { const s = sub; sub = null; done(false); draw(); net.ring({ off: s.endpoint }); try { await s.unsubscribe(); } catch {} ui.toast('입장 알림을 껐어요'); };
-/* 막혀 있을 때의 안내. 휴대폰 설정에서 앱 알림을 켜도, 브라우저가 사이트마다 따로 적어 둔 ‘차단’이 남아 있으면 물어보지도 않고 막습니다 */
+/* 막혀 있을 때의 안내. 크롬은 사이트마다 따로 적어 둔 ‘차단’이 남아 있으면 묻지 않고 막습니다. 삼성 인터넷으로 설치한 앱은 앱 알림을 허용해도 묻는 창이 뜨지 않거나 알림이 오지 않는 문제가 알려져 있어서(SamsungInternet/support 123번), 크롬에서 켜도록 안내합니다 */
 const UA = navigator.userAgent, SITE = location.host, KIND = /iPhone|iPad|iPod/.test(UA) ? 'ios' : /SamsungBrowser/i.test(UA) ? 'galaxy' : /Android/i.test(UA) ? 'chrome' : 'pc', PHONE = w => `휴대폰의 ‘설정’ → ‘애플리케이션’에서 ${w}의 알림이 켜져 있는지도 봐 주세요.`, HOW = {
-  galaxy: ['‘삼성 인터넷’ 앱을 열고 아래쪽의 줄 세 개 단추 → ‘설정’을 눌러요.', '‘사이트 및 다운로드’ → ‘사이트 알림’을 눌러요. ‘알림’이라고 적힌 휴대폰도 있어요.', `오른쪽 위의 점 세 개 → ‘허용 또는 차단된 사이트’에서 ${SITE}를 찾아 목록에서 지워요.`, PHONE('‘삼성 인터넷’과 ‘수학 마을’')],
+  galaxy: ['아래 ‘이어하기 코드 복사’를 눌러요.', `‘크롬에서 열기’를 눌러요. 안 열리면 크롬 앱을 열고 주소창에 ${SITE}를 적어요.`, '크롬에서 ‘다른 코드로 이어하기’를 눌러 복사한 코드를 붙여 넣고 마을로 들어가요.', '관리자 코드를 넣고, 사람 목록에서 ‘입장 알림 켜기’를 누른 다음 ‘허용’을 골라요.'],
   chrome: ['크롬을 열고 오른쪽 위의 점 세 개 → ‘설정’ → ‘사이트 설정’ → ‘알림’을 눌러요.', `차단된 사이트 가운데 ${SITE}를 눌러 알림을 허용해요.`, PHONE('‘크롬’과 ‘수학 마을’')],
   ios: ['홈 화면에 추가한 수학 마을 앱으로 열어야 해요. 사파리 화면에서는 켤 수 없어요.', '아이폰의 ‘설정’ → ‘알림’ → ‘수학 마을’에서 ‘알림 허용’을 켜요.'], pc: ['주소창 왼쪽 끝의 단추를 눌러요.', '알림을 ‘허용’으로 바꿔요.'] };
 const guide = p => {
-  const L = document.getElementById('rh-ol'); L.textContent = ''; document.getElementById('rh-s').textContent = p === 'default' ? '허용할지 아직 고르지 않았어요. ‘다시 켜 보기’를 누르고 ‘허용’을 골라 주세요. 묻는 창이 안 뜨면 아래처럼 해 주세요.' : `${KIND === 'galaxy' ? '삼성 인터넷' : KIND === 'chrome' ? '크롬' : '브라우저'}에 이 사이트의 알림이 ‘차단’으로 적혀 있어요. 앱 알림을 켜도 이것이 남아 있으면 막혀요.`;
+  const L = document.getElementById('rh-ol'); L.textContent = ''; document.getElementById('rh-s').textContent = KIND === 'galaxy' ? '삼성 인터넷으로 설치한 앱에서는 휴대폰 설정에서 알림을 허용해도 켜지지 않을 때가 있어요. 크롬에서 한 번만 켜 두면 알림이 와요. 게임은 지금 쓰는 앱에서 그대로 하면 돼요.' : p === 'default' ? '허용할지 아직 고르지 않았어요. ‘다시 켜 보기’를 누르고 ‘허용’을 골라 주세요. 묻는 창이 안 뜨면 아래처럼 해 주세요.' : `${KIND === 'chrome' ? '크롬' : '브라우저'}에 이 사이트의 알림이 ‘차단’으로 적혀 있어요. 앱 알림을 켜도 이것이 남아 있으면 막혀요.`; document.getElementById('rh-h').textContent = KIND === 'galaxy' ? '크롬에서 켜 주세요' : '알림이 막혀 있어요'; document.getElementById('rh-ch').hidden = KIND !== 'galaxy'; document.getElementById('rh-n').hidden = KIND === 'galaxy'; document.getElementById('rh-go').className = KIND === 'galaxy' ? 'plain' : 'main';
   HOW[KIND].forEach(t => { const li = document.createElement('li'); li.textContent = t; L.append(li); }); ui.show('ringhelp');
 };
 document.getElementById('rh-go').onclick = () => b.onclick();
+document.getElementById('rh-copy').onclick = async e => { try { await navigator.clipboard.writeText(net.code()); e.target.textContent = '코드를 복사했어요'; } catch { ui.toast(net.code(), 9000); } };
+document.getElementById('rh-open').href = `intent://${SITE}/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome')};end`;
 /* 설정을 바꾸고 돌아오면 바로 이어서 켭니다 */
 navigator.permissions?.query({ name: 'notifications' }).then(s => { s.onchange = () => { if (s.state === 'granted' && ui.busy() === 'ringhelp' && !busy) b.onclick(); }; }).catch(() => {});
 b.onclick = async () => {
