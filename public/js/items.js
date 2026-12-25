@@ -100,11 +100,13 @@ MV.PAPER = {
 };
 
 /* ---------- 섬 ----------
- * 섬 하나에 공터가 8곳 있습니다. 1번 섬이 수학 마을이고, 처음부터 8번 섬까지 열려 있습니다. 빈 공터가 3곳보다 적어지면 다음 섬이 저절로 열립니다. 섬의 모양과 구조물은 isles.js에 있습니다.
- * 공터 번호는 이어집니다: 1번 섬 1~8, 2번 섬 9~16, … 바깥의 장소 이름은 v(1번 섬), v2, v3, … 입니다. */
-MV.PER = 8; MV.ISLES = 25; MV.START = 8;
-MV.isleOf = plot => Math.ceil(plot / MV.PER);
-MV.openIsles = plots => { const used = new Set(plots); let n = MV.START; used.forEach(p => { n = Math.max(n, MV.isleOf(p)); }); while (n < MV.ISLES && n * MV.PER - used.size < 3) n++; return n; };
+ * 섬 하나에 공터가 8곳 있고, 1번 섬에는 8곳이 더 있습니다. 1번 섬이 수학 마을이고, 처음부터 8번 섬까지 열려 있습니다. 빈 공터가 3곳보다 적어지면 다음 섬이 저절로 열립니다. 섬의 모양과 구조물은 isles.js에 있습니다.
+ * 공터 번호는 이어집니다: 1번 섬 1~8, 2번 섬 9~16, …, 25번 섬 193~200. 1번 섬에 나중에 더한 공터는 201~208번입니다(지어진 집의 번호가 바뀌지 않게). 화면에는 섬마다 1번부터 보여 줍니다. 바깥의 장소 이름은 v(1번 섬), v2, v3, … 입니다. */
+MV.PER = 8; MV.ISLES = 25; MV.START = 8; MV.ADDED = 8; const BASE = MV.PER * MV.ISLES; MV.LAST = BASE + MV.ADDED;
+MV.isleOf = plot => plot > BASE ? 1 : Math.ceil(plot / MV.PER);
+/* n번 섬의 j번째 공터 → 공터 번호, 공터 번호 → 그 섬에서 몇 번째, 섬 n까지의 공터 수 */
+MV.lotId = (n, j) => j > MV.PER ? BASE + j - MV.PER : (n - 1) * MV.PER + j; MV.lotNo = plot => plot > BASE ? plot - BASE + MV.PER : (plot - 1) % MV.PER + 1; MV.lotsTo = n => n * MV.PER + MV.ADDED; MV.lotName = plot => `공터 ${MV.lotNo(plot)}`;
+MV.openIsles = plots => { const used = new Set(plots); let n = MV.START; used.forEach(p => { n = Math.max(n, MV.isleOf(p)); }); while (n < MV.ISLES && MV.lotsTo(n) - used.size < 3) n++; return n; };
 /* leaf: 나뭇잎의 어두운 색과 밝은 색, land: 땅의 어두운 색과 밝은 색, fall: 늘 흩날리는 것, snow: 늘 쌓여 있는 눈 */
 const ISLE = [
   { n: '수학 마을', c: '#83cb5b' },
@@ -119,8 +121,8 @@ const ISLE = [
 MV.isle = n => { if (n <= 1) return { ...ISLE[0], id: 1 }; const i = (n - 2) % (ISLE.length - 1), again = Math.floor((n - 2) / (ISLE.length - 1)); return { ...ISLE[i + 1], n: ISLE[i + 1].n + (again ? ` ${again + 1}` : ''), id: n }; };
 /* 바깥 장소 이름 → 섬 번호 (바깥이 아니면 0), 섬 번호 → 장소 이름 */
 MV.outside = s => s === 'v' ? 1 : /^v([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleZone = n => n > 1 ? 'v' + n : 'v';
-/* 장소 이름: 바깥 v, v2… / 카페 c / 바다 s / 집 1층 h1~h200, 2층 u1~u200 */
-MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.PER * MV.ISLES)); MV.homeAt = s => /^[hu]\d/.test(s) ? +s.slice(1) : 0;
+/* 장소 이름: 바깥 v, v2… / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 */
+MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.LAST)); MV.homeAt = s => /^[hu]\d/.test(s) ? +s.slice(1) : 0;
 
 /* ---------- 집 자료 다듬기 ----------
  * { plot, t: 지은 때, v: 마지막으로 고친 때, k: 집 종류, hs: 지어 본 집들, wl·rf: 색, wp·fl: 벽지·바닥, own: {소품: 개수}, put: [[소품, x, z, 방향]], 2층은 wp2·fl2·put2 } */
@@ -134,7 +136,7 @@ MV.cleanHome = h => {
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (byId.has(id)) own[id] = int(n, 0, 99); const pets = {}; for (const id in own) if (own[id] && MV.PETS?.[id]) { const p = Object(h.pets && typeof h.pets === 'object' ? h.pets[id] : null); pets[id] = { n: MV.cleanPetName(p.n), d: int(p.d, 0, 1e6), l: MV.petLook(p.l) }; }
   const list = l => (Array.isArray(l) ? l.slice(0, MV.MAX_PUT) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]);
   const paper = (v, c) => typeof v === 'string' && v[0] === c && MV.PAPER[v] ? v : c + '0';
-  return { nm: MV.cleanHomeName(h.nm), plot: int(h.plot, 0, MV.PER * MV.ISLES), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
+  return { nm: MV.cleanHomeName(h.nm), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
 };
 /* 지금까지 쓴 점수: 집값 + 산 소품값 */
 MV.spent = h => h ? MV.paidHome(h) + Object.entries(h.own).reduce((s, [id, n]) => s + (byId.get(id)?.p || 0) * n, 0) : 0;

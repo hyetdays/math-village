@@ -1,6 +1,9 @@
 /* 새 소식: 새 버전을 올릴 때 눈에 띄는 변화가 있으면 맨 위에 한 칸을 더합니다. 놀러 온 사람이 새로 해 볼 수 있는 것만 적고, 오류를 고친 일이나 관리자만 알면 되는 일은 적지 않습니다. 이 목록을 못 본 사람에게 들어올 때 한 번 보여 줍니다(news.js).
  * v: 그 기능이 들어간 버전(src/rules.js의 VERSION), d: 날짜, t: 제목, s: 설명, pic: 그림(주소, svg, 또는 그림 주소를 돌려주는 함수), go: [단추 글, 할 일], hide: 참이면 보여 주지 않음 */
 window.NEWS = [
+  { v: 38, d: '12월 25일', t: '섬마다 오늘의 빵', s: '카페에서 빵도 팔아요! 음료와 다르게 빵은 점수를 내고 사요. 먹으면 점수 1.5배, 2배 같은 혜택이 생기고, 섬마다 다른 빵이 날마다 바뀌어요.', pic: MV => MV.shot('news-bread', () => MV.bread.basket(), 180, 150, .5), go: ['오늘의 빵 보기', MV => MV.ui.bread()] },
+  { v: 38, d: '12월 25일', t: '넓어진 수학 마을', s: '수학 마을에 공터가 8곳 더 생겨서 모두 16곳이 되었어요. 이사는 무료예요.', pic: MV => { const c = document.createElement('canvas'); c.width = c.height = 220; MV.drawIsle(c, 1, MV.net.homes); return c.toDataURL(); }, go: ['지도 열기', () => document.getElementById('b-map').click()] },
+  { v: 38, d: '12월 25일', t: '내 집에서 시작해요', s: '집이 있으면 다시 들어올 때 내 집 앞에서 시작해요.', pic: '/help/build.webp' },
   { v: 37, d: '12월 25일', t: '핫초코가 나왔어요', s: '초등 1, 2학년 문제가 생겼어요! 카페에서 마시멜로를 올린 핫초코를 골라 보세요. 맞히면 5점이고, 스터디룸 책장에 1, 2학년 책도 있어요.', pic: MV => MV.shot('cup-e12', () => MV.makeCup(MV.MENU[0]), 150, 150, .75) },
   { v: 34, d: '12월 25일', t: '섬마다 다른 카페', s: '꽃 지붕, 이글루, 벌집, 커다란 커피잔까지! 섬마다 카페 모양이 달라졌어요. 카페 뒤로 가면 모양에 숨은 수학 이야기도 읽을 수 있어요.', pic: MV => MV.shopPic(), go: ['다른 섬 가기', () => document.getElementById('b-trip').click()] },
   { v: 34, d: '12월 25일', t: '동물 친구 쉼터 찾기', s: '수학 마을의 지도에 ‘동물 친구 쉼터’ 이름이 보여요. 이름을 누르면 바로 만나러 갈 수 있어요.', pic: MV => MV.palShot('catnap', [1, 0, 0]), go: ['지도 열기', () => document.getElementById('b-map').click()] },

@@ -2,7 +2,8 @@
  * 놀이 방법과 새 소식에는 일부러 적지 않습니다. */
 (() => {
 const MV = window.MV, ui = MV.ui, net = MV.net, $ = id => document.getElementById(id), won = n => n.toLocaleString('ko-KR');
-const clear = MV.luckOff = () => { document.querySelectorAll('.lucky').forEach(e => e.classList.remove('lucky')); document.querySelectorAll('.shh').forEach(e => e.remove()); };
+const clear = () => { document.querySelectorAll('.lucky').forEach(e => e.classList.remove('lucky')); document.querySelectorAll('.shh').forEach(e => e.remove()); };
+MV.luckOff = () => { clear(); MV.ateOff?.(); };   // 새 문제를 열 때
 const stars = box => { for (let i = 0; i < 24; i++) { const n = document.createElement('span'), a = i / 24 * 6.283, r = 120 + Math.random() * 230; n.className = 'fly'; n.setAttribute('aria-hidden', 'true'); n.textContent = i % 4 ? '★' : '×2'; n.style.cssText = `left:50%;top:50%;color:${['#ffc94d', '#ff9f43', '#ffe08a'][i % 3]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r - 80}px;--a:${Math.random() * 500 - 250}deg;z-index:9`; box.append(n); setTimeout(() => n.remove(), 1400); } };
 /* m.p: 두 배로 오른 점수, m.x: 더 오른 만큼 */
 net.onLucky = m => {

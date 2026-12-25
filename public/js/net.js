@@ -7,13 +7,13 @@ const MV = window.MV, num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b
 const cleanName = s => MV.veil(String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '')).trim().slice(0, 10) || '이름 없는 친구'; MV.cleanName = cleanName;
 const LK = ['sp', 'fur', 'top', 'sym', 'acc'], packLook = l => LK.map(k => l[k]), openLook = a => { const l = MV.cleanLook(Object.fromEntries(LK.map((k, i) => [k, Array.isArray(a) ? a[i] : 0]))); if (l.sp > 5) l.sp = 0; return l; };
 const cleanPeer = p => ({
-  n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -60, 60), z: num(p.z, -60, 60), r: num(p.r, -100, 100), m: num(p.m, 0, 10), sit: p.sit ? num(p.sit, 0, 1) : 0,
+  n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -80, 80), z: num(p.z, -80, 80), r: num(p.r, -100, 100), m: num(p.m, 0, 10), sit: p.sit ? num(p.sit, 0, 1) : 0,
   cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1,
   say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: MV.veil(String(p.say.t ?? '').slice(0, 40)), e: ['wave', 'jump', 'think', 'heart', 'water'].includes(p.say.e) ? p.say.e : null } : null,
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '37', fresh = v => {
+let due = false; const VER = '38', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -42,6 +42,7 @@ const resume = (m, was) => {
     if (k === 'notes') ask(k, q); else if (k === 'home') { if (!old) { me.home = q.h; ask(k, q); } }
     else if (k === 'gift') { if (m.gv === was) cb.onGift?.('gave', { item: q.item, n: '친구' }); else if (old || !net.gift(q.to, q.item, !!q.bag, q.msg)) cb.onGift?.('no', {}); }
     else if (k === 'sell') cb.onSell?.('lost', {});
+    else if (k === 'bread') { if (net.br?.got.includes(q.b)) net.onBread?.('bought', { b: q.b, who: 0 }); else if (old) net.onBread?.('no', {}); else ask(k, q); }
     else if (k === 'open') { if (!me.box.some(g => g.k === q.k)) cb.onGift?.('got', { item: x }); else if (old) cb.onGift?.('no', {}); else ask(k, q, x); }
     else if (k === 'stamp') { if (net.att.last >= net.today()) cb.onStamp?.('ok', MV.STAMPS[(net.att.n - 1) % MV.STAMPS.length]); else ask(k, q); }
     else if (k === 'move') { if (me.home?.plot === q.plot) cb.onMoved?.(q.plot); else if (old) cb.onRefused?.(''); else ask(k, q); }
@@ -88,6 +89,8 @@ MV.STAMPS = [5, 5, 5, 5, 5, 5, 20]; net.att = null; net.today = () => Math.floor
 net.homeOf = id => id === net.id ? me.home : houses.get(id)?.h || null;
 /* 동물 친구 입양하기. 결과는 onPet으로 옵니다. */
 net.adopt = (id, n, l) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('adopt', { t: 'adopt', id, n, l }); };
+/* 오늘의 빵 사기. 결과는 onBread로 옵니다. */
+net.buyBread = (i, b) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('bread', { t: 'bread', i, b }); };
 net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('open', { t: 'open', k }, me.box.find(g => g.k === k)?.item); return true; };
 const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: MV.veil(String(g.msg ?? '').slice(0, 30)) }));
 
@@ -109,7 +112,7 @@ const hear = {
     fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다
     const first = !up, was = me.gv; up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; const adm = !net.admin && !!m.adm; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.dd = net.today(); me.dp = Math.floor(num(m.dp, 0, 1e5)); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.filter(p => quizOf(p.g)).length; net.vi = Math.floor(num(m.vi, 0, 2 ** 31)); net.wet = (Array.isArray(m.wt) ? m.wt : []).map(t => num(t, 0, 1e15)); me.pend.forEach(p => { if (p.g === 'water') net.wet[p.i] = Date.now() + MV.clockGap; }); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (me.lost && !me.look && Array.isArray(m.a) && m.a.some(Boolean)) { me.look = openLook(m.a); me.lost = 0; cb.onProfile?.(me); keep(); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres, again: 1 }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
-    keep(); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
+    keep(); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -128,7 +131,7 @@ const hear = {
   visited: m => { asks.delete('visit'); net.vi |= 1 << m.i; cb.onVisit?.(m); },
   back: () => cb.onSafe?.('back', {}), handed: m => cb.onSafe?.('handed', m), nohand: m => cb.onSafe?.('nohand', m),
   go: () => { net.town = null; tries = 0; },   // 여기 사는 사람이 아니거나 이사했으면 어느 마을인지 다시 물어봅니다
-  lucky: m => { net.onLucky?.(m); }, full: () => { full = true; }, ring: m => { net.onRing?.(m); }, noadm: m => { if (!m.w) boss = ''; hush = false; net.onNoAdmin?.(m); },
+  lucky: m => { net.onLucky?.(m); }, ate: m => { net.onBread?.('ate', m); }, shared: m => { net.onBread?.('shared', { ...m, n: cleanName(m.n) }); }, bought: m => { asks.delete('bread'); net.onBread?.('bought', m); }, nobread: m => { asks.delete('bread'); net.onBread?.('no', m); }, full: () => { full = true; }, ring: m => { net.onRing?.(m); }, noadm: m => { if (!m.w) boss = ''; hush = false; net.onNoAdmin?.(m); },
 };
 /* 어느 마을로 갈지 먼저 물어봅니다. 친구 링크(?v=2)로 왔으면 그 마을을 부탁합니다. */
 const WANT = Math.floor(num(new URLSearchParams(location.search).get('v'), 0, 99));

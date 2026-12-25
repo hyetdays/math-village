@@ -27,8 +27,8 @@ const FOOD = {
   hotteok: { n: '호떡', c: '#d8832f', call: ['꿀이 흐르는 호떡이에요!', '방금 구운 호떡 있어요!'], who: { sp: 0, fur: 3, top: 2, sym: 0, acc: 0 },
     make: k => { k.add(rbox(.24, .2, .07, .03), '#fff6e2', { y: .1 }); k.add(cyl(.125, .125, .045, 22), '#d08a3e', { y: .22, rx: PI / 2 }); k.add(cyl(.09, .09, .052, 20), '#edb768', { y: .22, rx: PI / 2 }); k.add(ball(1, 9, 7), '#8a4a1a', { x: .03, y: .24, z: .026, sx: .03, sy: .018, sz: .006 }); } },
 };
-Object.entries(FOOD).forEach(([id, f]) => { f.id = id; f.shop = `${f.n} 가게`; }); MV.FOOD = FOOD; MV.snack = id => (Object.hasOwn(FOOD, id) ? FOOD[id] : null);
-MV.makeSnack = (id, one) => { const g = new T.Group(), k = new Kit(); (one && FOOD[id].one || FOOD[id].make)(k); g.add(k.mesh()); return g; };
+Object.entries(FOOD).forEach(([id, f]) => { f.id = id; f.shop = `${f.n} 가게`; }); MV.FOOD = FOOD; MV.snack = id => (Object.hasOwn(FOOD, id) ? FOOD[id] : MV.BREADS && Object.hasOwn(MV.BREADS.BREAD, id) ? MV.BREADS.BREAD[id] : null);
+MV.makeSnack = (id, one) => { if (!Object.hasOwn(FOOD, id)) return MV.bread.make(id); const g = new T.Group(), k = new Kit(); (one && FOOD[id].one || FOOD[id].make)(k); g.add(k.mesh()); return g; };
 /* 계절마다 두 가지. 홀수 섬에는 앞의 것, 짝수 섬에는 뒤의 것 */
 const SHOPS = { winter: ['bung', 'goguma'], spring: ['cotton', 'mochi'], summer: ['icec', 'melon'], autumn: ['bam', 'hotteok'] };
 const shopOf = n => FOOD[SHOPS[MV.season()][(n - 1) % 2]]; MV.shopOf = shopOf;
@@ -65,7 +65,7 @@ const FAIR = window.FAIR, cv = $('fr-c'), g = cv.getContext('2d'), W = 640, H = 
 const KEY = 'math-village-fair', bag = {}; try { Object.assign(bag, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 const frac = ([a, b]) => `<span class="fr"><i>${a}</i><i>${b}</i></span>`, one = id => MV.shot('one' + id, () => MV.makeSnack(id, true), 150, 150, .45), pic = (id, c) => { const p = el('img', c); p.src = one(id); p.alt = ''; p.draggable = false; return p; }, whole = (id, d) => { const p = pic(id); p.src = MV.shot('snack' + id, () => MV.makeSnack(id), 150, 150, .3); p.style.transform = `rotate(${d}deg)`; return p; };
 /* kinds: 시험할 때 놀이를 정해 줍니다 */
-const play = (f, kinds) => { const k = kinds || FAIR.deal(bag); try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch {} G = { f, kinds: k, r: 0, win: 0, log: [], t: 0 }; $('fr-h').textContent = f.shop; $('fr-s').textContent = `세 번 가운데 두 번 맞히면 ${gain()}점과 ${obj(f.n)} 드려요${gain() > 5 ? '. 오늘의 섬이라 점수가 두 배!' : ''}`; $('fr-end').hidden = true; $('fr-play').hidden = false; ui.show('fair'); size(); next(); cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(tick); };
+const play = (f, kinds) => { const k = kinds || FAIR.deal(bag); try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch {} G = { f, kinds: k, r: 0, win: 0, log: [], t: 0 }; $('fr-h').textContent = f.shop; $('fr-s').textContent = `세 번 가운데 두 번 맞히면 ${gain()}점과 ${obj(f.n)} 드려요${gain() > 5 ? '. 오늘의 섬이라 점수가 두 배!' : ''}`; $('fr-end').hidden = true; MV.luckOff?.(); $('fr-play').hidden = false; ui.show('fair'); size(); next(); cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(tick); };
 MV.fair = { play: (id, kinds) => play(FOOD[id], kinds), state: () => G };
 const size = () => { const q = Math.min(2.5, devicePixelRatio || 1), w = Math.round(cv.clientWidth * q) || W; if (cv.width !== w) { cv.width = w; cv.height = Math.round(w * H / W); } };
 const dots = () => { const d = $('fr-d'); d.textContent = ''; for (let i = 0; i < 3; i++) d.append(el('i', G.log[i] === undefined ? i === G.r ? 'now' : '' : G.log[i] ? 'ok' : 'no')); d.setAttribute('aria-label', `${G.r + 1}번째, ${G.win}번 맞힘`); };

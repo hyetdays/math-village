@@ -193,7 +193,7 @@ const TABLE = { winter: [['snowman', 'boxes', 'tanger'], ['#ff6b5a', '#ffd34f', 
 MV.dressCafe = se => {
   const [ids, cols] = TABLE[se], g = new T.Group(), k = new Kit(), win = se === 'winter', put = win ? new Kit() : k; k.at(-4, 0, 0, 0, 1, k => swag((x, y, z, i, u) => { k.add(caps(.018, .34), win ? '#2f6b52' : '#a9683a', { x, y: y + .05, z, rz: PI / 2 - .5 * Math.cos(u * PI) }); put.at(win ? -4 : 0, 0, 0, 0, 1, q => q.add(...(se === 'summer' ? [cone(.12, .24, 3), cols[i % 5], { x, y: y - .12, z, rx: PI, sz: .16 }] : se === 'autumn' ? [ball(1, 7, 5), cols[i % 4], { x, y: y - .07, z, sx: .09, sy: .12, sz: .03, rz: (i % 3 - 1) * .4 }] : [ball(win ? .075 : .1, 9, 7), cols[i % cols.length], { x, y: y - .05, z }]))); }, 6, 6, 12.2, 1.06, -3.76));
   g.add(k.mesh()); if (win) g.add(put.mesh(new T.MeshBasicMaterial({ vertexColors: true }), false, false));
-  [[-.1, 2.27, -4.6, .8], [-9.85, 1.24, -4.6, .62], [1.86, 1.24, -4.6, .62]].forEach(([x, y, z, s], i) => { const m = MV.makeItem(ids[i]); m.position.set(x, y, z); m.scale.setScalar(s); g.add(m); }); return g;
+  [MV.BREADS ? [-1.12, 2.27, -4.6, .6] : [-.1, 2.27, -4.6, .8], [-9.85, 1.24, -4.6, .62], [1.86, 1.24, -4.6, .62]].forEach(([x, y, z, s], i) => { const m = MV.makeItem(ids[i]); m.position.set(x, y, z); m.scale.setScalar(s); g.add(m); }); return g;
 };
 MV.buildDecor = (se, lamps, mat, eaves) => {
   hooks = eaves;

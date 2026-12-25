@@ -12,11 +12,12 @@ const koch = (p, n) => { for (; n; n--) p = p.flatMap((a, i) => { const b = p[(i
 const wob = (t, k = 1) => t.map((r, i) => r * (1 + k * (.011 * Math.sin(i * RAD * 2.5 + .6) + .007 * Math.sin(i * RAD * 4.5 + 1))));
 const heart = Array.from({ length: 200 }, (_, i) => { const t = i / 200 * PI * 2; return [50 * Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** 2.3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 3.25 - 8]; });
 
-/* lots: 공터 8곳의 가운데 [x, z], 셋째는 길이 지나갈 점들(없으면 곧장 순환길로). mark: 대표 구조물 자리 [x, z, 반지름]. up: 지도에서 이름을 집 위에 쓸 공터 */
+/* lots: 공터(1번 섬은 16곳, 나머지는 8곳)의 가운데 [x, z], 셋째는 길이 지나갈 점들(없으면 곧장 순환길로). mark: 대표 구조물 자리 [x, z, 반지름]. up: 지도에서 이름을 집 위에 쓸 공터 */
 const both = l => l.flatMap(([x, z, via]) => [[-x, z, via?.map(([a, b]) => [-a, b])], [x, z, via]]);
 const ISLES = [
-  { shore: byFn(th => { const n = 2.8, c = Math.abs(Math.cos(th)) / 43, s = Math.abs(Math.sin(th)) / 41; return Math.pow(Math.pow(c, n) + Math.pow(s, n), -1 / n) * (1 + .02 * Math.sin(th * 5 + .6) + .012 * Math.sin(th * 9 + 1)); }),
-    lots: [[-29, -18, [[-24, -9], [-17, -7.2]]], [-11, -28.5, [[-10.4, -19], [-9, -15.8]]], [11, -28.5, [[10.4, -19], [9, -15.8]]], [29, -18, [[24, -9], [17, -7.2]]], [-31.5, 3, [[-25, 8.6], [-17, 6.4]]], [31.5, 3, [[25, 8.6], [17, 6.4]]], [-26, 22, [[-18, 27.6], [-13.4, 23], [-11.6, 14.6]]], [26, 22, [[18, 27.6], [13.4, 23], [11.6, 14.6]]]] },
+  { shore: byFn(th => { const n = 2.8, c = Math.abs(Math.cos(th)) / 57.5, s = Math.abs(Math.sin(th)) / 51; return Math.pow(Math.pow(c, n) + Math.pow(s, n), -1 / n) * (1 + .02 * Math.sin(th * 5 + .6) + .012 * Math.sin(th * 9 + 1)); }),
+    lots: [[-29, -18, [[-24, -9], [-17, -7.2]]], [-11, -28.5, [[-10.4, -19], [-9, -15.8]]], [11, -28.5, [[10.4, -19], [9, -15.8]]], [29, -18, [[24, -9], [17, -7.2]]], [-31.5, 3, [[-25, 8.6], [-17, 6.4]]], [31.5, 3, [[25, 8.6], [17, 6.4]]], [-26, 22, [[-18, 27.6], [-13.4, 23], [-11.6, 14.6]]], [26, 22, [[18, 27.6], [13.4, 23], [11.6, 14.6]]],
+      /* 바깥쪽에 더한 공터 */ ...both([[24, -39.5, [[20.4, -28], [19.4, -18], [14.6, -11.4]]], [46, -15, [[38, -8.4], [30, -8.8], [24, -9], [17, -7.2]]], [47, 9, [[39, 13.4], [31, 11.8], [25, 8.6], [17, 6.4]]], [41, 29.5, [[33, 33.6], [25, 30.8], [18, 27.6], [13.4, 23], [11.6, 14.6]]]])], up: [11, 12, 13, 14] },
   /* 피보나치: 꽃잎 다섯 장 */
   { shore: wob(byFn(th => 33.5 + 10 * Math.pow(Math.abs(Math.cos(2.5 * (th - PI / 2))), .62), 3), .6), up: [1, 4, 5], mark: [-10.5, 33.5, 3.4], lots: both([[23.5, -21], [9.8, -29], [32, 1.5], [26, 18.5, [[18.5, 24.4], [13.6, 20.6], [11.6, 14.6]]]]) },
   /* 피타고라스: 모서리가 둥근 삼각형 */
@@ -36,10 +37,10 @@ const ISLES = [
 [[10, 35, 0], [11, 25, -45], [14, 29, 0], [10, 33, 60], [8, 43, 0], [14, 31, 0], [14, 31, 0], [12, 22, 15]].forEach(([x, z, a], i) => { ISLES[i].gym = [x, z, a * RAD]; });
 ISLES.forEach((D, i) => {
   D.R = th => { const q = ((th / RAD * 2) % N + N) % N, a = Math.floor(q), t = q - a; return D.shore[a] * (1 - t) + D.shore[(a + 1) % N] * t; };
-  D.id = i + 1; D.PLOTS = D.lots.map(([x, z], j) => ({ id: j + 1, x, z, w: 9.5, d: 8, up: !!D.up?.includes(j + 1) })); D.dz = i ? D.R(PI / 2) - 40.97 : 0;   // dz: 부두가 1번 섬보다 남쪽으로 나간 거리
+  D.id = i + 1; D.PLOTS = D.lots.map(([x, z], j) => ({ id: j + 1, x, z, w: 9.5, d: 8, up: !!D.up?.includes(j + 1) })); D.dz = D.R(PI / 2) - 40.97;   // dz: 부두가 남쪽으로 나간 거리
   D.ROADS = [[[0, 13], [0, 39 + D.dz]], ...D.lots.map(([x, z, via]) => { const s = [x, z + 5.4]; if (via) return [s, ...via]; const a = Math.atan2(s[1], s[0]), e = [17 * Math.cos(a), 17 * Math.sin(a)]; return [s, [(s[0] * .5 + e[0] * .5), (s[1] + 1 + e[1]) / 2], e]; })];
   /* 지도와 하늘 보기에 섬이 꽉 차게: span은 가운데에서 끝까지의 거리, zc는 가운데의 z */
-  const P = Array.from({ length: 180 }, (_, k) => [D.R(k * 2 * RAD) * Math.cos(k * 2 * RAD), D.R(k * 2 * RAD) * Math.sin(k * 2 * RAD)]), z0 = Math.min(...P.map(p => p[1])) - 5, z1 = Math.max(...P.map(p => p[1]) , D.R(PI / 2) + 5) + 5; D.span = i ? Math.max(Math.max(...P.map(p => Math.abs(p[0]))) + 5, (z1 - z0) / 2) : 50; D.zc = i ? (z0 + z1) / 2 : 3;
+  const P = Array.from({ length: 180 }, (_, k) => [D.R(k * 2 * RAD) * Math.cos(k * 2 * RAD), D.R(k * 2 * RAD) * Math.sin(k * 2 * RAD)]), z0 = Math.min(...P.map(p => p[1])) - 5, z1 = Math.max(...P.map(p => p[1]) , D.R(PI / 2) + 5) + 5; D.span = Math.max(Math.max(...P.map(p => Math.abs(p[0]))) + 5, (z1 - z0) / 2); D.zc = (z0 + z1) / 2;
 });
 /* 섬 번호 → 섬의 모습 */
 MV.design = n => ISLES[n <= 1 ? 0 : (n - 2) % (ISLES.length - 1) + 1];

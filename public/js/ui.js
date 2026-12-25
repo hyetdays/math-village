@@ -133,7 +133,7 @@ const crowdOf = () => { const c = {}; [...MV.net.peers.map(p => p.d.s), MV.game.
 const dots = new Map(), mapDots = () => {
   const { net, game } = MV, on = new Set(), put = (k, x, z, look, me) => { on.add(k); let d = dots.get(k); if (!d) { d = el('i', me ? 'me' : '', me ? '나' : ''); dots.set(k, d); $('il-map').append(d); } const n = MV.openIsles(net.homes.keys()); d.style.left = `${seeIsle ? MV.mapX(x, seeIsle) : MV.seaX(x, n)}%`; d.style.top = `${seeIsle ? MV.mapZ(z, seeIsle) : MV.seaZ(z, n)}%`; if (!me) d.style.background = MV.LOOK.fur[look.fur]; };
   /* 바다 지도에서는 섬에 있는 사람도 그 섬 위에 보입니다 */
-  const spot = (s, x, z) => { if (seeIsle) return MV.outside(s) === seeIsle ? [x, z] : null; if (s === 's') return [x, z]; const n = MV.outside(s) || (MV.homeAt(s) ? MV.isleOf(MV.homeAt(s)) : 0); if (!n) return null; const [a, b] = MV.seaAt(n), P = MV.homeAt(s) ? MV.design(n).PLOTS[(MV.homeAt(s) - 1) % MV.PER] : { x, z }; return [a + P.x * .1, b + P.z * .1]; };
+  const spot = (s, x, z) => { if (seeIsle) return MV.outside(s) === seeIsle ? [x, z] : null; if (s === 's') return [x, z]; const n = MV.outside(s) || (MV.homeAt(s) ? MV.isleOf(MV.homeAt(s)) : 0); if (!n) return null; const [a, b] = MV.seaAt(n), P = MV.homeAt(s) ? MV.design(n).PLOTS[MV.lotNo(MV.homeAt(s)) - 1] : { x, z }; return [a + P.x * .1, b + P.z * .1]; };
   net.peers.forEach(p => { const q = spot(p.d.s, p.d.x, p.d.z); if (q) put(p.key, ...q, p.d.look); }); { const s = game.zoneId(), q = spot(s === 'c' && !seeIsle ? MV.isleZone(game.village.town) : s, s === 'c' ? 0 : game.me.x, s === 'c' ? 0 : game.me.z); if (q) put('me', ...q, net.me.look, true); }
   dots.forEach((d, k) => { if (!on.has(k)) { d.remove(); dots.delete(k); } });
 };
@@ -141,7 +141,7 @@ const mapInfo = () => {
   const { net, game } = MV, box = $('il-i'), here = hereNow(), out = MV.outside(game.zoneId()), I = MV.isle(seeIsle), o = +pick ? net.homes.get(pick) : null, look = MV.design(seeIsle).look, mine = net.me.home?.plot, c = crowdOf(), t = el('div'), b = el('div', 'go'); box.textContent = '';
   const say = (h, p) => t.append(el('b', '', h), el('span', '', p)), btn = (x, f, k = 'main') => { const n = el('button', k, x); n.type = 'button'; n.onclick = f; b.append(n); return n; }, sail = (n, p) => () => { ui.close(); game.sail(n, p); };
   if (!seeIsle) {
-    const n = +pick; if (n) { const J = MV.isle(n), D = MV.design(n), k = c[n] || 0; let lived = 0; for (let i = 1; i <= MV.PER; i++) if (net.homes.has((n - 1) * MV.PER + i)) lived++; const who = D.look?.big.n; say(J.n, `${n === here ? '지금 여기예요. ' : ''}${who ? `${who}${(who.charCodeAt(who.length - 1) - 0xac00) % 28 ? '이' : '가'} 있는 섬, ` : '모두가 처음 만나는 섬, '}집 ${lived}채${k ? `, 지금 ${k}명` : ''}`); if (n !== here) btn('배 타고 가기', sail(n)); btn('섬 자세히 보기', () => seeIt(n), n === here ? 'main' : 'plain'); }
+    const n = +pick; if (n) { const J = MV.isle(n), D = MV.design(n), k = c[n] || 0; let lived = 0; for (let i = 1; i <= D.PLOTS.length; i++) if (net.homes.has(MV.lotId(n, i))) lived++; const who = D.look?.big.n; say(J.n, `${n === here ? '지금 여기예요. ' : ''}${who ? `${who}${(who.charCodeAt(who.length - 1) - 0xac00) % 28 ? '이' : '가'} 있는 섬, ` : '모두가 처음 만나는 섬, '}집 ${lived}채${k ? `, 지금 ${k}명` : ''}`); if (n !== here) btn('배 타고 가기', sail(n)); btn('섬 자세히 보기', () => seeIt(n), n === here ? 'main' : 'plain'); }
     else { say('섬을 눌러 보세요', `섬들은 해바라기 씨앗처럼 약 137.5도씩 돌아가며 놓여 있어요.${c.s ? ` 지금 바다에 ${c.s}명이 있어요.` : ''}`); if (game.zoneId() !== 's') btn('배 타러 나가기', () => { ui.close(); game.board(); }, 'plain'); }
     if (mine && !n) btn('내 집으로 가기', sail(MV.isleOf(mine), mine), 'plain').id = 'il-home'; box.append(t, b); return;
   }
@@ -150,7 +150,7 @@ const mapInfo = () => {
   else if (pick === 'm') { say(look.big.n, look.big.say[1].split(/(?<=[.!?]) /)[0]); btn('보러 가기', sail(seeIsle, 'm')); }
   else if (pick === 'p') { say(restOf().n, '가족을 기다리는 동물 친구들이 지내는 곳이에요. 여기에서 입양할 수 있어요'); btn('만나러 가기', sail(seeIsle, 'p')); }
   else if (o) { say(MV.homeName(o), `${o.h.nm ? o.me ? '내 집, ' : `${o.n}네 집, ` : ''}${MV.HOMES[o.h.k].n}`); if (o.me && MV.nameHouse) btn('집 이름 바꾸기', () => MV.nameHouse(), 'plain'); btn('집 앞으로 가기', sail(seeIsle, pick)); if (!o.me && MV.giftTo) btn('선물 주기', () => MV.giftTo(o.id, o.n), 'plain'); if (MV.guestbook) btn(o.me ? '방명록 보기' : '방명록 쓰기', () => MV.guestbook(o.id, o.n), 'plain'); }
-  else if (pick) { say(`공터 ${pick}`, mine ? '비어 있는 자리예요. 이사 올 수도 있어요' : '비어 있는 자리예요. 여기에 집을 지을 수 있어요'); btn('이 자리로 가기', sail(seeIsle, pick)); }
+  else if (pick) { say(MV.lotName(pick), mine ? '비어 있는 자리예요. 이사 올 수도 있어요' : '비어 있는 자리예요. 여기에 집을 지을 수 있어요'); btn('이 자리로 가기', sail(seeIsle, pick)); }
   else if (seeIsle === here) { say('지금 여기에 있어요', '집이나 공터를 누르면 바로 갈 수 있어요'); if (out) btn('하늘에서 보기', () => { ui.close(); game.sky(); }, 'plain'); }
   else { say(I.n, c[seeIsle] ? `지금 ${c[seeIsle]}명이 있어요` : '지금은 아무도 없어요'); btn('배 타고 가기', sail(seeIsle)); }
   if (mine && !pick) btn('내 집으로 가기', sail(MV.isleOf(mine), mine), seeIsle === here ? 'main' : 'plain').id = 'il-home';
@@ -164,7 +164,7 @@ const mapNames = () => {
   add('c', 0, -4.2, '수학 카페', 'cafe', '수학 카페');
   if (D.look) add('m', D.mark[0], D.mark[1] - 4.4, D.look.big.n, 'cafe', D.look.big.n);
   add('g', D.gym[0], D.gym[1] - 4.6, MV.gymOf(D).n, 'cafe', MV.gymOf(D).n);
-  D.PLOTS.forEach(p => { const id = (seeIsle - 1) * MV.PER + p.id, o = net.homes.get(id); add(id, p.x + (D.id === 1 && Math.abs(p.x) < 12 ? Math.sign(p.x) * .9 : 0), p.z + (p.up ? 4.4 : -4), o ? o.h.nm || (o.me ? '내 집' : o.n) : `공터 ${id}`, (o ? o.me ? 'mine' : '' : 'lot') + (p.up ? ' up' : ''), o ? MV.homeName(o) : `공터 ${id}`); });
+  D.PLOTS.forEach(p => { const id = MV.lotId(seeIsle, p.id), o = net.homes.get(id); add(id, p.x + (D.id === 1 && Math.abs(p.x) < 12 ? Math.sign(p.x) * .9 : 0), p.z + (p.up ? 4.4 : -4), o ? o.h.nm || (o.me ? '내 집' : o.n) : MV.lotName(id), (o ? o.me ? 'mine' : '' : 'lot') + (p.up ? ' up' : ''), o ? MV.homeName(o) : MV.lotName(id)); });
   const q = restOf(); if (q) add('p', q.at[0] - 3.4, q.at[1] + 2.4, q.n, 'cafe tight', q.n);
 };
 /* 섬 목록에 넣는 작은 섬 모양 */
@@ -174,11 +174,11 @@ const seeIt = i => { seeIsle = i; if (i) lastIsle = i; pick = 0; dots.forEach(d 
 ui.isleList = () => {
   if (open !== 'isles') return; const { net } = MV, u = $('il'), n = MV.openIsles(net.homes.keys()), here = hereNow(), crowd = crowdOf(); if (seeIsle > n) { seeIsle = n; pick = 0; } u.textContent = '';
   for (let i = 1; n > 1 && i <= n; i++) {
-    const I = MV.isle(i), who = []; for (let j = 1; j <= MV.PER; j++) { const o = net.homes.get((i - 1) * MV.PER + j); if (o) who.push(o.h.nm ? `${o.h.nm}(${o.me ? '내 집' : `${o.n}네`})` : o.me ? '내 집' : `${o.n}네`); } const left = MV.PER - who.length;
+    const I = MV.isle(i), who = [], lots = MV.design(i).PLOTS.length; for (let j = 1; j <= lots; j++) { const o = net.homes.get(MV.lotId(i, j)); if (o) who.push(o.h.nm ? `${o.h.nm}(${o.me ? '내 집' : `${o.n}네`})` : o.me ? '내 집' : `${o.n}네`); } const left = lots - who.length;
     const li = el('li'), b = el('button'), dot = el('i'), t = el('div'); b.type = 'button'; dot.innerHTML = shapeOf(i, I.c); t.append(el('b', '', I.n), el('span', '', `${left ? `빈 공터 ${left}곳` : '공터가 다 찼어요'}${crowd[i] ? `, 지금 ${crowd[i]}명` : ''}`), el('small', '', who.join(', ') || '아직 집이 없어요')); b.append(dot, t, el('em', '', i === here ? '지금 여기' : i === MV.todayIsle?.() ? '오늘의 섬' : ''));
     b.setAttribute('aria-pressed', i === seeIsle); b.onclick = () => seeIt(i); li.append(b); u.append(li);
   }
-  const free = n * MV.PER - net.homes.size; $('il-b').hidden = n < 2; $('il-s').textContent = `섬 ${n}개, 빈 공터 ${free}곳`; ['il-p', 'il-x'].forEach((k, q) => { const b = $(k), to = seeIsle + (q ? 1 : -1); b.style.visibility = seeIsle ? '' : 'hidden'; b.disabled = to < 1 || to > n; b.onclick = () => seeIt(to); }); drawMap();
+  const free = MV.lotsTo(n) - net.homes.size; $('il-b').hidden = n < 2; $('il-s').textContent = `섬 ${n}개, 빈 공터 ${free}곳`; ['il-p', 'il-x'].forEach((k, q) => { const b = $(k), to = seeIsle + (q ? 1 : -1); b.style.visibility = seeIsle ? '' : 'hidden'; b.disabled = to < 1 || to > n; b.onclick = () => seeIt(to); }); drawMap();
 };
 $('il-one').onclick = () => { if (!seeIsle) seeIt(lastIsle); }; $('il-all').onclick = () => { if (seeIsle) seeIt(0); };
 addEventListener('resize', () => { if (open === 'isles') drawMap(); });
