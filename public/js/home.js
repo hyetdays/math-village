@@ -155,12 +155,14 @@ MV.freeSpot = (h, floor, id) => {
 };
 
 /* ---------- 작은 그림 ---------- 가게와 집 짓기 창에 쓰는 3D 미리 보기 */
-let tr = null; const shots = new Map();
+let tr = null, trT = 0; const shots = new Map();
+/* 그리기 장치를 하나 더 쓰는 것이라, 한동안 쓰지 않으면 돌려줍니다 */
+const rest = () => { clearTimeout(trT); trT = setTimeout(() => { if (!tr) return; const { r } = tr; tr = null; r.dispose(); r.forceContextLoss(); }, 40000); };
 MV.shot = (key, make, w = 180, h = 150, up = .36) => {
   if (key && shots.has(key)) return shots.get(key); let url = '';
   try {
     if (!tr) { const r = new T.WebGLRenderer({ antialias: true, alpha: true }), s = new T.Scene(), l = new T.DirectionalLight('#fff5e2', 2.4), c = new T.PerspectiveCamera(24, 1, .1, 200); l.position.set(-3, 6, 5); s.add(l, new T.HemisphereLight('#ffffff', '#d3c2a4', 2.1)); tr = { r, s, c }; }
-    const { r, s, c } = tr, o = make(), b = new T.Box3().setFromObject(o), q = b.getCenter(new T.Vector3()), R = b.getBoundingSphere(new T.Sphere()).radius; r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); const tall = b.max.y - b.min.y > 1.5 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z), dist = R / Math.sin(12 * PI / 180) * (tall ? 1.05 : .92); c.position.set(q.x + dist * .42, q.y + dist * up, q.z + dist * .83); c.lookAt(q); s.add(o); r.render(s, c); url = r.domElement.toDataURL(); s.remove(o);
+    const { r, s, c } = tr, o = make(), b = new T.Box3().setFromObject(o), q = b.getCenter(new T.Vector3()), R = b.getBoundingSphere(new T.Sphere()).radius; r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); const tall = b.max.y - b.min.y > 1.5 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z), dist = R / Math.sin(12 * PI / 180) * (tall ? 1.05 : .92); c.position.set(q.x + dist * .42, q.y + dist * up, q.z + dist * .83); c.lookAt(q); s.add(o); r.render(s, c); url = r.domElement.toDataURL(); s.remove(o); rest();
   } catch {} if (key) shots.set(key, url); return url;
 };
 /* 가게 그림은 하나씩 차례로 그려서 창이 멈칫하지 않게 합니다 */

@@ -65,6 +65,8 @@ export class Village extends DurableObject {
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'vi')) this.sql.exec('ALTER TABLE players ADD COLUMN vi INTEGER NOT NULL DEFAULT 0');
     /* 수달(o1, o2…)과 보물(g1, g2…)을 섬마다 하나씩. k: 몇 번째 차례, src·n: 먼저 잡은 사람, u: 이때까지 풀 수 있음, ok: 끝남, miss: 틀린 사람들 */
     this.sql.exec("CREATE TABLE IF NOT EXISTS finds (key TEXT PRIMARY KEY, k INTEGER NOT NULL, src TEXT NOT NULL, n TEXT NOT NULL, u INTEGER NOT NULL, ok INTEGER NOT NULL, miss TEXT NOT NULL DEFAULT '')");
+    /* 3D 화면이 끊기거나 검게 나와서 저절로 다시 불러온 횟수. 누구인지는 적지 않습니다 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS gfx (k TEXT PRIMARY KEY, c INTEGER NOT NULL)');
     this.moves = new Map(); this.gifts = new Map(); this.pens = new Map(); this.away = new Map(); this.hops = new Map(); this.crowd = new Map(); this.book = null; this.live = null;
     this.v = 1; for (let v = 2; v <= MAX_TOWNS; v++) if (env.VILLAGE.idFromName(`v${v}`).equals(ctx.id)) this.v = v;   // 나는 몇 번 마을인지
     /* 1번 마을에만: folk 2번 뒤의 마을에 사는 사람(여기에 없고 players에 있으면 1번에 삽니다), towns 새로 열린 마을, reports 신고 */
@@ -126,7 +128,7 @@ export class Village extends DurableObject {
   }
   go(ws) { this.send(ws, { t: 'go' }); try { ws.close(4005, 'go'); } catch {} }   // 여기 사는 사람이 아니니 /join부터 다시
   async list() { const l = []; for (let v = 1; v <= this.count(); v++) { const c = await this.seen(v); l.push({ v, on: c.on, homes: c.homes, ok: c.on < this.max && c.homes < PER * ISLES ? 1 : 0 }); } return l; }
-  async status() { const l = await this.list(); let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return { version: VERSION, online: l.reduce((s, t) => s + t.on, 0), notes, towns: l.length, reports: this.sql.exec('SELECT COUNT(DISTINCT who) AS c FROM reports').one().c }; }
+  async status() { const l = await this.list(); let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return { version: VERSION, online: l.reduce((s, t) => s + t.on, 0), notes, towns: l.length, reports: this.sql.exec('SELECT COUNT(DISTINCT who) AS c FROM reports').one().c, gfx: Object.fromEntries(this.sql.exec('SELECT * FROM gfx').toArray().map(q => [q.k, q.c])) }; }
 
   /* ---------- 신고 ---------- */
   /* 하루에 한 사람이 같은 사람을 한 번, 모두 10번까지. 문제를 풀어 본 사람 3명이 하루 안에 신고하면 참을 돌려줍니다. */
@@ -216,6 +218,7 @@ export class Village extends DurableObject {
       this.me(ws, a, this.mend(r)); return;
     }
     if (!a.id || (this.away.get(a.id) || 0) > now) return;   // 다른 마을로 이사하는 동안에는 받지 않습니다
+    if (m.t === 'gfx') { if (m.w === 'lost' || m.w === 'dark') this.sql.exec('INSERT INTO gfx (k, c) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET c = c + 1', m.w + int(m.lv, 0, 2)); return; }
     /* 쉬는 사람의 말은 전하지 않고, 신고에 붙이려고 마지막으로 한 말 셋을 기억합니다 */
     const s = m.t === 'p' ? m.d?.say : m.t === 'enter' ? m.p?.say : null; if (s) { if (a.mu > now) { if (m.t === 'p') delete m.d.say; else delete m.p.say; } else if (s.t) a.said = [...(a.said || []), text(s.t, 40)].slice(-3); }
     if (m.t === 'enter') {

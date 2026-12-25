@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '34', fresh = v => {
+let due = false; const VER = '35', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -78,7 +78,7 @@ net.gift = (to, item, bag, msg) => {
 /* 되팔기: 산 값의 반을 돌려받습니다. 결과는 onSell로 옵니다. 답이 올 때까지 집은 바꾸지 않습니다. */
 net.waiting = k => { const a = asks.get(k); return !!a && Date.now() - a.t < 8000; }; net.sell = (item, n) => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('sell', { t: 'sell', item, n }); return true; };
 /* 신고(k: 방명록 글 번호). 결과는 onSafe로 옵니다. judge는 관리자만 */
-net.report = (id, why, k) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('report', { t: 'report', id, why, k: k || 0 }); }; net.judge = (id, act) => tell({ t: 'judge', id, act }); net.hand = (from, to) => tell({ t: 'hand', from, to });
+net.trouble = (w, lv) => tell({ t: 'gfx', w, lv }); net.report = (id, why, k) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('report', { t: 'report', id, why, k: k || 0 }); }; net.judge = (id, act) => tell({ t: 'judge', id, act }); net.hand = (from, to) => tell({ t: 'hand', from, to });
 /* 방명록 읽기(before가 있으면 그 앞의 글들), 쓰기, 지우기. 결과는 onNote로 옵니다. */
 net.notes = (to, before) => ask('notes', { t: 'notes', to, b: before || 0 }) && up; net.write = (to, msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('write', { t: 'write', to, msg, st }); }; net.erase = k => ask('erase', { t: 'erase', k }); net.un = 0;
 const noteOf = o => ({ k: o.k, src: String(o.src), n: cleanName(o.n), look: openLook(o.a), msg: MV.veil(String(o.msg ?? '').slice(0, 80)), st: Math.floor(num(o.st, 0, 5)), t: num(o.t, 0, 1e15) });

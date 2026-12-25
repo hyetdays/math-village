@@ -51,6 +51,7 @@ const NOISE = `float mvH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) 
       float mvN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mvH(i), mvH(i + vec2(1.0, 0.0)), f.x), mix(mvH(i + vec2(0.0, 1.0)), mvH(i + vec2(1.0, 1.0)), f.x), f.y); }`;
 /* 가벼운 기기를 위해, 얼룩은 될 수 있으면 꼭짓점에서 한 번만 계산하고 눈이 없는 계절에는 눈 계산을 건너뜁니다. */
 MV.outdoor = (m, kind = '', dust = 0, thin = 0) => {
+  if (MV.low > 1) return m;
   const was = m.onBeforeCompile, mine = was && was !== T.Material.prototype.onBeforeCompile, ground = kind === 'land' || kind === 'lot', spot = dust || thin;
   m.onBeforeCompile = (s, g) => {
     if (mine) was.call(m, s, g); Object.assign(s.uniforms, U);

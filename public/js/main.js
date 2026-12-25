@@ -4,8 +4,10 @@ const MV = window.MV, T = window.THREE; if (!T || !MV.buildVillage) return;
 const $ = id => document.getElementById(id), { clamp, lerp, angLerp, net, ui } = MV, PI = Math.PI, R = .36;
 const canvas = $('view'), touch = MV.touch, small = Math.min(innerWidth, innerHeight) < 600;
 
-let gl; try { gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { $('enter').textContent = '이 기기에서는 3D 화면을 열 수 없어요'; return; }
-let ratio = Math.min(devicePixelRatio || 1, touch ? 1.6 : 2); gl.setPixelRatio(ratio); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
+/* 화면이 끊기거나 검게 나온 기기에서는 하루 동안 가볍게 그립니다(gfx.js). 1: 그림자 없이, 2: 눈과 얼룩 무늬도 없이 */
+MV.low = 0; try { const [l, t] = (localStorage.getItem('math-village-gfx') || '').split('|'); if (Date.now() - t < 864e5) MV.low = Math.min(2, +l || 0); } catch {}
+let gl; try { gl = new T.WebGLRenderer({ canvas, antialias: !MV.low, powerPreference: 'high-performance' }); } catch { $('enter').textContent = '이 기기에서는 3D 화면을 열 수 없어요'; return; }
+let ratio = Math.min(devicePixelRatio || 1, MV.low ? 1.1 : touch ? 1.6 : 2); gl.setPixelRatio(ratio); gl.shadowMap.enabled = !MV.low; gl.shadowMap.type = T.PCFSoftShadowMap;
 const cam = new T.PerspectiveCamera(36, 1, .3, 400), opt = { shadow: touch || small ? 1024 : 2048 };
 const village = MV.buildVillage(opt); let cafe = null; let sea = null; const zones = { get v() { return village; }, get c() { return cafe ||= makeCafe(); }, get s() { if (!sea) { sea = MV.buildSea(opt); sea.light(hour()); } sea.setHomes(net.homes); return sea; } };
 /* 집 안은 처음 들어갈 때 만들고, 주인이 고치면 바로 따라 바뀝니다. */
@@ -299,7 +301,7 @@ const step = dt => {
     others.forEach(o => { const q = o.avatar.ridden && o.zid === Z.id && o.avatar.root.position; place(o.tag, q ? q.x : o.x, top(o.avatar) * big + (q ? q.y : (o.d.sit || 0) + (o.zid === Z.id ? up(o.x, o.z) : 0)), q ? q.z : o.z, o.zid === Z.id); }); if (cafe) { place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe); hello(dt, Z === cafe); }
     clockT -= dt; if (clockT < 0) { clockT = 5; const d = new Date(), h = d.getHours(); $('clock').textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
   }
-  MV.steps.forEach(f => f(dt, Z, mode)); gl.render(Z.scene, cam);
+  MV.steps.forEach(f => f(dt, Z, mode)); gl.render(Z.scene, cam); MV.drawn?.(gl, dt);
 };
 /* 가까이 다가가면 점장이 인사합니다. 멀어졌다가 다시 오면 또 인사합니다. */
 let bye = 0, met = false; const HI = ['오늘은 어떤 음료로 할까요?', '메뉴판을 천천히 보세요', '오늘도 개운하게 풀어 봐요', '기다리고 있었어요'];
