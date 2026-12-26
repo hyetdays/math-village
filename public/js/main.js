@@ -211,7 +211,7 @@ const look = new T.Vector3(), eye = new T.Vector3(), cl = new T.Vector3(); let s
 let yaw = 0, yawT = 0, cy = 0, cr = 1, ch = 1; const swing = () => wide() ? Infinity : me.zone.plot ? .38 : .6;
 const turnTo = a => { const m = swing(); yawT = MV.deco.on ? 0 : clamp(a, -m, m); $('b-front').hidden = Math.abs(Math.sin(yawT / 2)) < .03; };
 const turnStep = d => { const s = wide() ? PI / 4 : swing() / 2; turnTo((Math.round(yawT / s) + d) * s); MV.sfx('pop'); };
-$('b-left').onclick = () => { turnStep(-1); document.activeElement?.blur?.(); }; $('b-right').onclick = () => { turnStep(1); document.activeElement?.blur?.(); };
+$('b-left').onclick = () => { turnStep(-1); document.activeElement?.blur?.(); }; $('b-right').onclick = () => { const m = swing(); if (m < 9 && yawT > m - .01) { turnTo(-m); MV.sfx('pop'); } else turnStep(1); document.activeElement?.blur?.(); };
 $('b-front').onclick = () => { turnTo(Math.round(yawT / (PI * 2)) * PI * 2); document.activeElement?.blur?.(); };
 const resize = () => { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize);
 /* 방의 모든 귀퉁이가 화면 안(가장자리와 위아래 단추 자리는 빼고)에 들어오는 가장 가까운 거리. y: 바라보는 높이, el: 내려다보는 각, a: 옆으로 돌린 각, tn: 화각의 절반의 탄젠트 */
@@ -252,7 +252,7 @@ const camera = dt => {
   const k = snap ? 1 : 1 - Math.exp(-dt * 7), ex = eye.x - look.x, ez = eye.z - look.z; if (MV.deco.on && yawT) turnTo(0); yaw = snap ? yawT : lerp(yaw, yawT, 1 - Math.exp(-dt * 9));
   cl.lerp(look, k); cy = mode === 'title' ? (snap ? Math.atan2(ex, ez) : angLerp(cy, Math.atan2(ex, ez), k)) : snap ? yaw : angLerp(cy, yaw, 1 - Math.exp(-dt * 24)); cr = lerp(cr, Math.hypot(ex, ez), k); ch = lerp(ch, eye.y - look.y, k); snap = false;
   cam.position.set(cl.x + Math.sin(cy) * cr, cl.y + ch, cl.z + Math.cos(cy) * cr); cam.lookAt(cl); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
-  MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; { const b = $('b-sky'), plot = !!me.zone.plot; b.hidden = !(wide() || plot) || MV.deco.on; document.body.classList.toggle('roomy', plot && whole() && !MV.deco.on); b.setAttribute('aria-pressed', whole()); const l = plot ? '방 전체 보기' : '섬 전체 보기'; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
+  MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; { const b = $('b-sky'), plot = !!me.zone.plot; b.hidden = !(wide() || plot) || MV.deco.on; document.body.classList.toggle('roomy', plot && whole() && !MV.deco.on); const far = whole() ? '1' : '0', l = whole() ? '가까이 보기' : plot ? '방 전체 보기' : '섬 전체 보기'; if (b.dataset.far !== far) b.dataset.far = far; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
 };
 $('b-sky').onclick = () => { setZoom(whole() ? 1 : most()); if (whole()) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
 /* 하늘에서 볼 때 집과 장소에 붙는 이름 */
@@ -317,7 +317,7 @@ const bossTag = tag('부엉 점장', 'boss'); bossTag.d.style.display = 'none'; 
 const first = net.me.look || MV.randomLook(); me.avatar = new MV.Avatar(first); village.scene.add(me.avatar.root); $('nick').value = net.me.n;
 ui.maker(first, l => { me.avatar.set(l); me.avatar.emote('jump'); });
 const enter = at => {
-  const typed = $('nick').value; net.profile(typed || net.me.n || '친구', ui.look); if (MV.veil && MV.veil(typed) !== typed) setTimeout(() => ui.toast('이름에 쓸 수 없는 말은 **로 가렸어요. 옷 모양 단추를 누르면 바꿀 수 있어요', 6500), 1200); me.tag.b.textContent = net.me.n; mode = 'play'; document.body.classList.remove('title'); document.activeElement?.blur?.(); me.goal = null;
+  const typed = $('nick').value; net.profile(typed || net.me.n || '친구', ui.look); if (MV.veil && MV.veil(typed) !== typed) setTimeout(() => ui.toast('이름에 쓸 수 없는 말은 **로 가렸어요. ‘더 보기’의 ‘캐릭터 바꾸기’에서 바꿀 수 있어요', 6500), 1200); me.tag.b.textContent = net.me.n; mode = 'play'; document.body.classList.remove('title'); document.activeElement?.blur?.(); me.goal = null;
   /* 집이 있으면 집 앞에서 시작합니다. 옷을 갈아입고 돌아올 때는 있던 자리로 */
   const plot = !at && !me.back && net.me.home?.plot; if (plot) village.setTown(MV.isleOf(plot)); const door = plot && village.front(plot);
   let p = at || me.back || door || village.spawn; const z0 = p.zone && zoneOf(p.zone); if (p.zone && !z0) p = village.spawn; if (z0) { if (z0 === village) z0.setTown(MV.outside(p.zone)); me.zone = z0; z0.scene.add(me.avatar.root); } mineHere(); $('where').textContent = me.zone.name; me.x = p.x; me.z = p.z; me.ry = p.ry; me.back = null; snap = !!at || !!door; near = undefined; if (door) setTimeout(() => { if (!ui.busy() && me.zone === village) ui.toast(`다시 와서 반가워요! ${MV.homeName(net.homes.get(plot))} 앞이에요`, 5000); }, 700); net.enter({ ...pos(), cup: me.cup || null }); ui.setRank(net.rows); ui.people(net.peers); setTimeout(() => MV.townHello?.(), 600); setTimeout(() => MV.helpHello?.(), 700); setTimeout(() => MV.stampHello?.(), 1100); setTimeout(() => MV.giftHello?.(), 2600); setTimeout(() => MV.noteHello?.(), net.me.box?.length ? 9000 : 2700); setTimeout(() => MV.goodsNews(), 11000);

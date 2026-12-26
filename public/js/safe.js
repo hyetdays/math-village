@@ -47,7 +47,7 @@ const sorry = () => ui.toast(`신고가 여러 번 들어와서 ${until()}까지
 MV.hush = () => { if (!(net.mute > Date.now() + MV.clockGap)) return false; sorry(); MV.sfx('no'); return true; };
 MV.safeOn = (how, m) => {
   if (how === 'told') { if (P?.wait && P.id === m.id) { const { n } = P; P.wait = false; hide(P.id, n, true); done(); ui.toast(`신고를 보냈어요. 알려 줘서 고마워요! ${n}의 모습과 말은 숨겨 둘게요`, 7000); MV.sfx('ok'); } return; }
-  if (how === 'back') { ui.toast('관리자가 예전 기록을 이어 줬어요! 옷 모양 단추를 누르면 새 이어하기 코드가 보여요. 이번에는 꼭 적어 두세요', 14000); MV.sfx('ok'); MV.game.me.avatar.emote('jump'); return; }
+  if (how === 'back') { ui.toast('관리자가 예전 기록을 이어 줬어요! ‘더 보기’의 ‘캐릭터 바꾸기’를 누르면 새 이어하기 코드가 보여요. 이번에는 꼭 적어 두세요', 14000); MV.sfx('ok'); MV.game.me.avatar.emote('jump'); return; }
   if (how === 'handed') { if (ui.busy() === 'person') ui.close(); ui.toast(`${m.o}의 기록을 ${m.n}에게 옮겼어요`, 6000); MV.sfx('ok'); return; }
   if (how === 'nohand') { hand(); ui.toast({ on: '그 기록으로 지금 접속한 사람이 있어요. 잃어버린 기록이 아니라서 옮기지 않았어요', home: '새 캐릭터에 벌써 집이 있어서 옮길 수 없어요. 집을 짓지 않은 새 캐릭터로 해 주세요' }[m.why] || '기록을 찾지 못했어요', 7000); return; }
   if (how === 'cases') { cases(); return; }

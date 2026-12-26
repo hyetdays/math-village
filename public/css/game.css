@@ -67,7 +67,7 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 .tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:5px;will-change:transform}
 .mark{position:absolute;left:0;top:0;max-width:86px;font:400 14px/1.2 var(--t);text-align:center;border-radius:10px;padding:3px 8px;overflow-wrap:anywhere;word-break:keep-all;width:max-content;box-shadow:0 2px 6px rgba(10,50,66,.25)}
 .mark.home{background:#fffdf4;color:#17414a}.mark.mine{background:#ffc94d;color:#3a2a08}.mark.lot{background:rgba(255,253,244,.72);color:#6b5a34;font-size:12px}.mark.place{background:rgba(23,65,74,.82);color:#fff}.mark.to{background:#ffc94d;color:#3a2a08}.mark.one{max-width:none;white-space:nowrap}
-#b-sky[aria-pressed=true]{background:#cfeae0;box-shadow:0 0 0 3px var(--teal)}
+#b-sky[data-far="1"]{background:#cfeae0}
 .tag b{font:400 15px/1.25 var(--t);background:rgba(23,65,74,.8);color:#fff;border-radius:12px;padding:2px 10px;white-space:nowrap}
 .tag.me b{background:#23807b}.tag.boss b{background:#b84a35}
 .tag p{margin:0;background:var(--paper);border-radius:18px;padding:7px 15px;max-width:230px;font:400 17px/1.35 var(--t);box-shadow:0 4px 12px rgba(10,50,66,.24);animation:pop .22s ease-out;text-align:center;width:max-content;overflow-wrap:anywhere}
@@ -310,6 +310,11 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 #hud #tools>*,#hud #b-trip{transition:opacity .4s,visibility .4s}.skyup #tools>*,.skyup #b-trip{opacity:0;visibility:hidden}
 @media(max-width:430px){#yq-ex{gap:3px;font-size:24px;padding:10px 7px}#yq-ex .c{padding:11px 11px}#yq-ex .c+.c{margin-left:-4px}#yq-ex.easy{gap:2px}#yq-ex.easy .c{padding:11px 10px}#yq-ex button.o{min-width:43px;min-height:44px;font-size:25px}#yq-ex.easy .eq{flex-basis:100%;text-align:center;padding:7px 0 2px}}
 #ny-big.small span{background:rgba(20,29,74,.92);border-radius:16px;padding:3px 13px;margin-top:-4px}
+/* 더 보기 */
+#b-more[data-fresh]{background:var(--sun)}#b-gift,#b-note,#b-day{order:-1}@media(max-width:640px){#b-gift,#b-note,#b-day{order:1}}
+#b-left,#b-sky:not([data-far="1"]){display:none}#b-sky{gap:7px;padding:0 16px 0 12px}
+#hub .ticket{width:min(440px,100%)}#hu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}#hu .hu{display:grid;height:auto;min-width:0;min-height:98px;padding:14px 4px 11px;gap:8px;justify-items:center;align-content:center;border-radius:22px;background:#eef5ea;box-shadow:none;font:400 17px/1.25 var(--t);color:var(--ink);word-break:keep-all;text-align:center}#hu .hu[hidden]{display:none}#hu .hu:hover{background:#fff3cf}#hu svg{width:33px;height:33px}
+@media(max-height:480px){#hu{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}#hu .hu{min-height:84px;font-size:16px}}
 
 /* 서버 버전 */
 .keep{background:#f1f3df;border-radius:18px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:15px}

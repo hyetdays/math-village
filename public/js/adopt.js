@@ -54,7 +54,7 @@ const draw = () => {
 MV.petOn = (how, m) => {
   busy = false; if (how === 'ok') {
     const h = home(), first = h && !h.pal && walk(m.id), at = h && !first && !here(h, m.id) && place(h, m.id, `${m.n}${J(m.n, '과', '와')} 가족이 되었어요! 집에 빈자리가 없어서 산책하며 기다리고 있어요`), inside = at && G.zoneId() === (at.put === 'put' ? 'h' : 'u') + h.plot; pick = ''; if (ui.busy() === 'pets') ui.close(); G.me.avatar?.emote('heart'); MV.sfx('ok'); MV.play([[523, .1, .25, .09, 'triangle'], [659, .24, .25, .09, 'triangle'], [784, .38, .5, .09, 'triangle']]);
-    if (first) ui.toast(`${m.n}${J(m.n, '과', '와')} 가족이 되었어요! 이제 어디든 함께 다녀요. 발바닥 단추에서 머리 장식도 달아 줄 수 있어요`, 7500);
+    if (first) ui.toast(`${m.n}${J(m.n, '과', '와')} 가족이 되었어요! 이제 어디든 함께 다녀요. ‘더 보기’의 ‘동물 친구’에서 머리 장식도 달아 줄 수 있어요`, 7500);
     if (at) ui.toast(inside ? `${m.n}${J(m.n, '과', '와')} 가족이 되었어요! 가까이 가서 인사해 보세요` : `${m.n}${J(m.n, '과', '와')} 가족이 되었어요! ${at.put === 'put2' ? '집 2층' : '집'}에서 기다리고 있어요`, 6500); return;
   }
   ui.toast({ home: '함께 살 집을 먼저 지어 주세요', have: '이미 함께 사는 친구예요', mute: '지금은 쉬는 중이라 입양할 수 없어요', name: '다른 이름을 지어 주세요', day: '오늘은 벌써 한 친구와 가족이 되었어요. 내일 또 만나러 와 주세요' }[m.why] || '지금은 입양할 수 없어요. 다시 해 주세요', 5500); MV.sfx('no'); draw();
@@ -72,7 +72,7 @@ const poke = p => { p.poked = clock; const it = MV.item(p.id), P = MV.PETS[p.id]
 MV.taps.push(ray => { if (MV.deco.on) return false; let best = null, bd = 1e9; pals.forEach(p => { if (!p.root.visible || !p.root.parent) return; const c = new T.Vector3(p.x, p.y + p.h * .45, p.z), d = ray.ray.distanceToPoint(c), l = c.distanceTo(ray.ray.origin); if (d < Math.max(.34, p.h * .38) && l < bd && l < 40) { bd = l; best = p; } }); if (!best || MV.over > .3) return false; poke(best); return true; });
 const TALL = { catnap: .75, puppy: 1.15, hamster: 1.2, turtle: .75, parrot: 1.75, chicks: .7, hedge: .7, ducks: .85, snail: .8, pengui: 1.15, alpaca: 1.85, piggy: .95, hive: 1.7, jelly: 2.15, fish: 1.5 };
 MV.steps.push((dt, Z, mode) => {
-  clock += dt; const own = home(), busyHome = $('b-deco').hidden === false, play = mode === 'play', big = (1 + MV.over * 1.7) * (Z.scale || 1), me = G.me, list = []; $('b-pet').hidden = !busyHome || MV.deco.on; $('b-pal').hidden = !play || busyHome || !mine(own).length;
+  clock += dt; const own = home(), busyHome = $('b-deco').hidden === false, play = mode === 'play', big = (1 + MV.over * 1.7) * (Z.scale || 1), me = G.me, list = []; $('b-pet').hidden = !busyHome || MV.deco.on; $('b-pal').hidden = !play;
   /* 데리고 다니는 친구 */
   const live = new Set(); if (play) {
     const p = show('me', net.id, me, Z, dt, big); if (p) { live.add('me'); p.root.visible = !MV.deco.hold; list.push(p); }

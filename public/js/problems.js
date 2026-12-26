@@ -104,16 +104,19 @@ const draw = () => {
     text: (x, y, t, a = '') => { const w = wide(t) / 2; see(x - w, y - 9); see(x + w, y + 9); s += tx(px(x), px(y + 5.6), t, a); return o; },
     /* 변 pq의 바깥쪽(점 c의 반대쪽)에 쓰기 */
     edge: (p, q, c, t, at = .5) => { const mx = p[0] + (q[0] - p[0]) * at, my = p[1] + (q[1] - p[1]) * at, l = Math.hypot(q[0] - p[0], q[1] - p[1]); let nx = (q[1] - p[1]) / l, ny = (p[0] - q[0]) / l; if (nx * (c[0] - mx) + ny * (c[1] - my) > 0) { nx = -nx; ny = -ny; } const d = 6 + Math.abs(nx) * wide(t) / 2 + Math.abs(ny) * 8; return o.text(mx + nx * d, my + ny * d, t); },
-    /* 각 pvq 안에 호를 그리고 크기 쓰기 */
+    /* 각 pvq를 색으로 칠하고 크기를 호 바로 옆에 쓰기. 글씨는 두 변에 닿지 않는 곳 가운데 꼭짓점에서 가장 가까운 자리에 놓고, 호는 글씨 바로 앞까지 넓힙니다.
+     * 구하는 각(?, x)은 색을 다르게 칠합니다 */
     angle: (v, p, q, t, r = 17) => {
-      const u = a => { const l = Math.hypot(a[0] - v[0], a[1] - v[1]); return [(a[0] - v[0]) / l, (a[1] - v[1]) / l]; }, a = u(p), b = u(q), m = u([v[0] + a[0] + b[0], v[1] + a[1] + b[1]]), sin = Math.sqrt((1 - (a[0] * b[0] + a[1] * b[1])) / 2), w = wide(t) / 2, far = Math.max(...[a, b].map(k => (Math.abs(k[1]) * w + Math.abs(k[0]) * 7.5 + 4) / sin), r + 4 + Math.abs(m[0]) * w + Math.abs(m[1]) * 7.5);
-      s += `<path d="M${px(v[0] + a[0] * r)} ${px(v[1] + a[1] * r)}A${r} ${r} 0 0 ${a[0] * b[1] - a[1] * b[0] > 0 ? 1 : 0} ${px(v[0] + b[0] * r)} ${px(v[1] + b[1] * r)}" stroke-width="1.8"/>`; return o.text(v[0] + m[0] * far, v[1] + m[1] * far, t);
+      const u = a => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l]; }, la = Math.hypot(p[0] - v[0], p[1] - v[1]), lb = Math.hypot(q[0] - v[0], q[1] - v[1]), a = u([p[0] - v[0], p[1] - v[1]]), b = u([q[0] - v[0], q[1] - v[1]]), m = u([a[0] + b[0], a[1] + b[1]]), z = a[0] * b[1] - a[1] * b[0], sin = Math.abs(z), thin = sin < .65 && a[0] * b[0] + a[1] * b[1] > 0, f = thin ? .88 : 1, w = wide(t) * .45 * f, h = 6.3 * f;
+      const off = k => (Math.abs(k[1]) * w + Math.abs(k[0]) * h + 3.2) / sin, A = off(b), B = off(a), c = [a[0] * A + b[0] * B, a[1] * A + b[1] * B], near = () => Math.hypot(Math.max(0, Math.abs(c[0]) - w), Math.max(0, Math.abs(c[1]) - h)); while (near() < r + 3) { c[0] += m[0]; c[1] += m[1]; }
+      const R = px(Math.max(r, Math.min(near() - 3, la * .8, lb * .8))), at = k => `${px(v[0] + k[0] * R)} ${px(v[1] + k[1] * R)}`, arc = `${at(a)}A${R} ${R} 0 0 ${z > 0 ? 1 : 0} ${at(b)}`;
+      s += `<path d="M${px(v[0])} ${px(v[1])}L${arc}Z" fill="${/^[?x]$/.test(t) ? '#a5dccd' : '#ffc08a'}" stroke="none"/><path d="M${arc}" stroke-width="1.8"/><path d="M${at(a)}L${px(v[0])} ${px(v[1])}L${at(b)}"/>`; return o.text(v[0] + c[0], v[1] + c[1], t, thin ? 'style="font-size:15px"' : '');
     },
     /* 점 v의 직각 표시. a, b는 두 변의 방향 */
     right: (v, a, b, k = 10) => { s += `<path d="M${px(v[0] + a[0] * k)} ${px(v[1] + a[1] * k)}L${px(v[0] + (a[0] + b[0]) * k)} ${px(v[1] + (a[1] + b[1]) * k)}L${px(v[0] + b[0] * k)} ${px(v[1] + b[1] * k)}" stroke-width="1.8"/>`; return o; },
     /* 바깥에 긋는 길이 표시선 */
     size: (p, q, c, t) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / l * 7, (q[1] - p[1]) / l * 7], n = [-d[1] / 7 * 4, d[0] / 7 * 4]; [[p, 1], [q, -1]].forEach(([e, k]) => { s += `<path d="M${px(e[0] + d[0] * k + n[0])} ${px(e[1] + d[1] * k + n[1])}L${px(e[0])} ${px(e[1])}L${px(e[0] + d[0] * k - n[0])} ${px(e[1] + d[1] * k - n[1])}" stroke-width="1.6"/>`; }); s += `<path d="M${px(p[0])} ${px(p[1])}L${px(q[0])} ${px(q[1])}" stroke-width="1.6"/>`; return o.edge(p, q, c, t); },
-    tick: (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[1] - p[1]) / l * 5, ny = (p[0] - q[0]) / l * 5, x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; s += `<path d="M${px(x - nx)} ${px(y - ny)}L${px(x + nx)} ${px(y + ny)}"/>`; return o; },
+    tick: (p, q, at = .5) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[1] - p[1]) / l * 5, ny = (p[0] - q[0]) / l * 5, x = p[0] + (q[0] - p[0]) * at, y = p[1] + (q[1] - p[1]) * at; s += `<path d="M${px(x - nx)} ${px(y - ny)}L${px(x + nx)} ${px(y + ny)}"/>`; return o; },
     end: () => { const w = Math.ceil(x1 - x0 + 12), h = Math.ceil(y1 - y0 + 12); return svg(w, h, `<g transform="translate(${px(6 - x0)} ${px(6 - y0)})">${s}</g>`); },
   };
   return o;
@@ -121,8 +124,8 @@ const draw = () => {
 const fit = (w, h, W = 220, H = 122) => Math.min(W / w, H / h), rad = d => d * Math.PI / 180, cm = v => `${v} cm`;
 /* 두 각이 a°(위), b°(왼쪽 아래)인 삼각형. 나머지 각이 ? */
 const figTri = (a, b) => { const c = 180 - a - b, x = Math.sin(rad(c)) * Math.cos(rad(b)) / Math.sin(rad(a)), y = Math.sin(rad(c)) * Math.sin(rad(b)) / Math.sin(rad(a)), k = fit(Math.max(1, x) - Math.min(0, x), y, 230, 148), P = [x * k, -y * k], Q = [0, 0], R = [k, 0]; return draw().line([Q, R, P], sh).angle(P, Q, R, `${a}°`).angle(Q, R, P, `${b}°`).angle(R, P, Q, '?').end(); };
-/* 꼭대기의 각이 t°인 이등변삼각형. 밑각이 ? */
-const figIso = t => { const w = 2 * Math.tan(rad(t / 2)), k = fit(w, 1, 230, 155), P = [0, -k], Q = [-w * k / 2, 0], R = [w * k / 2, 0]; return draw().line([Q, R, P], sh).tick(P, Q).tick(P, R).angle(P, Q, R, `${t}°`).angle(Q, R, P, '?').end(); };
+/* 꼭대기의 각이 t°인 이등변삼각형. 밑각이 ?. 꼭대기가 뾰족하면 같은 길이 표시를 아래로 내려 글씨와 겹치지 않게 */
+const figIso = t => { const w = 2 * Math.tan(rad(t / 2)), k = fit(w, 1, 230, 155), P = [0, -k], Q = [-w * k / 2, 0], R = [w * k / 2, 0]; return draw().line([Q, R, P], sh).tick(P, Q, t < 40 ? .74 : .5).tick(P, R, t < 40 ? .74 : .5).angle(P, Q, R, `${t}°`).angle(Q, R, P, '?').end(); };
 const figPara = (b, h) => { const e = Math.min(h * .4, b * .3), k = fit(b + e, h), A = [0, 0], B = [b * k, 0], C = [(b + e) * k, -h * k], D = [e * k, -h * k], F = [e * k, 0]; return draw().line([A, B, C, D], sh).line([D, F], '', 1).right(F, [1, 0], [0, -1]).edge(A, B, D, cm(b)).edge(D, F, A, cm(h), .52).end(); };
 const figTrap = (a, b, h) => { const e = (b - a) * .4, k = fit(b, h), A = [0, 0], B = [b * k, 0], C = [(e + a) * k, -h * k], D = [e * k, -h * k], F = [e * k, 0]; return draw().line([A, B, C, D], sh).line([D, F], '', 1).right(F, [1, 0], [0, -1]).edge(A, B, D, cm(b)).edge(D, C, A, cm(a)).edge(D, F, A, cm(h), .55).end(); };
 const figTriH = (b, h) => { const e = b * .34, k = fit(b, h, 220, 134), A = [0, 0], B = [b * k, 0], C = [e * k, -h * k], F = [e * k, 0]; return draw().line([A, B, C], sh).line([C, F], '', 1).right(F, [1, 0], [0, -1]).edge(A, B, C, cm(b)).edge(C, F, A, cm(h), .72).end(); };
