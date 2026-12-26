@@ -92,6 +92,12 @@ MV.buildSea = opt => {
 };
 
 /* ---------- 바다 지도 그림 ---------- */
+/* 오늘의 섬에 뜨는 열기구(today.js)를 지도에도 작게 그립니다. (x, z)는 바구니의 자리 */
+const balloon = (g, x, z) => {
+  g.save(); g.translate(x, z); g.scale(1.15, 1.15); g.strokeStyle = '#8a5a3c'; g.lineWidth = .1; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(s * .3, -.5); g.lineTo(s * .62, -1.35); g.stroke(); });
+  const body = () => { g.beginPath(); g.arc(0, -2.4, 1.35, PI * .86, PI * .14); g.quadraticCurveTo(.95, -1.5, .5, -1.1); g.lineTo(-.5, -1.1); g.quadraticCurveTo(-.95, -1.5, -1.23, -1.83); g.closePath(); }; body(); g.fillStyle = '#fffaf0'; g.fill(); g.save(); body(); g.clip(); g.fillStyle = '#e8604c'; [-1.35, -.32, .71].forEach((u, i) => { g.beginPath(); g.ellipse(u + .32, -2.4, i === 1 ? .32 : .36, 1.6, 0, 0, 7); g.fill(); }); g.restore(); body(); g.strokeStyle = '#17414a'; g.lineWidth = .13; g.stroke();
+  g.fillStyle = '#b8763c'; g.beginPath(); g.roundRect(-.42, -.6, .84, .66, .16); g.fill(); g.stroke(); g.restore();
+};
 MV.seaX = (x, n) => { const o = MV.seaBox(n); return 50 + (x - o.xc) * 50 / o.span; }; MV.seaZ = (z, n) => { const o = MV.seaBox(n); return 50 + (z - o.zc) * 50 / o.span; };
 MV.drawSea = (cv, n, homes, here) => {
   const g = cv.getContext('2d'), o = MV.seaBox(n), k = cv.width / 2 / o.span; g.setTransform(1, 0, 0, 1, 0, 0); const bg = g.createRadialGradient(cv.width / 2, cv.width / 2, 0, cv.width / 2, cv.width / 2, cv.width * .75); bg.addColorStop(0, '#9adcec'); bg.addColorStop(1, '#6fbfd8'); g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.width); g.setTransform(k, 0, 0, k, (o.span - o.xc) * k, (o.span - o.zc) * k); g.lineCap = g.lineJoin = 'round';
@@ -99,10 +105,11 @@ MV.drawSea = (cv, n, homes, here) => {
   /* 섬이 놓인 순서를 잇는 나선 */
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .22; g.setLineDash([.1, .75]); g.beginPath(); for (let t = 1; t <= n; t += .02) { const r = 10.4 * Math.sqrt(Math.max(0, t - 1 + .9 * Math.min(1, t - 1))), a = (t - 1) * GOLD + .55; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); g.setLineDash([]);
   for (let i = 1; i <= n; i++) {
-    const D = MV.design(i), [x, z] = MV.seaAt(i), S = MV.scape(i), snowy = S.snow > .9, land = snowy ? '#eef5fc' : S.land[1], ring = (d, c, dy = 0) => { g.beginPath(); for (let j = 0; j <= 90; j++) { const a = j * 4 * PI / 180, r = (D.R(a) + d) * IS; g.lineTo(x + Math.cos(a) * r, z + dy + Math.sin(a) * r); } g.closePath(); g.fillStyle = c; g.fill(); }; if (i === here) { ring(16, 'rgba(255,201,77,.6)'); } else if (i === MV.todayIsle?.()) { ring(16, 'rgba(232,96,76,.55)'); } ring(7, 'rgba(255,255,255,.5)'); ring(1, '#d9b877', .22); ring(1, '#f8e3b0'); ring(-3.4, land); ring(-9, MV.isle(i).c + (i === 1 ? '55' : '66'));
+    const D = MV.design(i), [x, z] = MV.seaAt(i), S = MV.scape(i), snowy = S.snow > .9, land = snowy ? '#eef5fc' : S.land[1], ring = (d, c, dy = 0) => { g.beginPath(); for (let j = 0; j <= 90; j++) { const a = j * 4 * PI / 180, r = (D.R(a) + d) * IS; g.lineTo(x + Math.cos(a) * r, z + dy + Math.sin(a) * r); } g.closePath(); g.fillStyle = c; g.fill(); }; const hot = i === MV.todayIsle?.(); if (hot) ring(i === here ? 24 : 18, 'rgba(226,82,60,.75)'); if (i === here) ring(hot ? 13 : 16, 'rgba(255,201,77,.75)'); ring(7, 'rgba(255,255,255,.5)'); ring(1, '#d9b877', .22); ring(1, '#f8e3b0'); ring(-3.4, land); ring(-9, MV.isle(i).c + (i === 1 ? '55' : '66'));
     g.strokeStyle = '#f6e2b0'; g.lineWidth = .3; g.beginPath(); g.arc(x, z, 1.84, 0, 7); g.stroke(); g.fillStyle = '#f8ebca'; g.beginPath(); g.arc(x, z, 1.3, 0, 7); g.fill(); g.fillStyle = '#b07a4a'; g.fillRect(x - .16, z + D.R(PI / 2) * IS - .1, .32, 1.1); g.save(); g.translate(x, z + .25); g.scale(.115, .115); MV.shopIcon(g, i); g.restore();
     if (D.look) { g.save(); g.translate(x + D.mark[0] * IS, z + D.mark[1] * IS); g.scale(.16, .16); D.look.icon(g); g.restore(); }
     D.PLOTS.forEach(p => { const h = homes.get(MV.lotId(i, p.id)); g.save(); g.translate(x + p.x * IS, z + p.z * IS + .35); g.scale(.17, .17); if (h) MV.homeIcon(g, 0, 0, h.h); else { g.fillStyle = 'rgba(255,253,244,.75)'; g.beginPath(); g.roundRect(-2.6, -3.4, 5.2, 4, .8); g.fill(); } g.restore(); });
+    if (hot) balloon(g, x + D.R(0) * IS * .78, z - D.R(-PI / 2) * IS * .62);
   }
 };
 })();

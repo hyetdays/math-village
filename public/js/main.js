@@ -292,7 +292,7 @@ let marksOn = false; const drawMarks = () => {
 /* 바다에서 섬 위에 붙는 이름 */
 const flags = []; let flagsOn = false; const drawFlags = () => {
   const on = !!me.zone.sea; if (!on && !flagsOn) return; flagsOn = on; if (!on) { flags.forEach(f => place(f, 0, 0, 0, false)); return; }
-  sea.isles.forEach((I, n) => { const f = flags[n - 1] ||= (() => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { d, on: false }; })(), t = MV.isle(n).n, mine = net.me.home?.plot && MV.isleOf(net.me.home.plot) === n, c = `mark place${me.trip?.n === n ? ' to' : ''}`; if (f.t !== t + mine) { f.t = t + mine; f.d.textContent = mine ? `${t} (내 집)` : t; } if (f.d.className !== c) f.d.className = c; place(f, I.x, zoom > 2 ? .4 : 2.3, I.z - (zoom > 2 ? I.r + .6 : 0), true); }); flags.forEach((f, i) => { if (!sea.isles.has(i + 1)) place(f, 0, 0, 0, false); });
+  sea.isles.forEach((I, n) => { const f = flags[n - 1] ||= (() => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { d, on: false }; })(), t = MV.isle(n).n, mine = net.me.home?.plot && MV.isleOf(net.me.home.plot) === n, c = `mark place${me.trip?.n === n ? ' to' : ''}`; const hot = n === MV.todayIsle?.(), k = [mine && '내 집', hot && '오늘의 섬'].filter(Boolean).join(', '); if (f.t !== t + k) { f.t = t + k; f.d.textContent = k ? `${t} (${k})` : t; f.d.toggleAttribute('data-today', hot); } if (f.d.className !== c) f.d.className = c; place(f, I.x, zoom > 2 ? .4 : 2.3, I.z - (zoom > 2 ? I.r + .6 : 0), true); }); flags.forEach((f, i) => { if (!sea.isles.has(i + 1)) place(f, 0, 0, 0, false); });
 };
 
 /* ---------- 한 걸음 ---------- */
