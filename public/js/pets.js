@@ -23,5 +23,10 @@ for (const id in MV.PETS) { const it = MV.item(id); if (it) { it.pet = MV.PETS[i
 /* 이름이 있으면 이름, 없으면 종류 */
 MV.petName = (h, id) => h?.pets?.[id]?.n || MV.item(id).n;
 /* 집에서 비어 있는 자리 찾기: 1층 가운데부터, 없으면 2층. { put: 'put' 또는 'put2', x, z } 또는 null */
-MV.petSpot = (h, id) => { for (const [put, floor] of [['put', 1], ['put2', 2]]) { if ((h[put] || []).length >= MV.MAX_PUT) continue; const s = MV.freeSpot(h, floor, id); if (s) return { put, x: s[0], z: s[1] }; } return null; };
+/* 집 안을 돌아다니는 친구들. r: 몸 크기, v: 걷는 빠르기(m/초), flat: 자리가 납작해서 사람이 밟고 지나갈 수 있음. 여기에 없는 꿀벌, 해파리, 금붕어는 제집에서 지냅니다 */
+MV.ROAM = { catnap: { r: .27, v: .65, flat: 1 }, puppy: { r: .28, v: 1, flat: 1 }, hamster: { r: .36, v: .85 }, turtle: { r: .3, v: .3, flat: 1 }, parrot: { r: .3, v: .8 }, chicks: { r: .3, v: .55, flat: 1 }, hedge: { r: .25, v: .45, flat: 1 }, ducks: { r: .34, v: .5 }, snail: { r: .28, v: .5, flat: 1 }, pengui: { r: .26, v: .5, flat: 1 }, alpaca: { r: .36, v: .55, flat: 1 }, piggy: { r: .28, v: .6, flat: 1 } };
+MV.petSpot = (h, id) => {
+  for (const [put, floor] of [['put', 1], ['put2', 2]]) {
+    if ((h[put] || []).length >= MV.MAX_PUT) continue; const near = h[put].filter(p => MV.PETS[p[0]]), s = MV.freeSpot(h, floor, id, ([x, z], W, D) => .35 * Math.min(W / 2 - Math.abs(x), D / 2 + z) - Math.min(2.6, ...near.map(p => Math.hypot(p[1] - x, p[2] - z)))); if (s) return { put, x: s[0], z: s[1] };   // 동물끼리 한 줄로 붙지 않게, 되도록 벽 가까이에
+  } return null; };
 })();

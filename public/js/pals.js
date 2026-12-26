@@ -70,4 +70,18 @@ MV.Follow = class {
   }
   drop() { this.root.removeFromParent(); this.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.material !== MV.paint()) o.material.dispose(); } }); }
 };
+/* 집 안을 돌아다니는 친구. x, z, ry에 앞장선 친구를 놓으면 나머지(병아리, 아기 오리)는 지나온 길을 따라갑니다 */
+MV.Stroll = class {
+  constructor(id, look) { this.id = id; this.look = MV.petLookKey(look); this.pal = MV.makePal(id, look); this.h = this.pal.h; this.root = new T.Group(); this.pal.m.forEach(m => this.root.add(m.g)); this.poked = -99; this.v = 0; }
+  set(x, z, ry) { Object.assign(this, { x, z, ry }); this.trail = Array.from({ length: 30 }, (_, i) => ({ x: x - S(ry) * i * .1, z: z - K(ry) * i * .1 })); this.pal.m.forEach(m => { m.at = null; m.v = 0; }); }
+  behind(d) { return MV.Follow.prototype.behind.call(this, d); }
+  draw(dt, t, Z) {
+    const L = this.trail; if (Math.hypot(L[1].x - this.x, L[1].z - this.z) > .1) { L.unshift({ x: this.x, z: this.z }); if (L.length > 50) L.length = 50; } else L[0] = { x: this.x, z: this.z };
+    const u = t - this.poked, b0 = this.pal.m[0].back; this.pal.m.forEach((m, i) => {
+      let x = this.x, z = this.z, ry = this.ry, v = this.v; if (i) { const p = this.behind(m.back - b0), a = m.at ||= { x: p.x, z: p.z, ry }, k = 1 - Math.exp(-dt * 7), ox = a.x, oz = a.z; a.x = lerp(a.x, p.x, k); a.z = lerp(a.z, p.z, k); m.v = lerp(m.v || 0, dt ? Math.hypot(a.x - ox, a.z - oz) / dt : 0, 1 - Math.exp(-dt * 10)); v = m.v < .05 ? 0 : m.v; a.ry = angLerp(a.ry, v > .2 ? Math.atan2(a.x - ox, a.z - oz) : ry, 1 - Math.exp(-dt * 6)); const s = m.side * .55; x = a.x + K(a.ry) * s; z = a.z - S(a.ry) * s; ry = a.ry; }
+      m.g.position.set(x, Z.ground(x, z), z); m.g.rotation.y = ry; m.step(t, v, u, dt);
+    });
+  }
+  drop() { MV.Follow.prototype.drop.call(this); }
+};
 })();

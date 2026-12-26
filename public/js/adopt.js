@@ -83,10 +83,10 @@ MV.steps.push((dt, Z, mode) => {
   pals.forEach((p, k) => { if (live.has(k)) return; if (k !== 'me' && !G.others.has(k)) { p.drop(); pals.delete(k); } else p.root.removeFromParent(); });
   /* 이름표: 데리고 다니는 친구와 집에서 쉬는 친구. 가까이 있을 때만 보입니다 */
   const L = []; list.forEach(p => { p.tag = null; if (p.name && !MV.deco.on && MV.over < .3 && Math.hypot(me.x - p.x, me.z - p.z) < 7) L.push([p.name, p.x, p.y + p.h * big, p.z, p]); });
-  const h = play && Z.plot ? Z.home : null; if (h && !MV.deco.on) h[Z.K.put].forEach(q => { const n = h.pets?.[q[0]]?.n; if (n && Math.hypot(me.x - q[1], me.z - q[2]) < 4.2) L.push([n, q[1], TALL[q[0]] || 1, q[2], null]); });
+  const h = play && Z.plot ? Z.home : null; if (h && !MV.deco.on) { const out = (MV.homePets?.() || []).filter(p => !p.rest && p.s); h[Z.K.put].forEach(q => { const n = h.pets?.[q[0]]?.n, o = out.find(p => p.id === q[0]), x = o ? o.x : q[1], z = o ? o.z : q[2]; if (n && Math.hypot(me.x - x, me.z - z) < 4.2) L.push([n, x, o ? o.s.h : TALL[q[0]] || 1, z, null]); }); }
   for (let i = 0; i < Math.max(L.length, tags.length); i++) { const e = L[i], t = tags[i] ||= Object.assign(G.tag('', 'pet'), { on: false }); if (!e) { G.place(t, 0, 0, 0, false); continue; } if (t.b.textContent !== e[0]) t.b.textContent = e[0]; if (e[4]) e[4].tag = t; const say = e[4] && e[4].hush > clock ? MV.PETS[e[4].id].cry : ''; if ((t.p.hidden ? '' : t.p.textContent) !== say) t.say(say); G.place(t, e[1], e[2], e[3], true); }
   /* 28번 판의 잘못으로 캐릭터 모습이 지워졌고 되돌릴 수 없던 사람에게 한 번 알립니다 */
-  if (net.me.lost && mode === 'play' && !ui.busy() && (sorry += dt) > 1.5) { net.me.lost = 0; ui.toast('업데이트 중에 캐릭터 모습이 지워졌어요. 미안해요! 옷 모양 단추를 누르면 다시 고를 수 있어요', 9000); return; }
+  if (net.me.lost && mode === 'play' && !ui.busy() && (sorry += dt) > 1.5) { net.me.lost = 0; ui.toast('업데이트 중에 캐릭터 모습이 지워졌어요. 미안해요! ‘더 보기’의 ‘캐릭터 바꾸기’에서 다시 고를 수 있어요', 9000); return; }
   /* 동물을 소품으로 샀던 사람에게 돌려받은 점수를 한 번 알립니다. 새로 생긴 것은 ‘새 소식’ 창(news.js)이 알립니다 */
   if (told || mode !== 'play' || !net.id || ui.busy() || MV.deco.on || Z.sea || $('toast').classList.contains('on') || MV.newcomer?.()) return; if ((stay += dt) < 5) return; told = true; try { localStorage.setItem(KEY, '1'); } catch {}
   const m = home(), all = mine(m), old = all.filter(id => !m.pets?.[id]?.d); if (!old.length) return; const sum = old.reduce((s, id) => s + MV.PETS[id].was * m.own[id], 0); ui.toast(`동물은 이제 사고파는 소품이 아니라 가족이에요! 냈던 ${sum.toLocaleString('ko-KR')}점은 지갑에 돌려드렸어요. 이름을 지어 주세요`, 8000); MV.sfx('ok');

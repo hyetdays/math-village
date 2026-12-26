@@ -68,7 +68,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
   const things = new T.Group(); scene.add(things); const skyM = new T.MeshBasicMaterial({ color: '#a9defa' });
   const mark = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#2ec4a6', transparent: true, opacity: .5, depthWrite: false })); mark.visible = false; scene.add(mark); let ghost = null;
   const Z = {
-    id: (floor === 2 ? 'u' : 'h') + plot, plot, floor, K, name: '', get bay() { return two ? BAY : 0; }, get foot() { return { x: W / 2 + BAY / 2, z: zs + .95, ry: 0 }; }, scene, solids: [], spots: [], seats: [], owner: null, get home() { return home; }, get size() { return [W, D]; },
+    id: (floor === 2 ? 'u' : 'h') + plot, plot, floor, K, name: '', get bay() { return two ? BAY : 0; }, get foot() { return { x: W / 2 + BAY / 2, z: zs + .95, ry: 0 }; }, scene, solids: [], spots: [], seats: [], pets: [], owner: null, get home() { return home; }, get size() { return [W, D]; },
     spawn: { x: 0, z: 2, ry: PI }, ground: (x, z) => !two || x < W / 2 ? 0 : floor === 2 ? -UPH * clamp((z - hz) / 4.4, 0, 1) : UPH * clamp((zs - z) / (zs - zt), 0, 1), bound: p => { p.z = Math.min(p.z, D / 2 - .1); },
     door: p => two && p.x > W / 2 + .2 && (floor === 2 ? p.z > hz + 1.1 : p.z < zt + .7) ? (floor === 2 ? 'h' : 'u') + plot : floor === 1 && Math.abs(p.x) < 1 && p.z > D / 2 - .5 ? 'v' : null, doorAt: { x: 0, z: D / 2 },
     light: hour => { const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.85, 1.4, d.glow); amb.intensity = lerp(2.2, 1.95, d.glow); },
@@ -130,10 +130,10 @@ MV.buildHome = (plot, opt, floor = 1) => {
     Z.spots.push({ x, z: it.wall ? -D / 2 + .5 : z, r: it.wall ? 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: it.pet ? it.pet.act(MV.petName(home, it.id)) : o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; const t = typeof o.say === 'function' ? o.say() : o.say[s.n % o.say.length], nm = it.pet && home.pets?.[it.id]?.n; MV.ui.toast(nm ? `${nm}: ${t}` : t, 5500); MV.play(o.snd || []); } });
   };
   const fill = () => {
-    items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0;
+    items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0; Z.pets = [];
     Z.solids.push({ x0: -20, x1: -W / 2, z0: -20, z1: 20 }, { x0: X1, x1: 20, z0: -20, z1: 20 }, { x0: -20, x1: 20, z0: -20, z1: -D / 2 }); if (floor === 1) Z.solids.push({ x0: -20, x1: -1.05, z0: D / 2, z1: 20 }, { x0: 1.05, x1: 20, z0: D / 2, z1: 20 }); if (two) Z.solids.push(floor === 1 ? { x0: W / 2 - .05, x1: W / 2 + .1, z0: -20, z1: zs + .1 } : { x0: W / 2 - .05, x1: W / 2 + .1, z0: hz, z1: 20 });
     home[K.put].forEach(([id, x, z, r]) => {
-      const it = MV.item(id), m = MV.makeItem(id, MV.petLookOf(home, id)); place(m, it, x, z, r); things.add(m); items.push(m); alive(it, m, x, z, r); if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
+      const it = MV.item(id), m = MV.makeItem(id, MV.petLookOf(home, id)); place(m, it, x, z, r); things.add(m); items.push(m); alive(it, m, x, z, r); if (MV.ROAM?.[id]) { Z.pets.push({ id, x, z, r, m }); if (MV.ROAM[id].flat) return; } if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
       const [w, d] = size(it, r), tiny = id === 'cushion' || it.soft || (it.fit !== undefined && MV.FITS[it.fit].soft); if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
       (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, reach: it.reach, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
     });
@@ -148,10 +148,10 @@ MV.refit = (h, k) => {
 };
 
 /* 방에 들어가 보지 않고 빈 자리 찾기(바닥에 놓는 것만). 가운데에서 가까운 곳부터 봅니다. */
-MV.freeSpot = (h, floor, id) => {
+MV.freeSpot = (h, floor, id, rank = p => Math.hypot(...p)) => {
   const M = MV.HOMES[h.k], room = floor === 2 ? M.up : M.room, list = (floor === 2 ? h.put2 : h.put) || [], it = MV.item(id); if (!room) return null; const [W, D] = room, e = .02, w = it.w, d = it.d, c = [];
   for (let x = -Math.floor(W / 2 * 4) / 4; x <= W / 2; x += .25) for (let z = -Math.floor(D / 2 * 4) / 4; z <= D / 2; z += .25) { if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e || (floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) || (M.up && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < -D / 2 + 1.5 : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3))) continue; c.push([x, z]); }
-  return c.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).find(([x, z]) => !list.some(p => { const o = MV.item(p[0]); if (o.wall || o.rug) return false; const [a, b] = size(o, p[3]); return Math.abs(p[1] - x) < (a + w) / 2 - e && Math.abs(p[2] - z) < (b + d) / 2 - e; })) || null;
+  return c.map(p => [p, rank(p, W, D)]).sort((a, b) => a[1] - b[1]).map(e => e[0]).find(([x, z]) => !list.some(p => { const o = MV.item(p[0]); if (o.wall || o.rug) return false; const [a, b] = size(o, p[3]); return Math.abs(p[1] - x) < (a + w) / 2 - e && Math.abs(p[2] - z) < (b + d) / 2 - e; })) || null;
 };
 
 /* ---------- 작은 그림 ---------- 가게와 집 짓기 창에 쓰는 3D 미리 보기 */
