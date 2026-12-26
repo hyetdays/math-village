@@ -9,7 +9,7 @@ MV.sellAsk = (id, before = null, one = false) => { S = { id, before, one, n: 1, 
 const draw = () => {
   if (!S || ui.busy() !== 'sell') return; const it = MV.item(S.id), max = S.one ? 1 : Math.max(1, MV.canSell(S.id)), p = MV.sellPrice(it); S.n = Math.min(S.n, max);
   $('sl-pic').src = MV.itemShot(S.id); $('sl-n').textContent = it.n; $('sl-p').textContent = `산 값 ${won(it.p)}의 반인 ${won(p)}을 돌려받아요`; $('sl-num').hidden = max < 2; $('sl-c').textContent = `${S.n}개`; $('sl-less').disabled = S.n < 2 || S.wait; $('sl-more').disabled = S.n >= max || S.wait; $('sl-all').disabled = S.n >= max || S.wait;
-  $('sl-tip').textContent = MV.canBuy(it) ? `다시 사려면 ${won(it.p)}을 모두 내야 해요.` : `지금은 가게에 없는 계절 상품이에요. 팔면 ${it.s[0]}월이 될 때까지 다시 살 수 없어요.`;
+  $('sl-tip').textContent = MV.canBuy(it) ? `다시 사려면 ${won(it.p)}을 모두 내야 해요.` : it.s[0] > 12 ? '새해 잔치에서만 받을 수 있는 소품이라, 팔면 다시 구할 수 없어요.' : `지금은 가게에 없는 계절 상품이에요. 팔면 ${it.s[0]}월이 될 때까지 다시 살 수 없어요.`;
   $('sl-go').disabled = S.wait; $('sl-go').textContent = S.wait ? '파는 중이에요' : `${won(p * S.n)} 받고 팔기`;
 };
 $('sl-less').onclick = () => { S.n--; draw(); }; $('sl-more').onclick = () => { S.n++; draw(); }; $('sl-all').onclick = () => { S.n = 99; draw(); }; $('sl-no').onclick = () => ui.close();

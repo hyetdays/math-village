@@ -14,7 +14,7 @@ MV.season = (m = MV.month()) => m > 2 && m < 6 ? 'spring' : m > 5 && m < 9 ? 'su
 MV.inMonths = (s, m) => !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]);
 MV.onSale = (it, m = MV.month()) => MV.inMonths(it.s, m);
 /* 이번 계절 상품인데 아직 나오지 않은 것 */
-MV.soon = (it, m = MV.month()) => !!it.s && !MV.onSale(it, m) && MV.season(it.s[0]) === MV.season(m);
+MV.soon = (it, m = MV.month()) => !!it.s && it.s[0] < 13 && !MV.onSale(it, m) && MV.season(it.s[0]) === MV.season(m);
 MV.isNew = (it, m = MV.month()) => !!it.s && it.s[0] === m;
 if (!T) return;
 const { Kit, ball, cone, cyl, caps, torus, rbox } = MV;

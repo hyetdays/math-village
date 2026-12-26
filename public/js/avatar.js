@@ -135,7 +135,7 @@ class Avatar {
     this.legL.rotation.x = lerp(s * .95 * k, -1.45, st); this.legR.rotation.x = lerp(-s * .95 * k, -1.45, st);
     this.armL.rotation.x = -s * .8 * k; this.armR.rotation.x = s * .8 * k;
     this.armL.rotation.z = -.34 - k * .1; this.armR.rotation.z = .34 + k * .1;
-    let y = Math.abs(Math.cos(this.phase)) * .07 * k + Math.sin(this.t * 2.1) * .008, tilt = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
+    let y = Math.abs(Math.cos(this.phase)) * .07 * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
     if (this.cup) { this.armR.rotation.x = -1.25 + s * .08 * k; this.armR.rotation.z = -.12; }
     this.readK = lerp(this.readK, this.reading ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.book) { this.armL.rotation.x = -1.3; this.armL.rotation.z = .42; if (!this.cup) { this.armR.rotation.x = -1.3; this.armR.rotation.z = -.42; } }
@@ -144,11 +144,12 @@ class Avatar {
       if (u > end && !st2) this.emote(null);
       else if (this.emo === 'wave') { const a = this.cup ? this.armL : this.armR, d = this.cup ? -1 : 1; a.rotation.x = lerp(a.rotation.x, 0, f); a.rotation.z = lerp(a.rotation.z, d * (2.6 + Math.sin(u * 14) * .32), f); }
       else if (this.emo === 'jump') { y += (st2 ? 1 : Math.abs(Math.sin(u * 7.4))) * .34 * f; if (!this.cup) this.armR.rotation.z = lerp(.34, 2.5, f); this.armL.rotation.z = lerp(-.34, -2.5, f); }
+      else if (this.emo === 'bow') { const e = Math.sin(Math.min(1, u / .5) * Math.PI / 2) * f; bow = 1.12 * e; [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { if (d > 0 && this.cup) return; a.rotation.x = lerp(a.rotation.x, -1.15, f); a.rotation.z = lerp(a.rotation.z, d * -.42, f); }); }
       else if (this.emo === 'think') { tilt = .24 * f; const a = this.cup ? this.armL : this.armR; a.rotation.x = lerp(a.rotation.x, -2.15, f); a.rotation.z = lerp(a.rotation.z, this.cup ? .35 : -.35, f); }
       else if (this.emo === 'heart') { [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { a.rotation.x = lerp(a.rotation.x, -.25, f); a.rotation.z = lerp(a.rotation.z, d * 2.55, f); }); tilt = Math.sin(u * 5) * .08 * f; }
       else if (this.emo === 'water') { this.armR.rotation.x = lerp(this.armR.rotation.x, -1.35, f); this.armR.rotation.z = lerp(this.armR.rotation.z, .1, f); if (this.can) this.can.rotation.x = lerp(1.35, 1.95 + Math.sin(u * 9) * .06, f); }
     }
-    this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st);
+    this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st) + bow;
     this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 + this.readK * .2;
     this.blink -= dt; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3.6;
     this.eyes.scale.y = this.blink < .13 ? .12 : 1;

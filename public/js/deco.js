@@ -51,7 +51,7 @@ MV.seasonGoods = f => { const l = MV.ITEMS.filter(i => i.s && (!f || f(i))), a =
 MV.seasonNote = () => { return el('p', 'note', `${MV.SEASONS[MV.season()].m[1]}월까지만 팔아요. 산 것은 계속 쓸 수 있어요.`); };
 MV.seasonMark = (b, it) => { if (MV.soon(it)) { b.disabled = true; b.classList.add('soon'); b.lastChild.className = ''; b.lastChild.textContent = `${it.s[0]}월에 나와요`; } else if (MV.isNew(it) || MV.fresh(it)) b.append(el('i', 'new', '새 상품')); };
 /* 주소로 다른 계절을 미리 보는 중이면 살 수 없습니다 */
-MV.canBuy = it => MV.inMonths(it.s, MV.monthOf(Date.now() + MV.clockGap)); MV.notNow = it => `${it.s[0]}월부터 ${it.s[1]}월까지만 파는 상품이에요`;
+MV.canBuy = it => MV.inMonths(it.s, MV.monthOf(Date.now() + MV.clockGap)); MV.notNow = it => it.s[0] > 12 ? '새해 잔치에서만 받을 수 있는 소품이에요' : `${it.s[0]}월부터 ${it.s[1]}월까지만 파는 상품이에요`;
 const draw = () => {
   const h = home(), cash = net.cash(); if (!h) return; [...$('dc-tabs').children].forEach((b, i) => { const key = TABS[i][0]; b.setAttribute('aria-pressed', key === cat); if (key === 'bag') b.textContent = `보관함 ${bag().reduce((s, x) => s + MV.stock(h, x.id), 0)}`; if (key === 's') b.textContent = `${MV.SEASONS[MV.season()].n} 상품`; });
   const L = $('dc-list'), list = cat === 'bag' ? bag() : cat === 's' ? MV.seasonGoods() : MV.ITEMS.filter(i => i.c === cat || (cat === 4 && i.s && i.paper && h.own[i.id])).sort((a, b) => MV.fresh(b) - MV.fresh(a)); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());

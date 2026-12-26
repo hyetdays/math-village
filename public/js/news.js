@@ -18,6 +18,6 @@ $('nw-ok').onclick = () => ui.close(); $('nw-open').onclick = () => MV.news();
 /* 들어온 뒤 다른 창(출석 도장, 놀이 방법)이 닫히고 조용해지면 띄웁니다. 처음 온 사람(점수도 집도 없고, 전에 논 흔적도 없음)에게는 모든 것이 새것이라 띄우지 않습니다 */
 let on = false, quiet = 0; MV.steps.push((dt, Z, mode) => {
   if (mode !== 'play') { on = false; quiet = 0; return; } if (!on) { on = true; if (!seen && !net.me.pt && !net.me.home) mark(); } if (seen >= TOP) return;
-  if (ui.busy() || MV.deco.on || Z.sea || !net.att || net.me.lost) { quiet = 0; return; } if ((quiet += dt) < 1.8) return; const l = fit(N.filter(n => n.v > seen)); if (!l.length) { mark(); return; } $('nw-s').textContent = '그동안 이런 것이 새로 생겼어요!'; open(l); MV.sfx('ok');
+  if (ui.busy() || MV.deco.on || Z.sea || !net.att || net.me.lost) { quiet = 0; return; } if ((quiet += dt) < 1.8) return; const l = fit(N.filter(n => n.v > seen && !n.quiet)); if (!l.length) { mark(); return; } $('nw-s').textContent = '그동안 이런 것이 새로 생겼어요!'; open(l); MV.sfx('ok');
 });
 })();

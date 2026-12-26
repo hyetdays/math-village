@@ -7,7 +7,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromE
 
 /* ---------- 숨기기 ---------- 이 기기에만 적어 둡니다. 상대방에게는 알리지 않습니다. */
 MV.hidden = id => Object.hasOwn(hid, id);
-const hide = (id, n, on) => { if (on) hid[id] = n; else delete hid[id]; save(); MV.game.redoPeers(); MV.guestAgain?.(); };
+const hide = (id, n, on) => { if (on) hid[id] = n; else delete hid[id]; save(); MV.game.redoPeers(); MV.guestAgain?.(); MV.wishAgain?.(); };
 
 /* ---------- 사람 창 ---------- note: 방명록 글에서 열었으면 그 글 */
 let P = null, why = -1, from = null;
@@ -18,7 +18,7 @@ const draw = () => {
   if (!P || ui.busy() !== 'person') return; const h = MV.hidden(P.id); $('ps-h').textContent = P.n; $('ps-q').hidden = !P.note; $('ps-q').textContent = P.note?.msg || ''; $('ps-hide').textContent = h ? '다시 보기' : '숨기기'; $('ps-hp').textContent = h ? '지금은 내 화면에서 보이지 않아요. 다시 보기를 누르면 전처럼 보여요.' : '캐릭터와 하는 말, 방명록 글이 내 화면에서 안 보여요. 상대방에게는 알리지 않아요.';
   [...$('ps-why').children].forEach((b, i) => b.setAttribute('aria-pressed', i === why)); $('ps-go').disabled = why < 0 || P.wait; $('ps-go').textContent = P.wait ? '보내는 중' : '신고 보내기';
 };
-const done = () => { if (from === 'people') $('b-people').click(); else if (from === 'guest' && MV.guestAgain?.(true)) return; else ui.close(); };
+const done = () => { if (from === 'people') $('b-people').click(); else if (from === 'guest' && MV.guestAgain?.(true)) return; else if (from === 'wish' && MV.wishAgain?.(true)) return; else ui.close(); };
 $('ps-hide').onclick = () => { const { id, n } = P, on = !MV.hidden(id); hide(id, n, on); done(); ui.toast(on ? `${n}의 모습과 말을 숨겼어요. 사람 목록에서 다시 볼 수 있어요` : `이제 ${n}의 모습과 말이 다시 보여요`, 5000); };
 $('ps-form').onsubmit = e => { e.preventDefault(); if (!P || why < 0 || P.wait) return; if (!net.report(P.id, why, P.note?.k)) { ui.toast(net.why, 5000); return; } P.wait = true; draw(); const p = P; setTimeout(() => { if (!p.wait) return; p.wait = false; net.forget('report'); if (P === p) draw(); ui.toast('연결이 느려서 신고를 보내지 못했어요. 다시 눌러 주세요', 6000); }, 25000); };
 
