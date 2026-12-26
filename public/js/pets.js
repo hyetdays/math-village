@@ -27,6 +27,6 @@ MV.petName = (h, id) => h?.pets?.[id]?.n || MV.item(id).n;
 MV.ROAM = { catnap: { r: .27, v: .65, flat: 1 }, puppy: { r: .28, v: 1, flat: 1 }, hamster: { r: .36, v: .85 }, turtle: { r: .3, v: .3, flat: 1 }, parrot: { r: .3, v: .8 }, chicks: { r: .3, v: .55, flat: 1 }, hedge: { r: .25, v: .45, flat: 1 }, ducks: { r: .34, v: .5 }, snail: { r: .28, v: .5, flat: 1 }, pengui: { r: .26, v: .5, flat: 1 }, alpaca: { r: .36, v: .55, flat: 1 }, piggy: { r: .28, v: .6, flat: 1 } };
 MV.petSpot = (h, id) => {
   for (const [put, floor] of [['put', 1], ['put2', 2]]) {
-    if ((h[put] || []).length >= MV.MAX_PUT) continue; const near = h[put].filter(p => MV.PETS[p[0]]), s = MV.freeSpot(h, floor, id, ([x, z], W, D) => .35 * Math.min(W / 2 - Math.abs(x), D / 2 + z) - Math.min(2.6, ...near.map(p => Math.hypot(p[1] - x, p[2] - z)))); if (s) return { put, x: s[0], z: s[1] };   // 동물끼리 한 줄로 붙지 않게, 되도록 벽 가까이에
+    if ((h[put] || []).length >= MV.maxPut(h.k)) continue; const near = h[put].filter(p => MV.PETS[p[0]]), s = MV.freeSpot(h, floor, id, ([x, z], W, D) => .35 * Math.min(W / 2 - Math.abs(x), D / 2 + z) - Math.min(2.6, ...near.map(p => Math.hypot(p[1] - x, p[2] - z)))); if (s) return { put, x: s[0], z: s[1] };   // 동물끼리 한 줄로 붙지 않게, 되도록 벽 가까이에
   } return null; };
 })();

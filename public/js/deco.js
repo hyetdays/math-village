@@ -19,22 +19,25 @@ const canHouse = i => { const h = home(), M = MV.HOMES[i]; return (h?.hs || []).
 let picT = 0; const types = () => {
   const t = $('bd-types'), all = MV.HOMES.map((m, i) => i), now = all.filter(i => MV.HOMES[i].s && canHouse(i)), later = all.filter(i => MV.HOMES[i].s && !canHouse(i)), S = MV.HOMES.find(m => m.s && MV.inMonths(m.s)), wait = []; t.textContent = '';
   const group = (title, note, l) => { if (!l.length) return; const g = el('h3', '', title); if (note) g.append(el('small', '', note)); t.append(g); l.forEach(i => { const m = MV.HOMES[i], n = el('button'), pic = el('img'); n.type = 'button'; n.dataset.k = i; pic.alt = ''; n.append(pic, el('b', '', m.n), el('em')); if (m.up) n.append(el('i', '', '2층')); n.onclick = () => { B.k = i; drawBuild(); if ($('bd-pic').getBoundingClientRect().top < 0) $('build').scrollTo({ top: 0, behavior: 'smooth' }); MV.sfx('pop'); }; t.append(n); wait.push([pic, i]); }); };
-  group('계절 한정 집', '한 번 지은 모양은 계절이 지나도 쓸 수 있어요', now); group('1층집', '', all.filter(i => !MV.HOMES[i].s && !MV.HOMES[i].up)); group('2층집', '계단으로 올라가서 2층도 꾸며요', all.filter(i => !MV.HOMES[i].s && MV.HOMES[i].up)); group('다음 계절에 만나요', '', later);
-  clearTimeout(picT); const next = () => { const w = wait.shift(); if (!w || ui.busy() !== 'build' && ui.busy()) return; w[0].src = MV.shot('house' + w[1], () => MV.buildOut({ k: w[1], wl: [0, 1, 2, 3, 4, 4, 0, 5, 2, 3, 4, 4, 4, 1, 4, 4][w[1]], rf: [0, 0, 1, 4, 0, 2, 4, 1, 0, 0, 3, 0, 0, 0, 1, 4][w[1]] }), 200, 168, .3); picT = setTimeout(next, 16); }; picT = setTimeout(next, 120);
+  group('계절 한정 집', '한 번 지은 모양은 계절이 지나도 쓸 수 있어요', now); const usual = all.filter(i => !MV.HOMES[i].s && !MV.HOMES[i].lux), low = (a, b) => MV.HOMES[a].p - MV.HOMES[b].p; group('1층집', '', usual.filter(i => !MV.HOMES[i].up).sort(low)); group('2층집', '계단으로 올라가서 2층도 꾸며요', usual.filter(i => MV.HOMES[i].up).sort(low)); group('초호화 저택', `방이 아주 넓고, 한 층에 소품을 ${MV.LUX_PUT}개까지 놓아요`, all.filter(i => MV.HOMES[i].lux)); group('다음 계절에 만나요', '', later);
+  clearTimeout(picT); const next = () => { const w = wait.shift(); if (!w || ui.busy() !== 'build' && ui.busy()) return; w[0].src = MV.shot('house' + w[1], () => MV.buildOut({ k: w[1], wl: [0, 1, 2, 3, 4, 4, 0, 5, 2, 3, 4, 4, 4, 1, 4, 4, 1, 4, 0, 3, 4, 2, 4, 0, 4][w[1]], rf: [0, 0, 1, 4, 0, 2, 4, 1, 0, 0, 3, 0, 0, 0, 1, 4, 2, 0, 4, 0, 1, 0, 3, 2, 1][w[1]] }), 200, 168, .3); picT = setTimeout(next, 16); }; picT = setTimeout(next, 120);
 };
 const drawBuild = () => {
+  B.sure = -1;
   const h = home(), cash = net.cash(), M = MV.HOMES[B.k], cost = costOf(B.k), go = $('bd-go'), same = h && h.plot === B.plot && h.k === B.k && h.wl === B.wl && h.rf === B.rf, taken = !(h && h.plot) && net.homes.get(B.plot), can = canHouse(B.k);
   $('bd-pic').src = MV.shot('', () => MV.buildOut({ k: B.k, wl: B.wl, rf: B.rf }), 520, 380, .3); $('bd-cash').textContent = `지갑에 ${won(cash)} 있어요`; $('bd-n').textContent = M.n;
-  const sz = M.room[0] * M.room[1]; $('bd-d').textContent = `${M.up ? '계단이 있는 2층집, ' : ''}${sz < 60 ? '아늑한 방' : sz < 100 ? '넉넉한 방' : '아주 넓은 방'}${M.s ? `, ${M.s[0]}월부터 ${M.s[1]}월까지만 지을 수 있어요` : ''}`;
+  const sz = M.room[0] * M.room[1]; $('bd-d').textContent = MV.HOUSE_SAY?.[B.k] ? `${MV.HOUSE_SAY[B.k]}. ${M.lux ? '1층과 2층 모두 궁전처럼 넓어요' : M.up ? '계단으로 2층에 올라가요' : '방 하나를 넉넉하게 꾸며요'}` : `${M.up ? '계단이 있는 2층집, ' : ''}${sz < 60 ? '아늑한 방' : sz < 100 ? '넉넉한 방' : '아주 넓은 방'}${M.s ? `, ${M.s[0]}월부터 ${M.s[1]}월까지만 지을 수 있어요` : ''}`;
   $('bd-types').querySelectorAll('button').forEach(n => { const i = +n.dataset.k, c = costOf(i), m = MV.HOMES[i], ok = canHouse(i), e = n.querySelector('em'); n.disabled = !ok; n.setAttribute('aria-pressed', B.k === i); e.textContent = !ok ? `${m.s[0]}월에 나와요` : h && i === h.k ? '지금 집' : c ? h ? `${won(c)} 더` : won(c) : '무료로 바꾸기'; e.className = ok && c > cash ? 'poor' : ''; });
   dots('bd-wall', MV.WALLS, 'wl', '벽 색'); dots('bd-roof', MV.ROOFS, 'rf', '지붕 색');
   const all = h && h.k !== B.k ? MV.refit(h, B.k) : null, lost = all?.lost || 0, away = !all ? 0 : [h.put, h.put2 || []].flat().filter(p => MV.PETS[p[0]]).length - [all.put, all.put2].flat().filter(p => MV.PETS[p[0]]).length, left = lost - away; $('bd-fit').hidden = !lost; $('bd-fit').textContent = [left && `새 방에 맞지 않는 소품 ${left}개는 보관함에 넣어 둘게요. 사라지지 않아요.`, away && `동물 친구 ${away}마리는 잠깐 산책을 나가요. ‘동물 친구’에서 다시 부를 수 있어요.`].filter(Boolean).join(' ');
-  go.disabled = !can || same || cost > cash || !!taken; go.textContent = taken ? '방금 다른 집이 지어졌어요' : !can ? '지금은 지을 수 없는 집이에요' : cost > cash ? `${won(cost - cash)} 더 모으면 지을 수 있어요` : same ? '바꾼 것이 없어요' : !h ? `${won(cost)} 내고 짓기` : !h.plot ? cost ? `${won(cost)} 내고 여기에 짓기` : '여기로 옮겨 짓기' : cost ? `${won(cost)} 더 내고 바꾸기` : h.k !== B.k ? '이 집으로 바꾸기' : '색 바꾸기';
+  go.disabled = !can || same || cost > cash || !!taken; go.textContent = taken ? '방금 다른 집이 지어졌어요' : !can ? '지금은 지을 수 없는 집이에요' : cost > cash ? `${won(cost - cash)} 더 모아야 해요` : same ? '바꾼 것이 없어요' : !h ? `${won(cost)} 내고 짓기` : !h.plot ? cost ? `${won(cost)} 내고 여기에 짓기` : '여기로 옮겨 짓기' : cost ? `${won(cost)} 더 내고 바꾸기` : h.k !== B.k ? '이 집으로 바꾸기' : '색 바꾸기';
 };
 $('bd-go').onclick = () => {
+  /* 많이 비싼 집은 잘못 누르지 않게 한 번 더 묻습니다 */
+  if (costOf(B.k) >= 1000 && B.sure !== B.k) { B.sure = B.k; $('bd-go').textContent = `정말 지을까요? 한 번 더 누르면 ${won(costOf(B.k))}을 내요`; MV.sfx('pop'); return; }
   const h = home(), fresh = !h || !h.plot, next = { own: {}, put: [], put2: [], wp: 'w0', fl: 'f0', wp2: 'w0', fl2: 'f0', ...(h || {}), k: B.k, wl: B.wl, rf: B.rf, hs: [...(h?.hs || []), B.k] }; if (fresh) { next.plot = B.plot; next.t = Date.now(); if (net.homes.get(B.plot)) { drawBuild(); return; } }
   if (h && h.k !== B.k) { const { put, put2 } = MV.refit(h, B.k); Object.assign(next, { put, put2 }); }
-  if (!MV.game.build(next, fresh || h.k !== B.k ? B.plot : 0)) { if (net.why) ui.toast(net.why, 5000); drawBuild(); return; } ui.close(); MV.sfx('buy'); setTimeout(() => MV.sfx('ok'), 260); ui.toast(fresh ? '집이 지어졌어요! 문으로 들어가 꾸며 보고, 표지판에서 집 이름도 지어 보세요' : h.k !== B.k ? MV.HOMES[B.k].up ? '새 집이에요! 안에 들어가면 2층으로 가는 계단이 있어요' : '새 집으로 바꿨어요!' : '집을 새로 고쳤어요', 5000);
+  if (!MV.game.build(next, fresh || h.k !== B.k ? B.plot : 0)) { if (net.why) ui.toast(net.why, 5000); drawBuild(); return; } ui.close(); MV.sfx('buy'); setTimeout(() => MV.sfx('ok'), 260); ui.toast(MV.HOMES[B.k].lux ? `축하해요! ${MV.HOMES[B.k].n}의 주인이 되었어요. 안으로 들어가 보세요!` : fresh ? '집이 지어졌어요! 문으로 들어가 꾸며 보고, 표지판에서 집 이름도 지어 보세요' : h.k !== B.k ? MV.HOMES[B.k].up ? '새 집이에요! 안에 들어가면 2층으로 가는 계단이 있어요' : '새 집으로 바꿨어요!' : '집을 새로 고쳤어요', 5000);
 };
 
 /* ---------- 꾸미기 ---------- */
@@ -78,7 +81,7 @@ const take = it => {
   if (it.paper && h[Z.K[it.paper]] === it.id) { save({ [Z.K[it.paper]]: it.paper === 'wp' ? 'w0' : 'f0' }); ui.toast('처음 모습으로 되돌렸어요'); draw(); return; }
   if (!have && !MV.canBuy(it)) { ui.toast(MV.notNow(it), 4500); MV.sfx('no'); return; }
   if (!have && it.p > net.cash()) { ui.toast(`${won(it.p - net.cash())} 더 모으면 살 수 있어요`); MV.sfx('no'); return; }
-  if (!it.paper && h[Z.K.put].length >= MV.MAX_PUT) { ui.toast(`소품은 ${Z.bay ? '한 층에 ' : ''}${MV.MAX_PUT}개까지 놓을 수 있어요`); return; }
+  if (!it.paper && h[Z.K.put].length >= MV.maxPut(h.k)) { ui.toast(`소품은 ${Z.bay ? '한 층에 ' : ''}${MV.maxPut(h.k)}개까지 놓을 수 있어요`); return; }
   if (it.paper) { D.hold = { id: it.id, idx: -1, fresh: !have, paper: Z.K[it.paper] }; Z.set(Z.owner, { ...h, [Z.K[it.paper]]: it.id }); }
   else { const [x, z, r = 0] = free(it.id); D.hold = { id: it.id, idx: -1, x, z, r, fresh: !have }; } show(); MV.sfx('pop');
 };

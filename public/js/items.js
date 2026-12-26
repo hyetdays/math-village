@@ -29,7 +29,17 @@ MV.HOMES = [
   { n: '딸기 케이크집', p: 420, w: 5.6, d: 4.7, room: [11, 8], up: [9, 7], h: 6.6, s: [3, 5] },
   { n: '수박집', p: 300, w: 5.8, d: 4.6, room: [10, 8], h: 4.6, s: [6, 8] },
   { n: '호박집', p: 300, w: 5.2, d: 4.8, room: [10, 8], h: 4.6, s: [9, 11] },
+  { n: '책집', p: 280, w: 5.8, d: 4.6, room: [10, 8], h: 5 },
+  { n: '찻주전자집', p: 340, w: 6, d: 4.6, room: [10, 8], h: 5 },
+  { n: '달팽이집', p: 360, w: 6, d: 4.4, room: [11, 8], h: 4.8 },
+  { n: '고래집', p: 380, w: 5.9, d: 4.8, room: [11, 8], h: 5 },
+  { n: '풍차집', p: 560, w: 4.8, d: 4.8, room: [10, 8], up: [10, 8], h: 7.6 },
+  { n: '등대집', p: 620, w: 5.4, d: 4.6, room: [10, 8], up: [10, 8], h: 8 },
+  { n: '유리 궁전', p: 3000, w: 8.3, d: 5.4, room: [14, 10], up: [13, 9], h: 7, lux: 1 },
+  { n: '시계탑 저택', p: 5000, w: 8.5, d: 5.2, room: [14, 11], up: [14, 10], h: 9, lux: 2 },
+  { n: '초호화 대저택', p: 10000, w: 8.9, d: 5.6, room: [16, 11], up: [16, 11], h: 9, lux: 3 },
 ];
+/* lux: 초호화 저택. 집 안과 마당의 꾸밈새가 다르고(home.js), 한 층에 놓을 수 있는 소품이 많습니다 */
 /* 지금까지 낸 가장 비싼 집값. 그 값 안에서는 다른 모양으로 자유롭게 바꿀 수 있습니다. hs: 지어 본 집의 번호 */
 MV.paidHome = h => h ? Math.max(...(h.hs || []).map(k => MV.HOMES[k].p), MV.HOMES[h.k].p) : 0;
 MV.WALLS = ['#f3d9a8', '#ffb7a3', '#a9d8cd', '#b9cdf2', '#fffaf0', '#d9b48c'];
@@ -82,7 +92,7 @@ MV.ITEMS = [
 ];
 const byId = new Map(MV.ITEMS.map(i => [i.id, i])); MV.item = id => byId.get(id); MV.addGoods = (l, nu) => l.forEach(i => { if (nu) i.nu = nu; MV.ITEMS.push(i); byId.set(i.id, i); });   // 계절 상품은 goods.js. nu: 새로 나온 날
 MV.fresh = i => !!i.nu && Date.now() + MV.clockGap < i.nu + 21 * 864e5;   // 나온 지 3주까지는 ‘새 상품’
-MV.MAX_PUT = 60;
+MV.MAX_PUT = 60; MV.LUX_PUT = 100; MV.maxPut = k => MV.HOMES[k]?.lux ? MV.LUX_PUT : MV.MAX_PUT;
 
 /* 벽지·바닥 무늬. [그리기, 한 장이 덮는 크기] */
 const N = 256;
@@ -134,7 +144,7 @@ MV.homeName = (o, mine = '내 집') => !o ? '친구네 집' : o.h?.nm || (o.me &
 MV.cleanHome = h => {
   if (!h || typeof h !== 'object') return null; const own = {}, k = int(h.k, 0, MV.HOMES.length - 1), hs = [...new Set([...(Array.isArray(h.hs) ? h.hs.slice(0, 50).map(v => int(v, 0, MV.HOMES.length - 1)) : []), k])].sort((a, b) => a - b);
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (byId.has(id)) own[id] = int(n, 0, 99); const pets = {}; for (const id in own) if (own[id] && MV.PETS?.[id]) { const p = Object(h.pets && typeof h.pets === 'object' ? h.pets[id] : null); pets[id] = { n: MV.cleanPetName(p.n), d: int(p.d, 0, 1e6), l: MV.petLook(p.l) }; }
-  const list = l => (Array.isArray(l) ? l.slice(0, MV.MAX_PUT) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -6, 6), num(p[2], -5, 5), int(p[3], 0, 3)]);
+  const list = l => (Array.isArray(l) ? l.slice(0, MV.maxPut(k)) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -8, 8), num(p[2], -6, 6), int(p[3], 0, 3)]);
   const paper = (v, c) => typeof v === 'string' && v[0] === c && MV.PAPER[v] ? v : c + '0';
   return { nm: MV.cleanHomeName(h.nm), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
 };

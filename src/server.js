@@ -19,7 +19,7 @@ const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   
 const FIELD = {
   s: v => goodZone(v) ? v : 'v', x: v => num(v, -80, 80), z: v => num(v, -80, 80), r: v => num(v, -100, 100), m: v => num(v, 0, 10), sit: v => num(v, 0, 1),
   cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0,
-  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow'].includes(v.e) ? v.e : null } : null,
+  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss'].includes(v.e) ? v.e : null } : null,
 };
 const MOVE = new Set(['x', 'z', 'r', 'm']);
 
@@ -270,7 +270,7 @@ export class Village extends DurableObject {
   me(ws, a, r) { this.send(ws, { t: 'me', now: this.now(), gv: r?.gv || 0, box: this.box(a.id), un: this.unread(a.id), ad: r?.ad || 0, an: r?.an || 0, dp: r && r.dd === this.day(this.now()) ? r.dp : 0, wt: r ? JSON.parse(r.wt) : [], br: this.crumbs(r, this.now()), ny: r ? JSON.parse(r.ny) : {}, vi: r?.vi || 0, ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, v: this.v, mu: r?.mu || 0, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
 
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== 'string' || raw.length > 8000) return;
+    if (typeof raw !== 'string' || raw.length > 14000) return;   // 초호화 저택은 소품을 200개까지 놓아서 집 자료가 깁니다
     /* 한 사람이 보낼 수 있는 양: 1초에 25개, 몰아서 60개까지 */
     const now = this.now(), id = this.key(ws), q = this.rate.get(id) || { n: 60, t: now }; q.n = Math.min(60, q.n + (now - q.t) * .025); q.t = now; this.rate.set(id, q); if (q.n < 1) return; q.n--; this.turn(now);
     let m; try { m = JSON.parse(raw); } catch { return; } const a = this.at(ws); if (!m || !a) return;

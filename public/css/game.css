@@ -191,7 +191,7 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 #bd-types button:disabled{cursor:default}#bd-types button:disabled img{opacity:.42}#bd-types button:disabled em{color:var(--soft)}
 #bd-end{position:sticky;bottom:calc(-1*max(14px,env(safe-area-inset-bottom)));margin:8px -8px 0;padding:18px 8px 16px;background:linear-gradient(rgba(255,253,244,0),var(--paper) 16px);z-index:2}#bd-fit{margin:0 0 8px;text-align:center;font-size:15px;line-height:1.4;color:#8a4a2c;word-break:keep-all}
 .paint{display:grid;gap:8px;margin-top:14px}.paint h3{font:400 16px/1.2 var(--t);color:var(--soft);margin:0}
-#bd-go{width:100%}
+#bd-go{width:100%;word-break:keep-all;text-wrap:balance}
 #bd-cash{color:#8a5a12!important}
 
 /* 집 꾸미기 */

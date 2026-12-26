@@ -12,6 +12,7 @@ const round = (k, c, x, y, z, r = .4, col = cream, ry = 0, rx = 0) => { k.add(to
 const porch = (k, c, col, roof, deep = 1) => { k.add(rbox(1.62, 2.3, deep, .1), col, { y: 1.2, z: c.f - deep / 2 }); k.add(cyl(.95, .95, deep + .16, 22), roof, { y: 2.2, z: c.f - deep / 2 + .06, rx: PI / 2, sz: .52, top: c.shade(roof, .18) }); c.door(); };
 const candy = (k, x, y, z, h, r = .13, a = '#fff', b = '#e8505b') => { const n = Math.round(h / .22); for (let i = 0; i < n; i++) k.add(cyl(r, r, h / n + .01, 12), i % 2 ? a : b, { x, y: y + (i + .5) * h / n, z }); };
 
+MV.houseKit = { dome, lathe, flat, round, porch };   // houses2.js도 씁니다
 MV.SHAPES = {
   /* 캠핑 텐트 */
   3: (k, c) => {

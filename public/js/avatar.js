@@ -135,20 +135,32 @@ class Avatar {
     this.legL.rotation.x = lerp(s * .95 * k, -1.45, st); this.legR.rotation.x = lerp(-s * .95 * k, -1.45, st);
     this.armL.rotation.x = -s * .8 * k; this.armR.rotation.x = s * .8 * k;
     this.armL.rotation.z = -.34 - k * .1; this.armR.rotation.z = .34 + k * .1;
-    let y = Math.abs(Math.cos(this.phase)) * .07 * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
+    let y = Math.abs(Math.cos(this.phase)) * .07 * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = 0, spin = 0, sway = 0, bend = 0, bendR = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
     if (this.cup) { this.armR.rotation.x = -1.25 + s * .08 * k; this.armR.rotation.z = -.12; }
     this.readK = lerp(this.readK, this.reading ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.book) { this.armL.rotation.x = -1.3; this.armL.rotation.z = .42; if (!this.cup) { this.armR.rotation.x = -1.3; this.armR.rotation.z = -.42; } }
     if (this.emo) {
-      const st2 = this.stay, u = (this.emoT += dt), end = this.emo === 'water' ? 1.9 : 1.7, f = Math.min(1, u * 6, st2 ? 1 : (end - u) * 6);
-      if (u > end && !st2) this.emote(null);
+      const st2 = this.stay, u = (this.emoT += dt), end = { water: 1.9, dance: 9.6, drum: 2.2, strum: 2.4, toss: .9 }[this.emo] || 1.7, f = Math.min(1, u * 6, st2 ? 1 : (end - u) * 6);
+      if ((u > end && !st2) || (this.emo === 'dance' && (run > .3 || sit))) this.emote(null);   // 춤추다가 걷거나 앉으면 멈춥니다
       else if (this.emo === 'wave') { const a = this.cup ? this.armL : this.armR, d = this.cup ? -1 : 1; a.rotation.x = lerp(a.rotation.x, 0, f); a.rotation.z = lerp(a.rotation.z, d * (2.6 + Math.sin(u * 14) * .32), f); }
       else if (this.emo === 'jump') { y += (st2 ? 1 : Math.abs(Math.sin(u * 7.4))) * .34 * f; if (!this.cup) this.armR.rotation.z = lerp(.34, 2.5, f); this.armL.rotation.z = lerp(-.34, -2.5, f); }
       else if (this.emo === 'bow') { const e = Math.sin(Math.min(1, u / .5) * Math.PI / 2) * f; bow = 1.12 * e; [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { if (d > 0 && this.cup) return; a.rotation.x = lerp(a.rotation.x, -1.15, f); a.rotation.z = lerp(a.rotation.z, d * -.42, f); }); }
       else if (this.emo === 'think') { tilt = .24 * f; const a = this.cup ? this.armL : this.armR; a.rotation.x = lerp(a.rotation.x, -2.15, f); a.rotation.z = lerp(a.rotation.z, this.cup ? .35 : -.35, f); }
       else if (this.emo === 'heart') { [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { a.rotation.x = lerp(a.rotation.x, -.25, f); a.rotation.z = lerp(a.rotation.z, d * 2.55, f); }); tilt = Math.sin(u * 5) * .08 * f; }
+      /* 춤: 네 박자씩 동작 네 가지(좌우로 흔들기, 번갈아 하늘 찌르기, 한 바퀴 돌기, 만세 점프)를 이어서 춥니다 */
+      else if (this.emo === 'dance') {
+        const b = u * 2.35, w = Math.floor(b / 4) % 4, p = b % 4, beat = Math.abs(Math.sin(b * Math.PI)), side = Math.sin(b * Math.PI), L = this.armL, R = this.armR, arm = (a, x, z) => { a.rotation.x = lerp(a.rotation.x, x, f); a.rotation.z = lerp(a.rotation.z, z, f); }; y += beat * .1 * f; bend = Math.max(0, side) * .5 * f; bendR = Math.max(0, -side) * .5 * f;
+        if (w === 0) { sway = side * .2 * f; arm(L, -1.5 + side * .7, -.5); arm(R, -1.5 - side * .7, .5); tilt = -side * .16 * f; }
+        else if (w === 1) { const up = Math.floor(p) % 2; arm(L, 0, up ? -2.65 : -.9); arm(R, 0, up ? .9 : 2.65); sway = (up ? .13 : -.13) * f; tilt = (up ? -.12 : .12) * f; }
+        else if (w === 2) { spin = Math.min(1, p / 3.2) * Math.PI * 2; arm(L, 0, -1.55 - side * .15); arm(R, 0, 1.55 + side * .15); }
+        else { y += beat * .22 * f; arm(L, 0, -2.45 + side * .35); arm(R, 0, 2.45 + side * .35); tilt = side * .1 * f; }
+      }
+      else if (this.emo === 'drum') { const q = Math.sin(u * 22); this.armL.rotation.x = lerp(this.armL.rotation.x, -1.15 + q * .42, f); this.armR.rotation.x = lerp(this.armR.rotation.x, -1.15 - q * .42, f); this.armL.rotation.z = lerp(this.armL.rotation.z, .12, f); this.armR.rotation.z = lerp(this.armR.rotation.z, -.12, f); y += Math.abs(Math.sin(u * 11)) * .035 * f; tilt = Math.sin(u * 11) * .07 * f; }
+      else if (this.emo === 'strum') { this.armL.rotation.x = lerp(this.armL.rotation.x, -1.3, f); this.armL.rotation.z = lerp(this.armL.rotation.z, -.55, f); this.armR.rotation.x = lerp(this.armR.rotation.x, -.95 + Math.sin(u * 13) * .3, f); this.armR.rotation.z = lerp(this.armR.rotation.z, -.5, f); tilt = Math.sin(u * 5) * .1 * f; sway = Math.sin(u * 5) * .06 * f; }
+      else if (this.emo === 'toss') { const a = this.cup ? this.armL : this.armR, q = Math.min(1, u / .5); a.rotation.x = lerp(a.rotation.x, q < .55 ? .9 * q / .55 : .9 - 3 * (q - .55) / .45, f); }
       else if (this.emo === 'water') { this.armR.rotation.x = lerp(this.armR.rotation.x, -1.35, f); this.armR.rotation.z = lerp(this.armR.rotation.z, .1, f); if (this.can) this.can.rotation.x = lerp(1.35, 1.95 + Math.sin(u * 9) * .06, f); }
     }
+    this.legL.rotation.x -= bend; this.legR.rotation.x -= bendR; this.trunk.rotation.y = spin; this.trunk.rotation.z = sway;
     this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st) + bow;
     this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 + this.readK * .2;
     this.blink -= dt; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3.6;
