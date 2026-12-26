@@ -13,20 +13,15 @@ const drawMenu = (g, w, h) => {
     g.fillStyle = '#fffaf0'; g.font = `68px ${MV.TITLE}`; g.fillText(m.name, x, y); g.font = `700 42px ${MV.CHALK}`; const a = g.measureText(m.grade).width, b = g.measureText(`${m.pt}점`).width, l = x - (a + 20 + b) / 2; g.textAlign = 'left'; g.fillStyle = '#ffc3ae'; g.fillText(m.grade, l, y + 54); g.fillStyle = '#ffe08a'; g.fillText(`${m.pt}점`, l + a + 20, y + 54); g.textAlign = 'center';
   });
 };
-/* 칠판 오른쪽: 순위 */
-const drawRank = rows => (g, w, h) => {
-  MV.chalkBg(g, w, h, 11); g.textBaseline = 'middle'; g.textAlign = 'center';
-  g.fillStyle = '#ffe08a'; g.font = `96px ${MV.TITLE}`; g.fillText('순위', w / 2, 82);
-  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 5; g.setLineDash([2, 13]); g.lineCap = 'round'; g.beginPath(); g.moveTo(90, 148); g.lineTo(w - 90, 148); g.stroke(); g.setLineDash([]);
-  if (!rows.length) { g.fillStyle = '#fffaf0'; g.font = `66px ${MV.TITLE}`; g.fillText('첫 번째 자리가 비어 있어요', w / 2, h * .52); g.fillStyle = '#ffc3ae'; g.font = `700 54px ${MV.CHALK}`; g.fillText('문제를 맞히면 이름이 올라가요', w / 2, h * .66); return; }
-  const n = MV.TOP, gap = (h - 180) / n;
-  rows.slice(0, n).forEach((r, i) => {
-    const y = 172 + gap * (i + .5), c = ['#ffd34f', '#e4eef2', '#ffb27d'][i];
-    if (c) { g.fillStyle = c; g.beginPath(); g.arc(112, y, 39, 0, 7); g.fill(); g.fillStyle = '#234539'; } else g.fillStyle = '#fffaf0';
-    g.textAlign = 'center'; g.font = `56px ${MV.TITLE}`; g.fillText(i + 1, 112, y + 4);
-    g.textAlign = 'left'; g.fillStyle = r.me ? '#ffe08a' : '#fffaf0'; g.font = `70px ${MV.TITLE}`; g.fillText(r.n, 184, y + 3, w - 184 - 350);
-    g.textAlign = 'right'; g.fillStyle = r.me ? '#ffe08a' : '#ffc3ae'; g.font = `64px ${MV.TITLE}`; g.fillText(`${r.pt.toLocaleString('ko-KR')}점`, w - 84, y + 3);
-  });
+/* 칠판 오른쪽: 맨 위에 지난주 1등(명예의 전당), 그 아래에 이번 주 순위 */
+const drawRank = (rows, c) => (g, w, h) => {
+  MV.chalkBg(g, w, h, 11); g.textBaseline = 'middle'; let top = 18; const row = (y, r, i, gap) => {
+    const c = ['#ffd34f', '#e4eef2', '#ffb27d'][i]; if (c) { g.fillStyle = c; g.beginPath(); g.arc(112, y, Math.min(39, gap * .42), 0, 7); g.fill(); g.fillStyle = '#234539'; } else g.fillStyle = '#fffaf0';
+    g.textAlign = 'center'; g.font = `${Math.min(56, gap * .6)}px ${MV.TITLE}`; g.fillText(i + 1, 112, y + 4); g.textAlign = 'left'; g.fillStyle = r.me ? '#ffe08a' : '#fffaf0'; g.font = `${Math.min(70, gap * .74)}px ${MV.TITLE}`; g.fillText(r.n, 184, y + 3, w - 184 - 350); g.textAlign = 'right'; g.fillStyle = r.me ? '#ffe08a' : '#ffc3ae'; g.font = `${Math.min(64, gap * .68)}px ${MV.TITLE}`; g.fillText(`${r.wp.toLocaleString('ko-KR')}점`, w - 84, y + 3); };
+  if (c) { g.fillStyle = 'rgba(255,211,79,.17)'; g.beginPath(); g.roundRect(46, 24, w - 92, 148, 34); g.fill(); g.textAlign = 'left'; g.fillStyle = '#ffd34f'; g.font = `42px ${MV.TITLE}`; g.fillText(`명예의 전당  ${MV.WEEK ? MV.WEEK.weekName(c.w) : ''} 1등`, 88, 64); g.fillStyle = '#fff6cf'; g.font = `70px ${MV.TITLE}`; g.fillText(c.n, 88, 126, w - 88 - 380); g.textAlign = 'right'; g.fillText(`${c.pt.toLocaleString('ko-KR')}점`, w - 88, 126); top = 178; }
+  g.textAlign = 'center'; g.fillStyle = '#ffe08a'; g.font = `${c ? 62 : 86}px ${MV.TITLE}`; const ty = top + (c ? 46 : 62); g.fillText('이번 주 순위', w / 2, ty); const ly = ty + (c ? 42 : 62); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 5; g.setLineDash([2, 13]); g.lineCap = 'round'; g.beginPath(); g.moveTo(90, ly); g.lineTo(w - 90, ly); g.stroke(); g.setLineDash([]);
+  if (!rows.length) { const y = (ly + h) / 2; g.fillStyle = '#fffaf0'; g.font = `62px ${MV.TITLE}`; g.fillText('첫 번째 자리가 비어 있어요', w / 2, y - 40); g.fillStyle = '#ffc3ae'; g.font = `700 52px ${MV.CHALK}`; g.fillText('문제를 맞히면 이름이 올라가요', w / 2, y + 42); return; }
+  const n = MV.TOP, gap = (h - ly - 22) / n; rows.slice(0, n).forEach((r, i) => row(ly + 8 + gap * (i + .5), r, i, gap));
 };
 /* 스터디룸 화이트보드 */
 const drawWhite = (g, w, h) => {
@@ -70,7 +65,7 @@ MV.buildCafeIn = opt => {
   const bw = 6.35, bh = 4.3, by = 4.35, bx = -4;
   k.add(MV.rbox(bw * 2 + .9, bh + .6, .24, .1), '#8a5434', { x: bx, y: by, z: Z0 + .16 }); k.add(MV.rbox(bw * 2 + .55, bh + .26, .1, .05), '#6d3f27', { x: bx, y: by, z: Z0 + .27 });
   k.add(box(bw * 2 + .9, .1, .5), '#a56b45', { x: bx, y: by - bh / 2 - .32, z: Z0 + .45 }); [[-6, '#fff'], [-5.6, '#ffc3ae'], [-1.4, '#ffe08a']].forEach(([x, c]) => k.add(caps(.045, .2), c, { x, y: by - bh / 2 - .22, z: Z0 + .48, rz: PI / 2 })); k.add(box(.55, .16, .22), '#33424f', { x: 1.2, y: by - bh / 2 - .19, z: Z0 + .46 });
-  const menuT = MV.canvasTex(1024, 694, drawMenu), rankT = MV.canvasTex(1024, 694, drawRank([]));
+  const menuT = MV.canvasTex(1024, 694, drawMenu), rankT = MV.canvasTex(1024, 694, drawRank([], null));
   const mb = MV.panel(menuT, bw, bh, { x: bx - bw / 2 - .06, y: by, z: Z0 + .34, basic: 1 }), rb = MV.panel(rankT, bw, bh, { x: bx + bw / 2 + .06, y: by, z: Z0 + .34, basic: 1 });
   scene.add(mb, rb); clicks.push({ mesh: mb, act: 'menu' }, { mesh: rb, act: 'rank' });
   k.add(box(.12, bh, .06), '#8a5434', { x: bx, y: by, z: Z0 + .35 });
@@ -144,7 +139,7 @@ MV.buildCafeIn = opt => {
     door: p => Math.abs(p.x - DX) < 1.3 && p.z > 7.95 ? 'v' : null, doorAt: { x: DX, z: 8.1 },
     ground: () => 0, bound: p => { p.z = Math.min(p.z, 8.4); },
     light: hour => { const se = MV.season(); if (se !== dressed) { if (trim) { scene.remove(trim); } dressed = se; scene.add(trim = MV.dressCafe(se)); } const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.95, 1.45, d.glow); amb.intensity = lerp(2.15, 1.85, d.glow); warm.intensity = lerp(16, 40, d.glow); },
-    setRank(rows) { const s = JSON.stringify(rows.slice(0, MV.TOP).map(r => [r.n, r.pt, r.me])); if (s === sig) return; sig = s; const d = drawRank(rows); rankT.userData.redraw(d); document.fonts?.load('40px Jua', rows.slice(0, MV.TOP).map(r => r.n).join('') + '점0123456789').then(() => { if (sig === s) rankT.userData.redraw(d); }).catch(() => {}); },
+    setRank(all) { const N = MV.net || {}, c = N.week?.c || null, me = N.id, rows = (N.wrows || all.map(r => ({ ...r, wp: r.pt }))).filter(r => !(c?.y && (r.id === c.id || (r.me && me === c.id)))).slice(0, MV.TOP), s = JSON.stringify([rows.map(r => [r.n, r.wp, r.me]), c && [c.w, c.n, c.pt]]); if (s === sig) return; sig = s; const d = drawRank(rows, c); rankT.userData.redraw(d); document.fonts?.load('40px Jua', rows.map(r => r.n).join('') + (c?.n || '') + '이번주순위명예의전당첫둘셋넷다섯째월등점0123456789').then(() => { if (sig === s) rankT.userData.redraw(d); }).catch(() => {}); },
     update(dt, focus) { const dx = focus.x - boss.root.position.x, dz = focus.z - boss.root.position.z, near = Math.hypot(dx, dz) < 6.5; boss.root.rotation.y = MV.angLerp(boss.root.rotation.y, near ? clamp(Math.atan2(dx, dz), -.9, .9) : Math.sin(boss.t * .3) * .4, 1 - Math.exp(-dt * 5)); boss.update(dt, 0, false); },
   };
 };

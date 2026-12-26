@@ -1,6 +1,7 @@
 /* 새 소식: 새 버전을 올릴 때 눈에 띄는 변화가 있으면 맨 위에 한 칸을 더합니다. 놀러 온 사람이 새로 해 볼 수 있는 것만 적고, 오류를 고친 일이나 관리자만 알면 되는 일은 적지 않습니다. 이 목록을 못 본 사람에게 들어올 때 한 번 보여 줍니다(news.js).
  * v: 그 기능이 들어간 버전(src/rules.js의 VERSION), d: 날짜, t: 제목, s: 설명, pic: 그림(주소, svg, 또는 그림 주소를 돌려주는 함수), go: [단추 글, 할 일], hide: 참이면 보여 주지 않음, quiet: 저절로 뜨는 창에는 넣지 않음(다른 알림이 따로 있을 때) */
 window.NEWS = [
+  { v: 44, d: '12월 26일', t: '이번 주 순위와 1등 동상', s: '이제 순위를 월요일마다 새로 시작해요. 일요일 밤 12시까지 점수가 가장 높은 친구는 일주일 동안 섬마다 카페 앞에 황금 동상이 서고, 트로피도 받아요! 1등은 동상이 서 있는 일주일 동안 다음 친구에게 자리를 양보해 주세요.', pic: MV => MV.shot('champ-cup', () => { const g = new window.THREE.Group(), k = new MV.Kit(); MV.goldCup(k); g.add(k.mesh()); return g; }, 160, 160, .2), go: ['순위 보기', MV => MV.ui.rank()] },
   { v: 41, quiet: 1, d: '12월 26일', t: '2027 새해 잔치', s: '12월 31일 밤 11시 50분에 카운트다운을 하고, 1월 1일부터 3일까지 복주머니 찾기, 2027 퀴즈, 세배를 할 수 있어요. 밤하늘에는 불꽃놀이도 해요!', pic: MV => MV.nyPic?.() || '', hide: MV => Date.now() + MV.clockGap >= MV.NEWYEAR.NY.close, go: ['일정 보기', MV => MV.party()] },
   { v: 38, d: '12월 25일', t: '섬마다 오늘의 빵', s: '카페에서 빵도 팔아요! 음료와 다르게 빵은 점수를 내고 사요. 먹으면 점수 1.5배, 2배 같은 혜택이 생겨요. 섬마다 다른 빵이 날마다 바뀌고, 하루에 하나만 살 수 있으니 잘 골라 보세요.', pic: MV => MV.shot('news-bread', () => MV.bread.basket(), 180, 150, .5), go: ['오늘의 빵 보기', MV => MV.ui.bread()] },
   { v: 38, d: '12월 25일', t: '넓어진 수학 마을', s: '수학 마을에 공터가 8곳 더 생겨서 모두 16곳이 되었어요. 이사는 무료예요.', pic: MV => { const c = document.createElement('canvas'); c.width = c.height = 220; MV.drawIsle(c, 1, MV.net.homes); return c.toDataURL(); }, go: ['지도 열기', () => document.getElementById('b-map').click()] },

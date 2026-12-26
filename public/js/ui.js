@@ -39,15 +39,17 @@ const cupSvg = (m, line = '#fffaf0', fill = 'rgba(255,250,240,.12)') => {
 MV.MENU.forEach(m => { const b = el('button'); b.innerHTML = cupSvg(m); b.append(el('b', '', m.name), el('span', '', m.grade), el('small', '', `${m.pt}점`)); b.onclick = () => ui.quiz(m.id); $('items').append(b); });
 ui.menu = rect => show('menu', rect);
 
-/* ---------- 순위 ---------- */
-const drawRows = rows => {
-  const o = $('rows'); o.textContent = '';
-  if (!rows.length) o.append(el('li', 'none', '아직 아무도 없어요. 첫 문제를 맞혀 보세요!'));
-  rows.slice(0, MV.net.admin ? 200 : MV.TOP).forEach((r, i) => { const li = el('li', r.me ? 'me' : ''), n = el('span', '', r.n); n.append(el('small', '', `${r.sv}문제`)); li.append(el('i', '', i + 1), n, el('b', '', `${r.pt.toLocaleString('ko-KR')}점`)); li.lastChild.style.fontWeight = 400; MV.rowExtra?.(li, r.me ? null : r.id); o.append(li); });
-  const k = rows.findIndex(r => r.me), far = (i, t) => { const d = rows[i].pt - rows[k].pt; return d ? `${t}와 ${d.toLocaleString('ko-KR')}점 차이예요` : `${t}와 점수가 같아요`; }; $('rank-me').textContent = k < 0 ? '문제를 맞히면 내 이름이 순위에 올라가요' : k >= MV.TOP ? `나는 지금 ${k + 1}위, 모은 점수 ${rows[k].pt.toLocaleString('ko-KR')}점이에요. ${far(MV.TOP - 1, `${MV.TOP}위`)}` : k ? `나는 지금 ${k + 1}위, ${far(k - 1, '바로 위')}` : '지금 1위예요!';
+/* ---------- 순위 ---------- 이번 주(월요일 0시부터)와 전체. 지난주 1등이 자리를 양보했으면 그 사람은 등수를 세지 않습니다 */
+let tab = 'w'; const comma = n => n.toLocaleString('ko-KR'), giver = () => { const c = MV.net.week?.c; return c && c.y ? c.id : ''; }, board = () => tab === 'w' && MV.net.wrows ? { l: MV.net.wrows, v: r => r.wp, y: giver() } : { l: rowsNow, v: r => r.pt, y: '' }, isGiver = (r, y) => !!y && (r.id === y || (r.me && MV.net.id === y));
+const drawRows = () => {
+  const o = $('rows'), { l: rows, v, y } = board(); o.textContent = ''; if (!rows.length) o.append(el('li', 'none', tab === 'w' ? '이번 주는 아직 아무도 없어요. 첫 문제를 맞혀 보세요!' : '아직 아무도 없어요. 첫 문제를 맞혀 보세요!'));
+  let no = 0; const ranked = []; rows.forEach(r => { const g = isGiver(r, y); if (!g) { no++; ranked.push(r); } if (ranked.length > (MV.net.admin ? 200 : MV.TOP) || (g && no >= MV.TOP)) return; const li = el('li', `${r.me ? 'me' : ''}${g ? ' give' : ''}${!g && no < 4 ? ` n${no}` : ''}`), n = el('span', '', r.n); n.append(el('small', '', g ? '양보했어요' : tab === 'w' ? '' : `${r.sv}문제`)); li.append(el('i', '', g ? '♡' : no), n, el('b', '', `${comma(v(r))}점`)); li.lastChild.style.fontWeight = 400; MV.rowExtra?.(li, r.me ? null : r.id); o.append(li); });
+  const k = ranked.findIndex(r => r.me), far = (i, t) => { const d = v(ranked[i]) - v(ranked[k]); return d ? `${t}와 ${comma(d)}점 차이예요` : `${t}와 점수가 같아요`; }, me = rows.find(r => r.me); $('rank-me').textContent = me && isGiver(me, y) ? '이번 주는 1등 자리를 양보하고 있어요. 고마워요!' : k < 0 ? '문제를 맞히면 내 이름이 순위에 올라가요' : k >= MV.TOP ? `나는 지금 ${k + 1}위, 모은 점수 ${comma(v(ranked[k]))}점이에요. ${far(MV.TOP - 1, `${MV.TOP}위`)}` : k ? `나는 지금 ${k + 1}위, ${far(k - 1, '바로 위')}` : '지금 1위예요!';
+  [['rk-w', 'w'], ['rk-a', 'a']].forEach(([id, t]) => $(id)?.setAttribute('aria-pressed', tab === t)); MV.rankTop?.(tab);
 };
-let rowsNow = []; ui.setRank = rows => { rowsNow = rows; if (open === 'rank') drawRows(rows); const k = rows.findIndex(r => r.me); $('m-pt').textContent = `${MV.net.me.pt.toLocaleString('ko-KR')}점`; $('m-rank').textContent = k < 0 ? '아직 순위 없음' : `지금 ${k + 1}위`; $('m-name').textContent = MV.net.me.n; ui.money?.(); };
-ui.rank = rect => { drawRows(rowsNow); if ($('rank-day') && MV.net.left) { const l = MV.net.left(), m = MV.DAY_MAX; $('rank-day').textContent = `오늘 모은 점수 ${(m - l).toLocaleString('ko-KR')}점 / 하루 ${m.toLocaleString('ko-KR')}점까지`; } show('rank', rect); }; $('mine').onclick = () => ui.rank();
+let rowsNow = []; ui.setRank = rows => { rowsNow = rows; if (open === 'rank') drawRows(); const y = giver(), W = (MV.net.wrows || rows).filter(r => !isGiver(r, y)), k = W.findIndex(r => r.me), own = (MV.net.wrows || rows).some(r => r.me && isGiver(r, y)); $('m-pt').textContent = `${comma(MV.net.me.pt)}점`; $('m-rank').textContent = own ? '이번 주는 양보 중' : k < 0 ? '이번 주 순위 없음' : `이번 주 ${k + 1}위`; $('m-name').textContent = MV.net.me.n; ui.money?.(); };
+ui.rank = rect => { tab = 'w'; drawRows(); if ($('rank-day') && MV.net.left) { const l = MV.net.left(), m = MV.DAY_MAX; $('rank-day').textContent = `오늘 모은 점수 ${comma(m - l)}점 / 하루 ${comma(m)}점까지`; } show('rank', rect); }; [['rk-w', 'w'], ['rk-a', 'a']].forEach(([id, t]) => { if ($(id)) $(id).onclick = () => { tab = t; drawRows(); $('rows').scrollTop = 0; }; });
+$('mine').onclick = () => ui.rank();
 
 /* ---------- 문제 ---------- */
 let quiz = null; const OK = ['정답이에요!', '완벽해요!', '바로 그거예요!', '멋지게 풀었어요!'];

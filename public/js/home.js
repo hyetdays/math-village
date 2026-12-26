@@ -127,7 +127,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
     const key = [it.id, x, z].join(), s = poked.get(key) || { at: 0 }; poked.set(key, s);
     if (it.live) { const parts = new Map(); m.traverse(c => { if (c.name) parts.set(c.name, c); }); lives.push([it, n => parts.get(n), s]); }
     if (!it.touch) return; const [w, d] = it.wall ? [it.w, 0] : size(it, r), o = it.touch;
-    Z.spots.push({ x, z: it.wall ? -D / 2 + .5 : z, r: it.wall ? 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: it.pet ? it.pet.act(MV.petName(home, it.id)) : o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; const t = typeof o.say === 'function' ? o.say() : o.say[s.n % o.say.length], nm = it.pet && home.pets?.[it.id]?.n; MV.ui.toast(nm ? `${nm}: ${t}` : t, 5500); MV.play(o.snd || []); } });
+    Z.spots.push({ x, z: it.wall ? -D / 2 + .5 : z, r: it.wall ? 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: it.pet ? it.pet.act(MV.petName(home, it.id)) : o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; const t = typeof o.say === 'function' ? o.say(Z) : o.say[s.n % o.say.length], nm = it.pet && home.pets?.[it.id]?.n; MV.ui.toast(nm ? `${nm}: ${t}` : t, 5500); MV.play(o.snd || []); } });
   };
   const fill = () => {
     items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0; Z.pets = [];
