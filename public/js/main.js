@@ -20,7 +20,7 @@ let fakeHour = null; const hour = () => { if (fakeHour !== null) return fakeHour
 
 /* 서버 버전의 다른 파일이 거는 것. steps: 매 프레임, taps: 화면을 눌렀을 때(참이면 거기서 끝) */
 MV.steps = []; MV.taps = [];
-const me = { x: 0, z: 12.9, ry: 0, v: 0, zone: village, seat: null, avatar: null, goal: null, say: null, book: null }; let mode = 'title', zoom = 1, time = 0; MV.over = 0;
+const me = { x: 0, z: 12.9, ry: 0, v: 0, zone: village, seat: null, avatar: null, goal: null, want: null, say: null, book: null }; let mode = 'title', zoom = 1, time = 0; MV.over = 0;
 /* 확대·축소. 마을에서는 끝까지 줄이면 하늘에서 섬 전체를 봅니다. */
 /* 얼마나 멀리서 볼지. FAR보다 더 줄이면 섬이나 바다에서는 하늘 위로(SKY), 집 안에서는 방 전체가 보이는 곳으로(ROOM) 갑니다 */
 const NEAR = .65, FAR = 1.45, SKY = 4, ROOM = 2.6, wide = () => me.zone === village || !!me.zone.sea, most = () => wide() ? SKY : me.zone.plot ? ROOM : FAR, whole = () => zoom > (wide() ? 2 : 1.9), setZoom = z => { zoom = clamp(z, NEAR, most()); };
@@ -56,7 +56,7 @@ addEventListener('keydown', e => {
   if (mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return; MV.wakeAudio(); if (typing() || ui.busy()) return;
   if (e.code === 'KeyQ' || e.code === 'KeyR') turnStep(e.code === 'KeyQ' ? -1 : 1);
   if (KM[e.code]) { keys.add(KM[e.code]); e.preventDefault(); } if (e.key === 'Shift') keys.add('run');
-  if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) { e.preventDefault(); doAct(); } if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); ui.sayPanel(true); }
+  if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) { e.preventDefault(); doAct(); } if (/^(Digit|Numpad)[12]$/.test(e.code) && !e.repeat) doMore(+e.code.slice(-1) - 1); if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); ui.sayPanel(true); }
 });
 addEventListener('keyup', e => { if (KM[e.code]) keys.delete(KM[e.code]); if (e.key === 'Shift') keys.delete('run'); }); addEventListener('blur', () => keys.clear());
 const ptr = new Map(); let stick = null, pinch = 0, twist = 0, midX = 0, spin = null;
@@ -121,6 +121,7 @@ try { way.known = localStorage.getItem('math-village-tap') === '1'; } catch {}
 let onFoot = 0, footTold = 0; const footHint = dt => { if (way.known || footTold > 1 || me.zone.sea) return; onFoot += dt; if (onFoot < (footTold ? 45 : 6)) return; onFoot = 0; footTold++; ui.toast(touch ? '가고 싶은 곳을 톡 누르면 저절로 걸어가요!' : '가고 싶은 곳을 마우스로 눌러 보세요. 저절로 걸어가요!', 6500); };
 const tap = (x, y) => { const g = me.goal; tapAt(x, y); if (me.goal && me.goal !== g) way.show(); };
 const tapAt = (x, y) => {
+  me.want = null;
   const b = boardAt(x, y); if (b) { ui[b](boardRect(b)); return; }
   aim(x, y); if (MV.taps.some(f => f(ray))) return; if (MV.deco.on && MV.deco.tap(ray)) return;
   const H = me.zone === village && village.hitHome(ray.ray); if (H) { if (me.seat) stand(); const yard = Math.abs(me.x - H.x) < 4.4 && me.z > H.z && me.z < H.z + 2.6, at = { x: H.x, z: H.z + .2, t: 0 }; me.goal = yard ? at : route(H.x, H.z + 3.4, at); return; }
@@ -128,8 +129,12 @@ const tapAt = (x, y) => {
   let g = { x: V.x, z: V.z, t: 0 }; const caf = me.zone === village && village.hitCafe(ray.ray);
   if (caf) { const at = { x: 0, z: 2.2, t: 0 }; me.goal = Math.abs(me.x) < 1.2 && me.z > 2.2 && me.z < 6 ? at : route(0, 4.5, at); if (me.seat) stand(); return; }
   if (me.zone.sea) { const I = [...sea.isles.values()].find(I => Math.hypot(I.x - g.x, I.z - g.z) < I.r + .8); if (I) course(I.n); else { me.trip = null; steer(sea.route(me.x, me.z, g.x, g.z)); } return; }
+  /* 집 안에서는 누른 소품이 무엇인지부터 봅니다. 다른 소품과 붙어 있어도 누른 것으로 갑니다. */
+  const it = me.zone.hitItem?.(ray); let own = null; if (it) { me.want = it.i; own = me.zone.seats.filter(s => s.i === it.i && !taken(s)).sort((a, b) => Math.hypot(a.x - it.x, a.z - it.z) - Math.hypot(b.x - it.x, b.z - it.z))[0]; }
   /* 의자는 땅보다 높으니, 앉는 자리와 앉은 사람의 높이에서도 찾아봅니다 */
-  const s = [0, .5, 1].map(y => { const k = (y - drop - o.y) / d.y; return seatAt(o.x + d.x * k, o.z + d.z * k); }).find(Boolean); if (s) g = { x: s.x, z: s.z, t: 0, seat: s }; if (me.seat) stand(); me.goal = me.zone === village ? route(g.x, g.z, g.seat ? { seat: g.seat } : null) : g;
+  const s = own || [0, .5, 1].map(y => { const k = (y - drop - o.y) / d.y; return seatAt(o.x + d.x * k, o.z + d.z * k); }).find(Boolean), on = me.zone.boxes && me.seat;
+  if (s && on && on.i !== s.i) { const a = me.zone.boxes.get(on.i), b = me.zone.boxes.get(s.i); if (a && b && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + .3 && Math.abs(a.z - b.z) < (a.d + b.d) / 2 + .3) { stand(); sit(s); return; } }   // 맞닿은 소품으로는 바로 옮겨 탑니다
+  if (s) g = { x: s.x, z: s.z, t: 0, seat: s }; if (me.seat) stand(); me.goal = me.zone === village ? route(g.x, g.z, g.seat ? { seat: g.seat } : null) : g;
 };
 
 /* ---------- 앉기, 말 걸기 ---------- */
@@ -152,10 +157,26 @@ const atPlot = id => {
 };
 const findNear = () => {
   if (me.zone.sea) { if (me.trip) return { label: '바로 도착하기', run: () => arrive(me.trip.n, me.trip.plot) }; const I = sea.close(me); return I ? { label: `${MV.isle(I.n).n}에 내리기`, run: () => arrive(I.n) } : null; }
-  if (MV.deco.on) return null; if (me.seat) return { label: me.seat.stop || (me.seat.ride ? '내리기' : '일어나기'), run: stand }; let best = null, bd = 1;
-  for (const s of me.zone.spots) { if (s.off) continue; const d = Math.hypot(s.x - me.x, s.z - me.z) / s.r * (s.first ? .35 : 1); if (d < bd && (!s.first || d < .35)) { const mail = s.act === 'mail' ? atMail(s.plot) : null; if (s.act === 'mail' && !mail) continue; bd = d; best = mail || s.act === 'plot' ? mail || atPlot(s.plot) : { label: s.act === 'books' && me.book ? '책 바꾸거나 꽂기' : s.label, run: s.run ? () => s.run() : s.act ? RUN[s.act] : () => ui.talk(...s.say) }; } }
-  for (const s of me.zone.seats) { const d = Math.hypot(s.x - me.x, s.z - me.z) / Math.max(1.15, s.reach || 0); if (d < bd && !taken(s)) { bd = d; best = { label: s.go || (s.ride ? `${s.name} 타기` : '앉기'), run: () => sit(s) }; } } return best;
+  if (MV.deco.on) return null; if (me.seat) return { i: me.seat.i, label: me.seat.stop || (me.seat.ride ? '내리기' : '일어나기'), run: stand }; let best = null, bd = 1;
+  for (const s of me.zone.spots) { if (s.off) continue; const d = Math.hypot(s.x - me.x, s.z - me.z) / s.r * (s.first ? .35 : 1), q = wanted(s, d); if (q < bd && (!s.first || d < .35)) { const mail = s.act === 'mail' ? atMail(s.plot) : null; if (s.act === 'mail' && !mail) continue; bd = q; best = mail || s.act === 'plot' ? mail || atPlot(s.plot) : { i: s.i, nm: s.nm, label: s.act === 'books' && me.book ? '책 바꾸거나 꽂기' : s.label, run: s.run ? () => s.run() : s.act ? RUN[s.act] : () => ui.talk(...s.say) }; } }
+  for (const s of me.zone.seats) { const d = Math.hypot(s.x - me.x, s.z - me.z) / Math.max(1.15, s.reach || 0), q = wanted(s, d); if (q < bd && !taken(s)) { bd = q; best = { i: s.i, nm: s.nm, sit: 1, label: s.go || (s.ride ? `${s.name} 타기` : '앉기'), run: () => sit(s) }; } } return best;
 };
+/* 방금 누른 소품이 가까이 있으면 그것을 먼저 고릅니다 */
+const wanted = (s, d) => d < 1 && s.i !== undefined && s.i === me.want ? d * .25 : d;
+/* 집 안에서 여러 소품이 붙어 있을 때: 큰 단추(main)가 가리키는 것 말고 바로 옆에 있는 것을 작은 단추로 더 보여 줍니다.
+ * 쓰고 있는 소품이 있으면 그 소품과 맞닿은 것, 서 있으면 손이 닿는 것만 셉니다. */
+const besides = main => {
+  const Z = me.zone; if (!main || !Z.plot || !Z.boxes || MV.deco.on) return []; const on = me.seat && Z.boxes.get(me.seat.i), all = [], sides = (b, x, z, w, d) => Math.hypot(Math.max(0, Math.abs(b.x - x) - (b.w + w) / 2), Math.max(0, Math.abs(b.z - z) - (b.d + d) / 2));
+  const far = (s, r) => { const b = Z.boxes.get(s.i); return b ? on ? sides(b, on.x, on.z, on.w, on.d) / .3 : sides(b, me.x, me.z, 0, 0) / (R + .3) : Math.hypot(s.x - me.x, s.z - me.z) / Math.min(r, 1.2); };
+  Z.seats.forEach(s => { if (s.i === main.i && (main.sit || me.seat) || taken(s)) return; const f = far(s, 1); if (f < 1) all.push({ f, d: Math.hypot(s.x - me.x, s.z - me.z), k: 's' + s.nm, label: s.go || `${s.nm}에 앉기`, run: () => { if (me.seat) stand(); sit(s); } }); });
+  Z.spots.forEach(s => { if (s.i === undefined || s.i === main.i && !main.sit && !me.seat) return; const f = far(s, s.r); if (f < 1) all.push({ f, d: Math.hypot(s.x - me.x, s.z - me.z), k: 't' + s.nm, label: s.label, run: () => s.run() }); });
+  const own = (main.sit ? 's' : 't') + main.nm, got = new Set(me.seat ? [] : [own]); return all.sort((a, b) => a.f - b.f || a.d - b.d).filter(o => !got.has(o.k) && got.add(o.k)).slice(0, 2);
+};
+let more = [], moreK = '', moreT = 0; const showMore = (main, dt) => {
+  if ((moreT -= dt) > 0 && near !== undefined && main?.i === near?.i && main?.sit === near?.sit && !main === !near) return; moreT = .12; more = main ? besides(main) : []; const k = more.map(o => o.label).join('|'); if (k === moreK) return; moreK = k;
+  const b = $('also'); b.hidden = !more.length; b.textContent = ''; more.forEach((o, i) => { const n = document.createElement('button'), c = document.createElement('kbd'), t = document.createElement('span'); n.type = 'button'; c.textContent = i + 1; t.textContent = o.label; n.append(c, t); n.onclick = () => { doMore(i); document.activeElement?.blur?.(); }; b.append(n); });
+};
+const doMore = i => { if (ui.busy() || moving || !more[i]) return; const o = more[i]; me.goal = null; o.run(); near = undefined; moreT = 0; };
 const doAct = () => { if (ui.busy() || moving) return; const n = near || findNear(); if (n) { n.run(); near = undefined; } }; $('act').onclick = () => { doAct(); document.activeElement?.blur?.(); };
 
 /* ---------- 개념 책 들고 다니기 ---------- */
@@ -209,6 +230,7 @@ const look = new T.Vector3(), eye = new T.Vector3(), cl = new T.Vector3(); let s
 /* 화면 돌리기. yaw: 지금 각도, yawT: 가려는 각도 (0이면 남쪽에서 봄).
  * 마을은 한 바퀴 다 돌고, 앞벽이 없는 실내는 조금만 돕니다. */
 let yaw = 0, yawT = 0, cy = 0, cr = 1, ch = 1; const swing = () => wide() ? Infinity : me.zone.plot ? .38 : .6;
+let decoSide = 0; /* 꾸밀 때 보는 옆벽. 끄는 동안에는 화면을 돌리지 않습니다 */
 const turnTo = a => { const m = swing(); yawT = MV.deco.on ? 0 : clamp(a, -m, m); $('b-front').hidden = Math.abs(Math.sin(yawT / 2)) < .03; };
 const turnStep = d => { const s = wide() ? PI / 4 : swing() / 2; turnTo((Math.round(yawT / s) + d) * s); MV.sfx('pop'); };
 $('b-left').onclick = () => { turnStep(-1); document.activeElement?.blur?.(); }; $('b-right').onclick = () => { const m = swing(); if (m < 9 && yawT > m - .01) { turnTo(-m); MV.sfx('pop'); } else turnStep(1); document.activeElement?.blur?.(); };
@@ -242,14 +264,14 @@ const camera = dt => {
     }
     else if (me.zone.plot) {
       const [W, D] = me.zone.size; fov = lerp(34, 46, tall);
-      if (MV.deco.on) { const side = w > 640 && w > h, pw = side ? 372 : 0, ph = side ? 0 : h * .46, tn = Math.tan(fov * PI / 360), L = Math.max((W / 2 + .8) * h / ((w - pw) * tn), (D * .34 + 2.2) * h / ((h - ph) * tn)); cam.setViewOffset(w, h, pw / 2, ph / 2, w, h); look.set(0, 1, -.2); eye.set(0, 1 + L * .62, L * .79); }
+      if (MV.deco.on) { const side = w > 640 && w > h, pw = side ? 372 : 0, ph = side ? 0 : h * .46, tn = Math.tan(fov * PI / 360), b = me.zone.bay, s = ptr.size ? decoSide : decoSide = { 1: 1, 3: -1 }[MV.deco.face] || 0, L = Math.max(((W + b) / 2 + .8) * h / ((w - pw) * tn), (D * .34 + 2.2) * h / ((h - ph) * tn)); cam.setViewOffset(w, h, pw / 2, ph / 2, w, h); look.set(b / 2 - s * (W + b) * .2, s ? 1.5 : 1, -.2); eye.set(look.x, look.y + L * (s ? .5 : .62), L * (s ? .8 : .79)); yawT = s * .68; }
       else { const z = Math.min(zoom, FAR) * lerp(1, 1.08, tall), gy = me.zone.ground(me.x, me.z) * .55, b = me.zone.bay, x = clamp(me.x, -W / 2 + 2.6, W / 2 - 2.6 + b * 1.6); look.set(x > W / 2 - 2.6 ? lerp((W / 2 - 2.6) * lerp(.7, 1, tall), x, (x - W / 2 + 2.6) / (b * 1.6)) : x * lerp(.7, 1, tall), 1.35 + gy, me.z * .35 - .5); eye.set(look.x, 1.35 + gy + 6.2 * z, look.z + 12 * z);
         /* 더 줄이면 방 한가운데를 보면서 물러납니다. t가 1이면 바닥과 벽이 모두 화면에 들어옵니다 */
         if (zoom > FAR) { const t = Math.log(zoom / FAR) / Math.log(ROOM / FAR), e = t * t * (3 - 2 * t), el = lerp(Math.atan2(6.2, 12), lerp(.72, .92, tall), e), tn = Math.tan(fov * PI / 360), d0 = Math.hypot(6.2, 12) * z; look.set(lerp(look.x, b / 2, e), lerp(look.y, 1.1, e), lerp(look.z, 0, e)); const d = lerp(d0, roomFar(W, D, b, 1.1, el, yaw, tn, w, h), e), up = w <= 640 && h > w ? 138 * 2 / h * tn * d * e : 0; /* 좁은 화면에서는 아래쪽 단추를 피해 방을 위로 올립니다 */ look.y -= Math.cos(el) * up; look.x += Math.sin(yaw) * Math.sin(el) * up; look.z += Math.cos(yaw) * Math.sin(el) * up; eye.set(look.x, look.y + d * Math.sin(el), look.z + d * Math.cos(el)); } }
     }
     else { const q = clamp((1.6 - me.z) / 3.6, 0, 1) * clamp((7.5 - me.x) / 1.5, 0, 1), fx = clamp(me.x, lerp(-8.6, -12.6, tall), lerp(11.8, 15.4, tall)), fz = Math.min(me.z, 4.2), z = zoom * lerp(1, 1.08, tall); fov = lerp(36, 46, tall); look.set(fx, lerp(3, 1.9, tall) + q * .3, fz - q * 1.2); eye.set(fx, 1.5 + (7.4 - q * 1.6) * z, fz + 14.2 * z); }
   }
-  const k = snap ? 1 : 1 - Math.exp(-dt * 7), ex = eye.x - look.x, ez = eye.z - look.z; if (MV.deco.on && yawT) turnTo(0); yaw = snap ? yawT : lerp(yaw, yawT, 1 - Math.exp(-dt * 9));
+  const k = snap ? 1 : 1 - Math.exp(-dt * 7), ex = eye.x - look.x, ez = eye.z - look.z; if (MV.deco.on && yawT && !me.zone.plot) turnTo(0); yaw = snap ? yawT : lerp(yaw, yawT, 1 - Math.exp(-dt * 9));
   cl.lerp(look, k); cy = mode === 'title' ? (snap ? Math.atan2(ex, ez) : angLerp(cy, Math.atan2(ex, ez), k)) : snap ? yaw : angLerp(cy, yaw, 1 - Math.exp(-dt * 24)); cr = lerp(cr, Math.hypot(ex, ez), k); ch = lerp(ch, eye.y - look.y, k); snap = false;
   cam.position.set(cl.x + Math.sin(cy) * cr, cl.y + ch, cl.z + Math.cos(cy) * cr); cam.lookAt(cl); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
   MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; { const b = $('b-sky'), plot = !!me.zone.plot; b.hidden = !(wide() || plot) || MV.deco.on; document.body.classList.toggle('roomy', plot && whole() && !MV.deco.on); const far = whole() ? '1' : '0', l = whole() ? '가까이 보기' : plot ? '방 전체 보기' : '섬 전체 보기'; if (b.dataset.far !== far) b.dataset.far = far; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
@@ -279,8 +301,8 @@ const step = dt => {
   time += dt; const Z = me.zone; lightT += dt; if (lightT > 20) { lightT = 0; village.light(hour()); cafe?.light(hour()); if (me.zone.plot) me.zone.light(hour()); sea?.light(hour()); }
   if (mode === 'play' && !moving) {
     let dx = 0, dz = 0, sp = 4.7; const free = !ui.busy() && !MV.deco.hold;
-    if (free) { dx = keys.has('r') - keys.has('l'); dz = keys.has('d') - keys.has('u'); if (dx || dz) { me.goal = null; const l = Math.hypot(dx, dz); dx /= l; dz /= l; if (keys.has('run')) sp = 7.4; } else if (stick) { dx = stick.x; dz = stick.z; sp = 6.4; } if (Z.sea) { sp = Math.min(sp, 5.4); if ((dx || dz) && me.trip) { me.trip = null; me.goal = null; near = undefined; ui.toast('이제 직접 몰아요. 섬 가까이에 가면 내릴 수 있어요', 4500); } } if (dx || dz) { const c = Math.cos(yaw), s = Math.sin(yaw), x = dx * c + dz * s; dz = -dx * s + dz * c; dx = x; footHint(dt); } }
-    if (me.goal && free) { const g = me.goal, ex = g.x - me.x, ez = g.z - me.z, l = Math.hypot(ex, ez); g.t += dt; if (g.seat && l < 2.2) g.w = (g.w || 0) + dt; if (l < Math.max(g.seat ? (g.seat.reach || .95) + Math.max(0, (g.w || 0) - .5) : .14, me.v * dt * 1.1)) { if (g.seat) { const s = taken(g.seat) ? seatAt(g.seat.x, g.seat.z) : g.seat; if (s) sit(s); else me.goal = null; } else me.goal = g.next || null; } else { dx = ex / l; dz = ez / l; sp = me.trip ? me.trip.sp : Z.sea ? 5 : l > 6 ? 6.2 : 4.7; if (g.t > .5) { if (g.lx !== undefined && Math.hypot(me.x - g.lx, me.z - g.lz) < .25) { /* 막혔는데 앉을 자리가 바로 옆이면 앉고, 아니면 그만둡니다 */ let e = g; while (e.next) e = e.next; me.goal = null; if (e.seat && Math.hypot(e.x - me.x, e.z - me.z) < 1.9 && !taken(e.seat)) { sit(e.seat); dx = dz = 0; } } g.lx = me.x; g.lz = me.z; g.t = 0; } } }
+    if (free) { dx = keys.has('r') - keys.has('l'); dz = keys.has('d') - keys.has('u'); if (dx || dz) { me.goal = me.want = null; const l = Math.hypot(dx, dz); dx /= l; dz /= l; if (keys.has('run')) sp = 7.4; } else if (stick) { dx = stick.x; dz = stick.z; sp = 6.4; me.want = null; } if (Z.sea) { sp = Math.min(sp, 5.4); if ((dx || dz) && me.trip) { me.trip = null; me.goal = null; near = undefined; ui.toast('이제 직접 몰아요. 섬 가까이에 가면 내릴 수 있어요', 4500); } } if (dx || dz) { const c = Math.cos(yaw), s = Math.sin(yaw), x = dx * c + dz * s; dz = -dx * s + dz * c; dx = x; footHint(dt); } }
+    if (me.goal && free) { const g = me.goal, ex = g.x - me.x, ez = g.z - me.z, l = Math.hypot(ex, ez); g.t += dt; if (g.seat && l < 2.2) g.w = (g.w || 0) + dt; if (l < Math.max(g.seat ? (g.seat.reach || .95) + Math.max(0, (g.w || 0) - .5) : .14, me.v * dt * 1.1)) { if (g.seat) { const s = taken(g.seat) ? seatAt(g.seat.x, g.seat.z) : g.seat; if (s) sit(s); else me.goal = null; } else me.goal = g.next || null; } else { dx = ex / l; dz = ez / l; sp = me.trip ? me.trip.sp : Z.sea ? 5 : l > 6 ? 6.2 : 4.7; if (g.t > .5) { if (g.lx !== undefined && Math.hypot(me.x - g.lx, me.z - g.lz) < .25) { /* 막혔는데 앉을 자리가 바로 옆이면 앉고, 아니면 그만둡니다 */ let e = g; while (e.next) e = e.next; me.goal = null; if (e.seat && Math.hypot(e.x - me.x, e.z - me.z) < (Z.plot ? 3.2 : 1.9) && !taken(e.seat)) { sit(e.seat); dx = dz = 0; } } g.lx = me.x; g.lz = me.z; g.t = 0; } } }
     const mag = Math.min(1, Math.hypot(dx, dz)); if (mag > .1 && me.seat) stand();
     if (!me.seat) {
       const v = mag > .1 ? sp * mag : 0; me.v = lerp(me.v, v, 1 - Math.exp(-dt * 14)); if (me.v < .03) me.v = 0;
@@ -289,7 +311,7 @@ const step = dt => {
       if (me.trip && (!me.goal || me.trip.gone > me.trip.len * 1.6)) { arrive(me.trip.n, me.trip.plot); return; }
       const D = Z.door(me); if (D) go(D);
     } else me.v = 0;
-    const n = ui.busy() ? null : findNear(); if (n?.label !== near?.label || near === undefined) { const b = $('act'); b.hidden = !n; b.classList.toggle('gift', !!n?.gift); b.classList.toggle('note', !!n?.note); if (n) b.lastChild.textContent = n.label; } near = n; pushPos();
+    const n = ui.busy() ? null : findNear(); showMore(n, dt); if (n?.sit && more.length && n.label === '앉기' && n.nm) n.label = `${n.nm}에 앉기`; if (n?.label !== near?.label || near === undefined) { const b = $('act'); b.hidden = !n; b.classList.toggle('gift', !!n?.gift); b.classList.toggle('note', !!n?.note); if (n) b.lastChild.textContent = n.label; } near = n; pushPos();
   }
   if (me.avatar) { const a = me.avatar; a.root.visible = !MV.deco.hold; a.carry(me.book, ui.busy() === 'book'); a.root.position.set(me.x, Z.ground(me.x, me.z) + (me.seat ? me.seat.h : 0), me.z); a.root.rotation.y = me.ry; a.update(dt, Z.sea ? 0 : me.v, (!!me.seat && !me.seat.up) || !!Z.sea); }
   riders.clear(); if (me.seat?.mesh && !Z.seats.includes(me.seat)) { const s = rideAt(me.seat.x, me.seat.z); if (s?.ride === me.seat.ride) { s.P = me.seat.P; me.seat = s; } else stand(); }   // 집주인이 꾸며서 기구가 새로 놓였거나 치워졌을 때

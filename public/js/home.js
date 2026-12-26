@@ -61,6 +61,22 @@ const size = (it, r) => r % 2 ? [it.d, it.w] : [it.w, it.d];
 /* floor가 2이면 2층입니다. 2층집은 방 오른쪽에 계단 칸(BAY)이 붙습니다. 소품을 놓는 바닥은 그대로여서, 계단이 소품과 겹치지 않습니다.
  * zs: 1층 계단이 시작하는 z, zt: 1층 계단 꼭대기의 z, hz: 2층에서 계단 구멍이 시작하는 z */
 const BAY = 1.7, UPH = 3.2, zs = 1.4;
+/* 벽에 거는 소품도 [번호, x, z, r]로 저장하지만 뜻이 다릅니다.
+ * x: 벽 가운데에서 벽을 따라간 거리, z: 원래 높이(it.y)에서 위아래로 옮긴 만큼, r: 벽(0 뒷벽, 1 왼쪽 벽, 3 오른쪽 벽).
+ * 예전에 건 것은 모두 z와 r이 0이라 그대로 뒷벽의 원래 높이에 있습니다. */
+const side = r => r === 1 || r === 3 ? r : 0, tallOf = new Map();
+/* 소품의 위 끝과 아래 끝(it.y에서 잰 길이) */
+const tall = id => { let b = tallOf.get(id); if (!b) { const m = MV.makeItem(id), q = new T.Box3().setFromObject(m); b = [q.min.y, q.max.y]; m.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); tallOf.set(id, b); } return b; };
+/* 위아래로 옮길 수 있는 만큼: 걸레받이 위에서 천장 띠 아래까지 */
+const range = id => { const it = MV.item(id), [a, b] = tall(id); return [Math.min(0, .34 - it.y - a), Math.max(0, WH - .12 - it.y - b)]; };
+/* 옆벽 창문의 가운데. 2층집 1층의 오른쪽 창문은 계단을 피해 앞쪽에 있습니다. */
+const winAt = (right, two, floor) => right && two && floor === 1 ? zs + 1.25 : -.4;
+/* 이 벽의 이 자리에 걸 수 없는 까닭: edge 벽 밖, win 창문, stair 계단. 걸 수 있으면 빈 글자 */
+const wallBad = (id, x, z, r, W, D, two, floor) => {
+  const it = MV.item(id), q = side(r), [a, b] = tall(id), lo = it.y + z + a, hi = it.y + z + b, w = it.w / 2; if (Math.abs(x) + w > (q ? D : W) / 2 + .02) return 'edge'; if (!q) return '';
+  if (Math.abs(x - winAt(q === 3, two, floor)) < w + 1 && lo < 3.1 && hi > 1.5) return 'win';
+  if (q === 3 && two && floor === 1 && lo < (x - w > zs ? 0 : UPH * clamp((zs - x + w) / (zs + D / 2 - .9), 0, 1) + .4)) return 'stair'; return '';
+};
 MV.buildHome = (plot, opt, floor = 1) => {
   const K = floor === 2 ? { put: 'put2', wp: 'wp2', fl: 'fl2' } : { put: 'put', wp: 'wp', fl: 'fl' }; let two = false, X1 = 4, zt = -3, hz = -2.5;
   const scene = new T.Scene(); scene.background = new T.Color('#123840'); let home = null, D = 7, W = 8, room = null, items = [], lives = [];
@@ -80,9 +96,26 @@ MV.buildHome = (plot, opt, floor = 1) => {
       else { Z.spawn = { x: 0, z: D / 2 - 1.5, ry: PI }; Z.spots.push({ x: 1.8, z: D / 2 - .7, r: 2.2, act: 'mail', plot }); if (two) Z.spots.push({ x: W / 2 + .3, z: zs + .9, r: 1.8, act: 'up', label: '2층으로 올라가기' }); }
       if (key(h) !== old) shell(); fill();
     },
+    /* 벽에 걸 수 없는 까닭. wallBad의 까닭에 더해, 다른 장식과 겹치면 on */
+    why(id, x, z, r, skip = -1) {
+      const bad = wallBad(id, x, z, r, W, D, two, floor); if (bad) return bad; const it = MV.item(id), [a, b] = tall(id), y = it.y + z;
+      return home[K.put].some((p, i) => { const o = MV.item(p[0]); if (i === skip || !o.wall || side(p[3]) !== side(r) || Math.abs(p[1] - x) >= (o.w + it.w) / 2 - .02) return false; const [c, d] = tall(p[0]), Y = o.y + p[2]; return y + a < Y + d - .12 && Y + c < y + b - .12; }) ? 'on' : '';
+    },
+    /* 화면에서 가리키는 벽과 그 자리. 방 안을 지나 가장 먼저 닿는 벽입니다. */
+    hang(id, ray) {
+      const { origin: o, direction: d } = ray.ray, it = MV.item(id), [a, b] = tall(id); let t = Infinity, r = 0; const see = (v, k) => { if (v > 0 && v < t) { t = v; r = k; } };
+      if (d.z < 0) see((-D / 2 - o.z) / d.z, 0); if (d.x < 0) see((-W / 2 - o.x) / d.x, 1); if (d.x > 0) see((X1 - o.x) / d.x, 3); return t < Infinity ? [r ? o.z + d.z * t : o.x + d.x * t, o.y + d.y * t - it.y - (a + b) / 2, r] : null;
+    },
+    /* 벽 r에 처음 걸 때 찾아보기 시작하는 곳. 옆벽은 잘 보이는 안쪽(창문과 뒷벽 사이)부터 봅니다. */
+    wallMid: r => !r || (r === 3 && two && floor === 1) ? 0 : (winAt(r === 3, two, floor) - 1 - D / 2) / 2,
+    /* 벽 r에서 (x, z)에 가장 가까운 빈자리 */
+    wallSpot(id, x, z, r, skip = -1) {
+      const L = r ? D : W, [a, b] = range(id), c = []; for (let u = -Math.floor(L * 2) / 4; u <= L / 2; u += .25) for (let v = Math.ceil(a * 4) / 4; v <= b; v += .25) c.push([u, v, Math.hypot(u - x, (v - z) * 1.4)]);
+      c.sort((p, q) => p[2] - q[2]); const f = c.find(([u, v]) => !Z.why(id, u, v, r, skip)); return f ? [f[0], f[1]] : null;
+    },
     /* 놓을 수 있는 자리인가요? skip은 지금 옮기는 소품의 번호 */
     fits(id, x, z, r, skip = -1) {
-      const it = MV.item(id), e = .02; if (it.wall) { if (Math.abs(x) + it.w / 2 > W / 2 + e) return false; return !home[K.put].some((p, i) => { const o = MV.item(p[0]); return i !== skip && o.wall && Math.abs(o.y - it.y) < .9 && Math.abs(p[1] - x) < (o.w + it.w) / 2 - e; }); }
+      const it = MV.item(id), e = .02; if (it.wall) return !Z.why(id, x, z, r, skip);
       const [w, d] = size(it, r); if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e) return false; if (it.rug) return true; if (floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) return false;
       if (two && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < hz : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3)) return false;   // 계단 앞은 비워 둡니다
       return !home[K.put].some((p, i) => { const o = MV.item(p[0]); if (i === skip || o.wall || o.rug) return false; const [a, b] = size(o, p[3]); return Math.abs(p[1] - x) < (a + w) / 2 - e && Math.abs(p[2] - z) < (b + d) / 2 - e; });
@@ -91,12 +124,18 @@ MV.buildHome = (plot, opt, floor = 1) => {
     ghost(id, x, z, r, ok, skip = -1) {
       items.forEach((m, i) => { m.visible = i !== skip; }); if (ghost && ghost.userData.id !== id) { scene.remove(ghost); ghost = null; } mark.visible = !!id; if (!id) { if (ghost) { scene.remove(ghost); ghost = null; } return; }
       if (!ghost) { ghost = MV.makeItem(id, MV.petLookOf(home, id)); ghost.userData.id = id; scene.add(ghost); } const it = MV.item(id); place(ghost, it, x, z, r); if (!it.wall) ghost.position.y = .06; mark.material.color.set(ok ? '#2ec4a6' : '#ff5a4a');
-      if (it.wall) { mark.rotation.set(0, 0, 0); mark.scale.set(it.w + .2, 1.5, 1); mark.position.set(x, it.y, -D / 2 + .012); } else { const [w, d] = size(it, r); mark.rotation.set(-PI / 2, 0, 0); mark.scale.set(w, d, 1); mark.position.set(x, .035, z); }
+      if (it.wall) { const [a, b] = tall(id), q = side(r); mark.rotation.set(0, ghost.rotation.y, 0); mark.scale.set(it.w + .2, b - a + .2, 1); mark.position.copy(ghost.position); mark.position.y += (a + b) / 2; if (q) mark.position.x += q === 1 ? -.008 : .008; else mark.position.z -= .008; } else { const [w, d] = size(it, r); mark.rotation.set(-PI / 2, 0, 0); mark.scale.set(w, d, 1); mark.position.set(x, .035, z); }
     },
-    pick(ray) { let best = -1, bd = 1e9; items.forEach((m, i) => { const h = ray.intersectObject(m, true)[0]; if (h && h.distance < bd - (MV.item(home[K.put][i][0]).rug ? .5 : 0)) { bd = h.distance; best = i; } }); return best; },
-    clampTo(id, x, z, r) { const it = MV.item(id), s = v => Math.round(v * 4) / 4; if (it.wall) { const m = W / 2 - it.w / 2; return [clamp(s(x), -m, m), 0]; } const [w, d] = size(it, r); return [clamp(s(x), -(W - w) / 2, (W - w) / 2), clamp(s(z), -(D - d) / 2, (D - d) / 2)]; },
+    /* 누른 소품: 번호와 누른 곳. 돌아다니는 동물 친구는 따로 찾으므로(roam.js) 뺍니다. */
+    hitItem(ray) { let best = null; items.forEach((m, i) => { if (MV.ROAM?.[home[K.put][i][0]]) return; const h = ray.intersectObject(m, true)[0]; if (h && (!best || h.distance < best.d)) best = { i, d: h.distance, x: h.point.x, z: h.point.z }; }); return best; },
+    pick(ray, cam) { let best = -1, bd = 1e9; items.forEach((m, i) => { const h = ray.intersectObject(m, true)[0]; if (h && h.distance < bd - (MV.item(home[K.put][i][0]).rug ? .5 : 0)) { bd = h.distance; best = i; } });
+      /* 옆벽에 건 것은 비스듬해서 누르기 어려우니, 아무것도 누르지 못했으면 화면에서 가까운 것을 고릅니다 */
+      if (best < 0 && cam) { const p = new T.Vector3().copy(ray.ray.direction).add(ray.ray.origin).project(cam), v = new T.Vector3(); let near = 26; items.forEach((m, i) => { const [id, , , r] = home[K.put][i]; if (!MV.item(id).wall || !side(r)) return; const [a, b] = tall(id); v.copy(m.position); v.y += (a + b) / 2; v.project(cam); const q = Math.hypot((v.x - p.x) * innerWidth / 2, (v.y - p.y) * innerHeight / 2); if (q < near) { near = q; best = i; } }); }
+      return best;
+    },
+    clampTo(id, x, z, r) { const it = MV.item(id), s = v => Math.round(v * 4) / 4; if (it.wall) { const m = (side(r) ? D : W) / 2 - it.w / 2, [a, b] = range(id); return [clamp(s(x), -m, m), clamp(s(z), a, b)]; } const [w, d] = size(it, r); return [clamp(s(x), -(W - w) / 2, (W - w) / 2), clamp(s(z), -(D - d) / 2, (D - d) / 2)]; },
   };
-  const place = (m, it, x, z, r) => { if (it.wall) { m.position.set(x, it.y, -D / 2 + .02); m.rotation.y = 0; } else { m.position.set(x, 0, z); m.rotation.y = r * PI / 2; } };
+  const place = (m, it, x, z, r) => { if (it.wall) { const q = side(r), [a, b] = range(it.id), y = it.y + clamp(z, a, b); m.position.set(q === 1 ? -W / 2 + .02 : q ? X1 - .02 : x, y, q ? x : -D / 2 + .02); m.rotation.y = q === 1 ? PI / 2 : q ? -PI / 2 : 0; } else { m.position.set(x, 0, z); m.rotation.y = r * PI / 2; } };
   /* 계단. 1층에서는 뒤로 갈수록 올라가고, 2층에서는 뒤쪽 층계참에서 앞으로 내려가는 구멍이 보입니다. */
   const stairs = k => {
     const x = W / 2 + BAY / 2, R = MV.ROOFS[home.rf], n = 9, step = (i, y, z, l, h0) => { const h = y - h0; k.add(rbox(BAY - .06, h, l, .03), i % 2 ? '#e8c79a' : '#dfb985', { x, y: h0 + h / 2, z }); k.add(rbox(BAY, .07, l + .08, .03), '#a9714b', { x, y: y + .015, z: z + .03 }); k.add(rbox(.95, .02, l + .02, .01), R, { x, y: y + .06, z: z + .02 }); };
@@ -123,19 +162,19 @@ MV.buildHome = (plot, opt, floor = 1) => {
     room.add(k.mesh()); if (MV.guestbook) room.add(MV.panel(MV.canvasTex(240, 84, (g, w, h) => { g.fillStyle = '#fff3d6'; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 18); g.fill(); g.strokeStyle = '#8f5a3d'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#7c4b33'; g.font = `50px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('방명록', w / 2, h / 2 + 2); }), .8, .28, { x: 1.8, y: .56, z: D / 2 + .98, clear: 1 })); room.add(MV.panel(MV.canvasTex(320, 150, (g, w, h) => { g.fillStyle = '#d9543f'; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 24); g.fill(); g.strokeStyle = '#fff3d6'; g.lineWidth = 6; g.beginPath(); g.roundRect(15, 15, w - 30, h - 30, 16); g.stroke(); g.fillStyle = '#fff'; g.font = `48px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('나가는 곳', w / 2, h / 2 + 3); }), 1.7, .8, { y: .03, z: D / 2 - .45, rx: -PI / 2, clear: 1 }));
   };
   /* 움직이는 소품과 눌러 볼 수 있는 소품. poked: 마지막으로 누른 시각(집을 다시 그려도 이어집니다) */
-  const poked = new Map(), alive = (it, m, x, z, r) => {
-    const key = [it.id, x, z].join(), s = poked.get(key) || { at: 0 }; poked.set(key, s);
+  const poked = new Map(), alive = (it, m, x, z, r, i) => {
+    const key = [it.id, x, z, r].join(), s = poked.get(key) || { at: 0 }; poked.set(key, s);
     if (it.live) { const parts = new Map(); m.traverse(c => { if (c.name) parts.set(c.name, c); }); lives.push([it, n => parts.get(n), s]); }
-    if (!it.touch) return; const [w, d] = it.wall ? [it.w, 0] : size(it, r), o = it.touch;
-    Z.spots.push({ x, z: it.wall ? -D / 2 + .5 : z, r: it.wall ? 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: it.pet ? it.pet.act(MV.petName(home, it.id)) : o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; const t = typeof o.say === 'function' ? o.say(Z) : o.say[s.n % o.say.length], nm = it.pet && home.pets?.[it.id]?.n; MV.ui.toast(nm ? `${nm}: ${t}` : t, 5500); MV.play(o.snd || []); } });
+    if (!it.touch) return; const [w, d] = it.wall ? [it.w, 0] : size(it, r), o = it.touch, q = side(r), far = q === 3 && two;   // 계단 너머의 벽에 건 것은 난간 앞에서 봅니다
+    Z.spots.push({ i, nm: it.n, x: !it.wall || !q ? x : q === 1 ? -W / 2 + .5 : W / 2 - .5, z: !it.wall ? z : q ? x : -D / 2 + .5, r: it.wall ? far ? 2 : 1.5 : it.rug ? 1.3 : Math.hypot(w, d) / 2 + .8, label: it.pet ? it.pet.act(MV.petName(home, it.id)) : o.go, item: it.id, run: () => { s.at = (Date.now() + MV.clockGap) / 1000; s.n = (s.n ?? -1) + 1; const t = typeof o.say === 'function' ? o.say(Z) : o.say[s.n % o.say.length], nm = it.pet && home.pets?.[it.id]?.n; MV.ui.toast(nm ? `${nm}: ${t}` : t, 5500); MV.play(o.snd || []); } });
   };
   const fill = () => {
-    items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0; Z.pets = [];
+    items.forEach(m => things.remove(m)); items = []; lives = []; Z.seats.length = 0; Z.solids.length = 0; Z.pets = []; Z.boxes = new Map();
     Z.solids.push({ x0: -20, x1: -W / 2, z0: -20, z1: 20 }, { x0: X1, x1: 20, z0: -20, z1: 20 }, { x0: -20, x1: 20, z0: -20, z1: -D / 2 }); if (floor === 1) Z.solids.push({ x0: -20, x1: -1.05, z0: D / 2, z1: 20 }, { x0: 1.05, x1: 20, z0: D / 2, z1: 20 }); if (two) Z.solids.push(floor === 1 ? { x0: W / 2 - .05, x1: W / 2 + .1, z0: -20, z1: zs + .1 } : { x0: W / 2 - .05, x1: W / 2 + .1, z0: hz, z1: 20 });
-    home[K.put].forEach(([id, x, z, r]) => {
-      const it = MV.item(id), m = MV.makeItem(id, MV.petLookOf(home, id)); place(m, it, x, z, r); things.add(m); items.push(m); alive(it, m, x, z, r); if (MV.ROAM?.[id]) { Z.pets.push({ id, x, z, r, m }); if (MV.ROAM[id].flat) return; } if (it.fit !== undefined) Z.seats.push(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)])); if (it.wall || it.rug) return;
+    home[K.put].forEach(([id, x, z, r], i) => {
+      const it = MV.item(id), m = MV.makeItem(id, MV.petLookOf(home, id)); place(m, it, x, z, r); things.add(m); items.push(m); alive(it, m, x, z, r, i); if (!it.wall && !it.pet) { const [w, d] = size(it, r); Z.boxes.set(i, { x, z, w, d }); } if (MV.ROAM?.[id]) { Z.pets.push({ id, x, z, r, m }); if (MV.ROAM[id].flat) return; } if (it.fit !== undefined) Z.seats.push(Object.assign(MV.fitSeat(it, m, x, z, r, (a, b) => turn(a, b, r), (a, b) => [clamp(a, -W / 2 + .4, W / 2 - .4), clamp(b, -D / 2 + .4, D / 2 - .7)]), { i, nm: it.n })); if (it.wall || it.rug) return;
       const [w, d] = size(it, r), tiny = id === 'cushion' || it.soft || (it.fit !== undefined && MV.FITS[it.fit].soft); if (!tiny) Z.solids.push({ x0: x - w / 2 + .06, x1: x + w / 2 - .06, z0: z - d / 2 + .06, z1: z + d / 2 - .06 });
-      (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ x: x + sx, z: z + sz, h, ry: dir, reach: it.reach, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
+      (it.seat || []).forEach(([a, b, ry, h]) => { const [sx, sz] = turn(a, b, r), dir = ry + r * PI / 2, out = (Math.abs(Math.sin(ry)) > .5 ? it.w / 2 - Math.abs(a) : it.d / 2 - b) + .45, ex = x + sx + Math.sin(dir) * out, ez = z + sz + Math.cos(dir) * out; if (it.seat.length > 3 && (Math.abs(ex) > W / 2 - .15 || ez < -D / 2 + .15)) return; Z.seats.push({ i, nm: it.n, x: x + sx, z: z + sz, h, ry: dir, reach: it.reach, ox: clamp(x + sx + Math.sin(dir) * out, -W / 2 + .4, W / 2 - .4), oz: clamp(z + sz + Math.cos(dir) * out, -D / 2 + .4, D / 2 - .7) }); });
     });
   };
   return Z;
@@ -143,7 +182,7 @@ MV.buildHome = (plot, opt, floor = 1) => {
 
 /* 다른 모양의 집으로 바꿀 때: 새 방에 들어가는 소품만 남깁니다. 나머지는 놓지 않은 것이 되어 보관함에 들어갑니다. */
 MV.refit = (h, k) => {
-  const M = MV.HOMES[k], fit = (list, room, floor) => !room ? [] : (list || []).filter(([id, x, z, r]) => { const it = MV.item(id), [W, D] = room, e = .02; if (it.wall) return Math.abs(x) + it.w / 2 <= W / 2 + e; const [w, d] = size(it, r); if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e) return false; return it.rug || !((floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) || (M.up && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < -D / 2 + 1.5 : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3))); });
+  const M = MV.HOMES[k], fit = (list, room, floor) => !room ? [] : (list || []).filter(([id, x, z, r]) => { const it = MV.item(id), [W, D] = room, e = .02; if (it.wall) return !wallBad(id, x, z, r, W, D, !!M.up, floor); const [w, d] = size(it, r); if (Math.abs(x) + w / 2 > W / 2 + e || Math.abs(z) + d / 2 > D / 2 + e) return false; return it.rug || !((floor === 1 && Math.abs(x) - w / 2 < .85 && z + d / 2 > D / 2 - 1.3) || (M.up && x + w / 2 > W / 2 - .8 && (floor === 2 ? z - d / 2 < -D / 2 + 1.5 : z + d / 2 > zs + .1 && z - d / 2 < zs + 1.3))); });
   const put = fit(h.put, M.room, 1), put2 = fit(h.put2, M.up, 2); return { put, put2, lost: h.put.length + (h.put2 || []).length - put.length - put2.length };
 };
 
