@@ -19,5 +19,9 @@ new MutationObserver(() => { if ($('help').hidden) stop(); }).observe($('help'),
 $('hp-n').onclick = () => { if (at === H.length - 1) ui.close(); else { at++; draw(); MV.sfx('page'); } }; $('hp-p').onclick = () => { at--; draw(); MV.sfx('page'); };
 $('b-help').onclick = () => { MV.help('walk'); document.activeElement?.blur?.(); }; $('hp-open').onclick = () => MV.help('walk');
 /* 처음 온 사람인가요? 점수도 집도 없고, 설명을 본 적도 없을 때 */
-MV.newcomer = () => !seen && !net.me.pt && !net.me.home; MV.helpHello = () => { if (!MV.newcomer() || ui.busy() || document.body.classList.contains('title')) return; fresh = true; MV.help('walk'); };
+MV.newcomer = () => !seen && !net.me.pt && !net.me.home; 
+/* 처음 들어온 사람에게는 놀이 방법을 먼저 볼지 물어봅니다. 보겠다고 하면 첫 장부터 열고, 바로 놀겠다고 하거나 닫으면 걷는 법만 짧게 알려 줍니다. 대답하면 다시 묻지 않습니다 */
+MV.helpHello = () => { if (!MV.newcomer() || ui.busy() || document.body.classList.contains('title')) return; $('hl-h').textContent = `${net.me.n || '친구'}님, 어서 오세요!`; try { $('hl-pic').src = MV.shot('hello-boss', () => { const a = new MV.Avatar({ sp: 6, fur: 0, top: 1, sym: 7, acc: 0 }); a.emote('wave', true); for (let i = 0; i < 12; i++) a.update(.05, 0, false); return a.root; }, 200, 200, .1); } catch { $('hl-pic').hidden = true; } ui.show('hello'); };
+$('hl-yes').onclick = () => { fresh = true; MV.help('walk'); }; $('hl-no').onclick = () => ui.close();
+new MutationObserver(() => { if (!$('hello').hidden || seen) return; seen = true; try { localStorage.setItem(KEY, '1'); } catch {} fresh = true; stop(); }).observe($('hello'), { attributes: true, attributeFilter: ['hidden'] });
 })();
