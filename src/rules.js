@@ -34,7 +34,7 @@ export const MAX_PUT = 60;
 /* 초호화 저택: 한 층에 놓을 수 있는 소품이 더 많습니다 */
 export const LUX = [22, 23, 24], LUX_PUT = 100;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '49';
+export const VERSION = '50';
 /* 섬 하나에 공터 8곳(1~200번), 1번 섬에는 8곳 더(201~208번). 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, ADDED = 8, PLOTS = PER * ISLES + ADDED;
 export const isleOf = p => p > PER * ISLES ? 1 : Math.ceil(p / PER), lotsTo = n => n * PER + ADDED;

@@ -288,8 +288,11 @@ export class Village extends DurableObject {
     /* 쉬는 사람의 말은 전하지 않고, 신고에 붙이려고 마지막으로 한 말 셋을 기억합니다 */
     const s = m.t === 'p' ? m.d?.say : m.t === 'enter' ? m.p?.say : null; if (s) { if (a.mu > now) { if (m.t === 'p') delete m.d.say; else delete m.p.say; } else if (s.t) a.said = [...(a.said || []), text(s.t, 40)].slice(-3); }
     if (m.t === 'enter') {
+      /* 같은 캐릭터는 한 번만 보입니다. 마지막에 들어온 화면만 남기고 먼저 있던 화면은 내보냅니다.
+       * 아무도 안 보는 화면(hid)이 저절로 다시 이어진 것이면, 지금 놀고 있는 화면을 밀어내지 않고 이쪽이 쉽니다. */
+      const twins = this.ctx.getWebSockets().filter(w => { const b = w !== ws && this.at(w); return b && b.id === a.id && b.p; }); if (twins.length && m.hid === 1) return this.twin(ws, now);
       let n = nameOf(m.n); const l = lookOf(m.a), old = this.row(a.id); if (old?.bn && n === old.bn) n = nameOf(''); if (!old && await this.hub().claim(a.id, this.v) !== this.v) return this.go(ws); this.sql.exec('INSERT INTO players (id, n, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET n = excluded.n, a = excluded.a, t = excluded.t', a.id, n, JSON.stringify(l), now);
-      const anew = !a.p; a.p = { n, a: l }; this.patch(a.p, m.p); a.p.s ||= 'v'; this.trail(a); this.keep(ws, a); if (anew) this.greet(a.id, n, m.again === 1); this.all({ t: 'p', k: a.k, by: a.id, d: a.p }, ws);
+      twins.forEach(w => this.twin(w, now)); const anew = !a.p; a.p = { n, a: l }; this.patch(a.p, m.p); a.p.s ||= 'v'; this.trail(a); this.keep(ws, a); if (anew) this.greet(a.id, n, m.again === 1); this.all({ t: 'p', k: a.k, by: a.id, d: a.p }, ws);
       if (old && old.n !== n) { if (old.pt) this.all({ t: 'score', id: a.id, n, pt: old.pt, sv: old.sv, wk: old.wk, wp: old.wp, wz: old.wz }); if (old.home) this.all({ t: 'house', id: a.id, n, h: old.home }); } return;
     }
     if (m.t === 'p' && a.p) {
@@ -462,6 +465,8 @@ export class Village extends DurableObject {
   patch(p, d) {
     if (!d || typeof d !== 'object') return null; const out = {}; for (const k in FIELD) if (k in d) { const v = d[k] === null ? null : FIELD[k](d[k]); if (JSON.stringify(v) === JSON.stringify(p[k] ?? null)) continue; if (v === null) delete p[k]; else p[k] = v; out[k] = v; } return Object.keys(out).length ? out : null;
   }
+  /* 내보낸 화면이 닫히는 동안 보낸 것은 받지 않습니다(id를 지움). 못 받은 점수는 그 화면이 다시 이어질 때 보냅니다. */
+  twin(ws, at) { const a = this.at(ws); this.leave(ws); a.id = ''; a.p = null; this.keep(ws, a); this.send(ws, { t: 'twin', at }); try { ws.close(4006, 'twin'); } catch {} }
   leave(ws) { const a = this.at(ws); if (a?.p) { a.p = null; this.sql.exec('UPDATE came SET t = ?, o = 0 WHERE id = ?', Date.now(), a.id); this.keep(ws, a); this.all({ t: 'bye', k: a.k }, ws); } const k = this.key(ws); this.mem.delete(k); this.moved.delete(k); this.rate.delete(k); }
   webSocketClose(ws, code) { this.leave(ws); try { ws.close(code === 1006 || code === 1005 ? 1000 : code); } catch {} }
   webSocketError(ws) { this.leave(ws); }

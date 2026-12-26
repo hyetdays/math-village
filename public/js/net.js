@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '49', fresh = v => {
+let due = false; const VER = '50', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -23,13 +23,13 @@ let due = false; const VER = '49', fresh = v => {
 const KEY = 'math-village-me', ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', GOOD = /^[0-9A-HJKMNP-TV-Z]{10}$/;
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(10))].map(b => ABC[b & 31]).join('');
 const tidy = c => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-const me = { n: '', look: null, pt: 0, sv: 0, home: null, code: '', seq: 0, pend: [], gv: 0, box: [], dp: 0, dd: 0 };   // dd·dp: 마지막으로 점수가 오른 날과 그날 오른 점수, gv: 선물로 나간 점수 - 들어온 점수, box: 아직 안 푼 선물
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { me.n = s.n ? cleanName(s.n) : ''; /* 28번 판의 잘못으로 모습이 지워진 기기: 배열로 남아 있습니다 */ me.lost = Array.isArray(s.look) || (s.lost && !s.look) ? 1 : 0; me.look = s.look && !me.lost ? MV.cleanLook(s.look) : null; me.pt = Math.floor(num(s.pt, 0, 1e7)); me.sv = Math.floor(num(s.sv, 0, 1e6)); me.home = MV.cleanHome(s.home); me.code = GOOD.test(s.code) ? s.code : ''; me.seq = Math.floor(num(s.seq, 0, 1e9)); me.gv = Math.floor(num(s.gv, -1e7, 1e7)); me.dp = Math.floor(num(s.dp, 0, 1e5)); me.dd = Math.floor(num(s.dd, 0, 1e9)); me.pend = Array.isArray(s.pend) ? s.pend.slice(0, 200) : []; } } catch {}
+const me = { n: '', look: null, pt: 0, sv: 0, home: null, code: '', seq: 0, pend: [], gv: 0, box: [], dp: 0, dd: 0, re: 0 };   // re: 다른 화면에 밀려나 쉬었음(다시 이을 때 pend의 번호를 새로 매김), dd·dp: 마지막으로 점수가 오른 날과 그날 오른 점수, gv: 선물로 나간 점수 - 들어온 점수, box: 아직 안 푼 선물
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { me.n = s.n ? cleanName(s.n) : ''; /* 28번 판의 잘못으로 모습이 지워진 기기: 배열로 남아 있습니다 */ me.lost = Array.isArray(s.look) || (s.lost && !s.look) ? 1 : 0; me.look = s.look && !me.lost ? MV.cleanLook(s.look) : null; me.pt = Math.floor(num(s.pt, 0, 1e7)); me.sv = Math.floor(num(s.sv, 0, 1e6)); me.home = MV.cleanHome(s.home); me.code = GOOD.test(s.code) ? s.code : ''; me.seq = Math.floor(num(s.seq, 0, 1e9)); me.gv = Math.floor(num(s.gv, -1e7, 1e7)); me.dp = Math.floor(num(s.dp, 0, 1e5)); me.dd = Math.floor(num(s.dd, 0, 1e9)); me.pend = Array.isArray(s.pend) ? s.pend.slice(0, 200) : []; me.re = s.re ? 1 : 0; } } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} }; if (!me.code) { me.code = newCode(); keep(); }
 
 let said = '', boss = '', hush = false;   // 관리자 코드는 기기에 저장하지 않고, 연결이 끊겼다 이어질 때만 다시 씁니다
 const net = MV.net = { me, server: true, id: null, state: 'wait', admin: false, town: null, mute: 0, cases: [], wet: [], vi: 0, finds: new Map(), peers: [], rows: [], wrows: [], week: { w: 0, c: null }, won: new Map(), homes: new Map(), why: '' };
-let ws = null, up = false, cb = {}, entered = false, tries = 0, pres = {}, out = null, outT = 0, folk = new Map(), scores = new Map(), houses = new Map(), key = null, full = false;
+let ws = null, up = false, cb = {}, entered = false, tries = 0, pres = {}, out = null, outT = 0, folk = new Map(), scores = new Map(), houses = new Map(), key = null, full = false, twin = '', seenAt = 0;
 const tell = m => { if (ws?.readyState === 1) { ws.send(JSON.stringify(m)); if (m.t !== 'p') check(5000); return true; } return false; };
 /* 전화기가 쉬거나 와이파이가 바뀌면 연결이 소리 없이 끊길 수 있습니다. 물어봐도 답이 없으면 끊긴 것으로 보고 새로 잇습니다. */
 let probe = 0; const PAGE = Math.random().toString(36).slice(2, 12);
@@ -118,8 +118,9 @@ const hear = {
   find: m => { const f = seek(m.f); cb.onFind?.('state', f); }, yours: m => { asks.delete('catch'); cb.onFind?.('yours', m); }, found: m => { asks.delete('catch'); asks.delete('solve'); cb.onFind?.('found', m); }, late: m => { asks.delete('catch'); asks.delete('solve'); cb.onFind?.('late', { ...m, n: m.n ? cleanName(m.n) : '' }); },
   me: m => {
     fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다
-    const first = !up, was = me.gv; up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; const adm = !net.admin && !!m.adm; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.dd = net.today(); me.dp = Math.floor(num(m.dp, 0, 1e5)); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.filter(p => quizOf(p.g)).length; net.vi = Math.floor(num(m.vi, 0, 2 ** 31)); net.wet = (Array.isArray(m.wt) ? m.wt : []).map(t => num(t, 0, 1e15)); me.pend.forEach(p => { if (p.g === 'water') net.wet[p.i] = Date.now() + MV.clockGap; }); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
-    if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (me.lost && !me.look && Array.isArray(m.a) && m.a.some(Boolean)) { me.look = openLook(m.a); me.lost = 0; cb.onProfile?.(me); keep(); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres, again: 1 }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
+    const first = !up, was = me.gv; if (first && me.re) { me.re = 0; let q = m.seq; me.pend.forEach(p => { p.seq = ++q; }); me.seq = q; }   // 다른 화면에서 푼 문제와 번호가 겹치지 않게, 아직 못 보낸 것의 번호를 새로 매깁니다
+     up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; const adm = !net.admin && !!m.adm; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.dd = net.today(); me.dp = Math.floor(num(m.dp, 0, 1e5)); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.filter(p => quizOf(p.g)).length; net.vi = Math.floor(num(m.vi, 0, 2 ** 31)); net.wet = (Array.isArray(m.wt) ? m.wt : []).map(t => num(t, 0, 1e15)); me.pend.forEach(p => { if (p.g === 'water') net.wet[p.i] = Date.now() + MV.clockGap; }); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
+    if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (me.lost && !me.look && Array.isArray(m.a) && m.a.some(Boolean)) { me.look = openLook(m.a); me.lost = 0; cb.onProfile?.(me); keep(); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres, again: 1, ...(document.hidden ? { hid: 1 } : {}) }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
     keep(); net.ny = m.ny && typeof m.ny === 'object' ? m.ny : {}; net.onParty?.('me'); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
@@ -138,6 +139,9 @@ const hear = {
   adopted: m => { asks.delete('adopt'); cb.onPet?.('ok', m); }, noadopt: m => { asks.delete('adopt'); cb.onPet?.('no', m); },
   visited: m => { asks.delete('visit'); net.vi |= 1 << m.i; cb.onVisit?.(m); },
   back: () => cb.onSafe?.('back', {}), handed: m => cb.onSafe?.('handed', m), nohand: m => cb.onSafe?.('nohand', m),
+  /* 같은 캐릭터가 다른 화면에서 들어왔습니다. 여기는 쉬고, 저절로 다시 잇지 않습니다. m.at: 그때의 서버 시각.
+   * 이 화면을 안 보고 있었거나, 다시 보기 전에 일어난 일이면 돌아왔을 때 바로 이어집니다(back). */
+  twin: m => { const s = ws; twin = document.hidden || m.at < seenAt ? 'auto' : 'ask'; me.re = 1; keep(); lost(s); try { s.close(); } catch {} if (twin === 'ask') net.onTwin?.(true); else if (!document.hidden) net.resume(); },
   go: () => { net.town = null; tries = 0; },   // 여기 사는 사람이 아니거나 이사했으면 어느 마을인지 다시 물어봅니다
   ny: m => { asks.delete('ny'); net.onParty?.('ok', m); }, nony: m => { asks.delete('ny'); net.onParty?.('no', m); }, wishes: m => { asks.delete('wish'); net.wishN = m.all; net.onParty?.('wishes', { ...m, l: m.l.map(o => ({ ...noteOf({ ...o, k: 1, src: o.id }), id: String(o.id) })) }); }, nowish: m => { asks.delete('wish'); net.onParty?.('nowish', m); }, wished: m => { net.wishN = m.all; net.onParty?.('tree'); },
   week: m => { week(m); ranks(); },
@@ -154,13 +158,14 @@ const connect = async () => {
   s.onclose = () => { clearTimeout(slow); lost(s); };
 };
 const lost = s => {
-  if (ws !== s) return; clearTimeout(probe); probe = 0; ws = null; up = false; clearTimeout(sentT); sent = 0; folk.clear(); showPeers(); setState(full ? 'full' : 'wait'); again();
+  if (ws !== s) return; clearTimeout(probe); probe = 0; ws = null; up = false; clearTimeout(sentT); sent = 0; folk.clear(); showPeers(); if (twin) { setState('twin'); return; } setState(full ? 'full' : 'wait'); again();
 };
 const again = () => { tries++; clearTimeout(nextT); nextT = setTimeout(() => { nextT = 0; connect(); }, Math.min(15000, 700 * 1.7 ** Math.min(tries, 7)) * (.7 + Math.random() * .6)); };
 let nextT = 0; setInterval(() => check(8000), 25000);
 /* 다른 앱에 다녀왔거나 인터넷이 바뀌었으면 바로 확인합니다. 다시 잇기를 기다리던 중이면 지금 합니다. */
-const back = () => { if (document.hidden) return; if (ws) check(3500); else if (nextT) { clearTimeout(nextT); nextT = 0; tries = 0; connect(); } };
-document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('online', back); navigator.connection?.addEventListener?.('change', back);
+net.resume = () => { if (!twin) return; twin = ''; tries = 0; net.onTwin?.(false); clearTimeout(nextT); nextT = 0; connect(); };
+const back = () => { if (document.hidden) return; if (twin) { if (twin === 'auto') net.resume(); return; } if (ws) check(3500); else if (nextT) { clearTimeout(nextT); nextT = 0; tries = 0; connect(); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) seenAt = Date.now() + MV.clockGap; }); document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('online', back); navigator.connection?.addEventListener?.('change', back);
 /* 바뀐 것만 0.14초에 한 번씩 모아 보냅니다. 같은 곳에 아무도 없으면 위치는 들고 있다가 누가 오면 보냅니다. */
 const MOVE = new Set(['x', 'z', 'r', 'm']), seen = () => { for (const f of folk.values()) if ((f.p.s || 'v') === (pres.s || 'v')) return true; return false; };
 const flush = () => { outT = 0; if (!out) return; if (!up || !entered) { out = null; return; } if (seen() || Object.keys(out).some(k => !MOVE.has(k))) { tell({ t: 'p', d: out }); out = null; } };
@@ -176,6 +181,6 @@ net.start = h => { cb = h; ranks(); settle(); connect(); };
 
 /* ---------- 이어하기 코드, 관리자 ---------- */
 net.code = () => me.code.slice(0, 5) + '-' + me.code.slice(5);
-net.useCode = c => { c = tidy(c); if (!GOOD.test(c)) return false; if (c !== me.code) { Object.assign(me, { code: c, n: '', look: null, pt: 0, sv: 0, home: null, seq: 0, pend: [], gv: 0, box: [], dp: 0, dd: 0 }); keep(); } return true; };
+net.useCode = c => { c = tidy(c); if (!GOOD.test(c)) return false; if (c !== me.code) { Object.assign(me, { code: c, n: '', look: null, pt: 0, sv: 0, home: null, seq: 0, pend: [], gv: 0, box: [], dp: 0, dd: 0, re: 0 }); keep(); } return true; };
 net.beAdmin = code => { said = code; hush = false; return tell({ t: 'admin', code }); }; net.remove = id => tell({ t: 'del', id }); net.ring = m => tell({ t: 'ring', ...m });
 })();
