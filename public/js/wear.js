@@ -57,7 +57,7 @@ const R = 1.045, hsec = (h, Y, c, a0, a1, t0, t1, r = R, top, z = 0) => h.add(on
 const hp = (Y, a, t, r = R) => ({ x: S(a) * S(t) * .49 * r, y: Y + K(t) * .44 * r, z: K(a) * S(t) * .455 * r });
 /* 머리 뚜껑, 앞머리, 옆과 뒤. front: 이마를 드러내는 너비, low: 뒤가 내려오는 만큼 */
 const cap = (h, o, { front = .98, low = 1.95, bang = 'flat', r = R } = {}) => {
-  const { Y, C, D, L } = o; hsec(h, Y, C, -PI, PI, 0, 1.06, r, L); hsec(h, Y, C, front, TAU - front, 1.04, low, r, C);
+  const { Y, C, D, L } = o; if (o.cosy) r = Math.min(r, 1.018); hsec(h, Y, C, -PI, PI, 0, 1.06, r, L); hsec(h, Y, C, front, TAU - front, 1.04, low, r, C);
   const lock = (a, t, w, l, rz = 0) => { const p = hp(Y, a, t, r + .005); h.add(ball(1, 12, 9), C, { ...p, sx: w, sy: l, sz: .045, ry: a, rx: -.42 + t * .1, rz, top: L }); };
   if (bang === 'flat') [-.78, -.47, -.16, .16, .47, .78].forEach((a, i) => lock(a, 1.12 + Math.abs(a) * .05, .092, .098, a * -.12));
   if (bang === 'side') { [[-.62, 1.1, .15, .1, .5], [-.22, 1.04, .15, .085, .42], [.18, 1.0, .13, .075, .3], [.5, 1.08, .12, .1, -.55], [.8, 1.2, .09, .12, -.5]].forEach(q => lock(...q)); }

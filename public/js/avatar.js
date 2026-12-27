@@ -93,7 +93,7 @@ class Avatar {
     if (sp === 5) [-.3, 0, .3].forEach((a, i) => h.add(caps(.03, .12), furT, { x: a * .16, y: Y + .47, rz: -a * 1.6, s: i === 1 ? 1.15 : 1 }));
     if (owl) ear(s => { h.add(cone(.12, .26, 10), deep, { x: s * .3, y: Y + .4, rz: -s * .5 }); h.add(ball(.165, 18, 12), '#f7e6cf', { x: s * .165, y: Y + .03, z: .345, sz: .5 }); });
     MV.earsOf[sp]?.(h, { Y, ear, fur, furT, pale, deep, inner, skin, bald: !!hair });
-    hair?.(h, { Y, sp, hat: !!MV.hatOn?.(acc), ...MV.hairTone(look, fur) });
+    hair?.(h, { Y, sp, hat: !!MV.hatOn?.(acc), cosy: acc === 12, ...MV.hairTone(look, fur) });
     /* 얼굴 */
     if (MV.faceOf[sp]) MV.faceOf[sp](h, { Y, ear, fur, furT, pale, deep, inner, skin });
     else if (chick) { h.add(cone(.085, .17, 14), beak, { y: Y - .06, z: .5, rx: Math.PI / 2, sy: 1, sz: .75 }); }
