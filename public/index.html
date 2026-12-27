@@ -183,6 +183,15 @@
   <div id="ch-top"><p id="ch-k"></p><img id="ch-pic" alt=""><h2 id="ch-h"></h2><p id="ch-w"></p><p id="ch-c"></p></div>
   <p id="ch-t"></p><div id="ch-ask" hidden><b>부탁이 있어요</b><p id="ch-q"></p><div class="btns"><button type="button" id="ch-yes" class="main">양보할게요</button><button type="button" id="ch-no" class="plain">계속 도전할래요</button></div></div>
   <div class="btns" id="ch-b"><button type="button" id="ch-go" class="main" data-first="1">축하하기</button><button type="button" id="ch-r" class="plain">이번 주 순위 보기</button></div></div></section>
+<section id="mate" class="cover" role="dialog" aria-modal="true" aria-labelledby="mt-h" hidden><div class="ticket"><header><img id="mt-pic" alt=""><div><h2 id="mt-h"></h2><span id="mt-s"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <button type="button" id="mt-ask" class="main" data-first="1">문제 내기</button><p id="mt-p"></p><div class="btns"><button type="button" id="mt-wave" class="plain">손 흔들기</button><button type="button" id="mt-gift" class="plain">선물 주기</button></div><button type="button" id="mt-more" class="link">숨기기나 신고하기</button></div></section>
+<section id="ask" class="cover" role="dialog" aria-modal="true" aria-labelledby="as-h" hidden><div class="ticket"><header><div><h2 id="as-h"></h2><span id="as-s"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <form id="as-f"><label for="as-q">문제</label><textarea id="as-q" class="kf" rows="2" autocomplete="off" placeholder="예: 7 × 8 = ?"></textarea><div class="kr"><button type="button" id="as-ex" class="plain">보기 하나 넣기</button><span id="as-n"></span></div>
+  <label for="as-a">정답</label><input id="as-a" class="kf" autocomplete="off" placeholder="예: 56"><div id="as-k" class="kb"></div><p id="as-w" class="kw" role="status"></p><button class="main" id="as-go">문제 보내기</button></form></div></section>
+<section id="dq" class="cover" role="dialog" aria-modal="true" aria-labelledby="dq-h" hidden><div class="ticket"><header><img id="dq-pic" alt=""><div><h2 id="dq-h"></h2></div><button class="x" aria-label="닫기">닫기</button></header>
+  <p id="dq-q"></p><p id="dq-s"></p><form id="dq-f"><div class="kr"><input id="dq-a" class="kf" autocomplete="off" aria-label="답" placeholder="답"><button class="main" id="dq-go">정답 확인</button></div><p id="dq-w" class="kw" role="status"></p><div id="dq-k" class="kb"></div></form>
+  <div id="dq-end" hidden><b id="dq-r"></b><p id="dq-t"></p><div class="btns"><button type="button" id="dq-re" class="main">나도 문제 내기</button><button type="button" id="dq-x" class="plain">닫기</button></div></div><button type="button" id="dq-no" class="link">이 문제 신고하기</button></div></section>
+<div id="dare" role="alertdialog" aria-live="assertive" aria-labelledby="dr-t" hidden><img id="dr-pic" alt=""><div id="dr-m"><b id="dr-t"></b><span id="dr-s"></span></div><div class="btns"><button type="button" id="dr-y" class="main"></button><button type="button" id="dr-n" class="plain"></button></div><button type="button" id="dr-off" class="link">오늘은 문제 그만 받기</button></div>
 <section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><div id="pp-x"><button id="tw-open" type="button" class="plain" hidden>다른 마을 보기</button><button id="cs-open" type="button" class="plain" hidden></button><button id="rg-open" type="button" class="plain" hidden>입장 알림 켜기</button></div><ul id="pp"></ul></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
@@ -226,6 +235,7 @@
 <script src="/js/bread-data.js"></script>
 <script src="/js/ny-data.js"></script>
 <script src="/js/week-data.js"></script>
+<script src="/js/dare-rule.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/deco.js"></script>
@@ -262,6 +272,7 @@
 <script src="/js/more.js"></script>
 <script src="/js/twin.js"></script>
 <script src="/js/daily.js"></script>
+<script src="/js/dare.js"></script>
 <script src="/js/back.js"></script>
 <script src="/js/gfx.js"></script>
 <script src="/js/ring.js"></script>

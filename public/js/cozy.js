@@ -72,9 +72,12 @@ Object.entries(E).forEach(([id, e]) => {
 });
 
 /* ---------- 눕기 ---------- 머리는 베개(-z) 쪽. 이불을 덮고, 잠시 뒤 눈을 감고 잠이 듭니다 */
-const quilt = (c, c2) => q => { q.add(rbox(.82, .5, 1.22, .22, 2), c, { y: .02, z: .12, top: c2 }); q.add(rbox(.86, .5, .22, .1, 2), '#fffdf6', { y: .035, z: -.48 }); };
+/* 누운 몸보다 높고 넓어서 목 아래가 모두 덮입니다. 배와 손발이 이불 밖으로 나오면 안 됩니다. 앞쪽 끝의 하얀 단이 턱 밑에 옵니다 */
+/* 폭신하게 부푼 모양: 공을 네모에 가깝게 부풀리고(p가 작을수록 네모), 발 쪽(+z)으로 갈수록 낮아집니다 */
+const puff = (w, h, l, p = .55, low = 0) => { const g = new T.SphereGeometry(1, 30, 20), a = g.attributes.position, f = v => Math.sign(v) * Math.abs(v) ** p; for (let i = 0; i < a.count; i++) { const z = f(a.getZ(i)); a.setXYZ(i, f(a.getX(i)) * w / 2, f(a.getY(i)) * h / 2 * (1 - low * (z + 1) / 2), z * l / 2); } g.computeVertexNormals(); return g; };
+const quilt = (c, c2) => q => { q.add(puff(1.08, .84, 1.42, .55, .2), c, { y: .06, z: .2, top: c2 }); q.add(puff(1.13, .86, .34, .5), '#fffdf6', { y: .06, z: -.4 }); };
 const lie = (x, k, y, n = '침대') => add({ n, go: '눕기', stop: '일어나기', x, z: .52, h: .3, up: 1, out: [Math.sign(x) * .72, 0], per: 4, say: '하루에 9시간씩 자면 일주일에는 9 × 7 = 63시간이나 자요!', did: n => `${n * 4}초 동안 푹 쉬었어요!`, run: o => {
-  const b = S(o.t * 1.5), a = o.a, P = soft(o.P), q = o.q('q' + k), age = MV.since(a, o.t); o.put(0, y + .012 * b, 0, 0, -PI / 2 * P); o.arms(-.25, .12 + .1 * k, -.55, -.1); o.feet(0, 0); a.head.rotation.x = .3; a.head.rotation.y = (k ? 1 : -1) * .16 * S(o.t * .35); if (age > 2.2) a.eyes.scale.y = .1;
+  const b = S(o.t * 1.5), a = o.a, P = soft(o.P), q = o.q('q' + k), age = MV.since(a, o.t); o.put(0, y + .012 * b, 0, 0, -PI / 2 * P); o.arms(0, .06); o.feet(0, 0); a.head.rotation.x = .3; a.head.rotation.y = (k ? 1 : -1) * .16 * S(o.t * .35); if (age > 2.2) a.eyes.scale.y = .1;
   q.visible = o.P > .5; q.scale.set(1, 1 + .035 * b, 1); for (let i = 0; i < 3; i++) { const z = o.grab('z' + i, 'trunk'), u = (o.t * .32 + i / 3) % 1; z.visible = age > 2.6; const s = z.userData.s * S(u * PI) * (.6 + u * .6); z.scale.set(Math.max(.01, s), Math.max(.01, s * .55), 1); z.position.set((k ? .3 : -.3) + S(u * 5 + i) * .1, 1.35 + u * .25, .5 + u * 1.0); }
 } });
 /* 이 사람이 이 자리에서 움직인 지 몇 초째인지 */
@@ -91,9 +94,9 @@ const low = (id, seats, warm) => { const it = MV.item(id), G = warm ? .03 : .2; 
 }); };
 low('kotatsu', ['f', 'l', 'r', 'b'], 1); low('teatb', ['f', 'l', 'r', 'b']); low('gyoja', [['f', -.6], ['f', .6], 'l', 'r', ['b', -.6], ['b', .6]]);
 /* 코타츠에 쏙 들어가 눕기: 발은 상 아래, 머리는 이불 밖(얼굴이 보이게 뒤쪽이나 양옆) */
-{ const it = MV.item('kotatsu'), SIDE = [[0, -1, 0], [-1, 0, PI / 2], [1, 0, -PI / 2]]; it.more = put => { put(word('warm', '따끈따끈', '#e0583a', .8, .5)); SIDE.forEach(([sx, sz, yaw], k) => { const g = bit('hump' + k, q => { q.add(ball(1, 22, 14), '#d9604f', { sx: .45, sy: .4, sz: .62, top: '#f08a70' }); q.add(torus(.33, .06, 8, 26), '#fff0d2', { z: -.47, y: .04, sx: 1.12, sy: 1, sz: .9 }); }, .2); g.position.set(sx * .87, .2, sz * .72); g.rotation.y = yaw; put(g); }); [0, 1, 2].forEach(i => put(word('z' + i, 'Z', '#5b7fd6', .66, .5))); };
+{ const it = MV.item('kotatsu'), SIDE = [[0, -1, 0], [-1, 0, PI / 2], [1, 0, -PI / 2]]; it.more = put => { put(word('warm', '따끈따끈', '#e0583a', .8, .5)); SIDE.forEach(([sx, sz, yaw], k) => { const g = bit('hump' + k, q => { q.add(puff(1.08, .82, .86, .55), '#d9604f', { y: .06, z: .04, top: '#f08a70' }); q.add(puff(1.13, .84, .3, .5), '#fff0d2', { y: .06, z: -.32 }); }, .2); g.position.set(sx * 1.11, .2, sz * .96); g.rotation.y = yaw; put(g); }); [0, 1, 2].forEach(i => put(word('z' + i, 'Z', '#5b7fd6', .66, .5))); };
   SIDE.forEach(([sx, sz, yaw], k) => { const x = sx * (it.w / 2 + .45), z = sz * (it.d / 2 + .45), dy = K(yaw), dx = S(yaw); it.ways.push(add({ n: '코타츠', go: '코타츠에 눕기', stop: '일어나기', side: 1, stay: 1, reach: 1.4, x, z, up: 1, face: yaw, out: [x * 1.25, z * 1.25], per: 5, say: '코타츠에 쏙 들어갔어요! 한 시간은 60분, 30분만 자면 딱 2분의 1시간이에요', did: n => `코타츠 속에서 ${n * 5}초 동안 푹 쉬었어요!`, run: o => {
-    const b = S(o.t * 1.4), a = o.a, P = soft(o.P), age = MV.since(a, o.t), q = o.q('hump' + k); o.put(dx * .93 * P, .02 + (.31 + .01 * b) * P, dy * .93 * P, yaw, -PI / 2 * P); o.arms(-.3, .2, -.6, -.1); o.feet(0, 0); a.head.rotation.x = .28; a.head.rotation.y = .16 * S(o.t * .35); if (age > 2.4) a.eyes.scale.y = .1; q.visible = o.P > .5; q.scale.set(1, 1 + .03 * b, 1);
+    const b = S(o.t * 1.4), a = o.a, P = soft(o.P), age = MV.since(a, o.t), q = o.q('hump' + k); o.put(dx * .88 * P, .02 + (.28 + .01 * b) * P, dy * .88 * P, yaw, -PI / 2 * P); o.arms(0, .06); o.feet(0, 0); a.head.rotation.x = .28; a.head.rotation.y = .16 * S(o.t * .35); if (age > 2.4) a.eyes.scale.y = .1; q.visible = o.P > .5; q.scale.set(1, 1 + .03 * b, 1);
     for (let i = 0; i < 3; i++) { const m = o.grab('z' + i, 'trunk'), u = (o.t * .32 + i / 3) % 1, s = m.userData.s * S(u * PI) * (.6 + u * .6); m.visible = age > 2.8; m.scale.set(Math.max(.01, s), Math.max(.01, s * .55), 1); m.position.set(.3 + S(u * 5 + i) * .1, 1.35 + u * .25, .5 + u); }
   } })); }); }
 

@@ -10,6 +10,7 @@ import { OTTER, otterAt, gemAt, todayIsle } from './finds.js';
 import { BREAD, breadOf, slotOf, boost } from './bread.js';
 import { weekOf, weekName, FIRST, CUP } from './weekly.js';
 import { NY, partyOn, treeOn, partyDay } from './newyear.js';
+import { DARE, same } from './dare.js';
 import { POINTS, EXTRA, FUN_DAY, CALL_DAY, PEN_DAY, FUN_MIN, LUCK, DAY_MAX, POTS, THIRST, SNACKS, PLOTS, ISLES, START, isleOf, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
 
 const REST = 18e5;   // 나간 지 30분이 안 되어 돌아온 사람은 관리자에게 다시 알리지 않습니다
@@ -84,9 +85,11 @@ export class Village extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS finds (key TEXT PRIMARY KEY, k INTEGER NOT NULL, src TEXT NOT NULL, n TEXT NOT NULL, u INTEGER NOT NULL, ok INTEGER NOT NULL, miss TEXT NOT NULL DEFAULT '')");
     /* 관리자 알림: 마지막으로 들어오거나(o 1) 나간(o 0) 때. 1번 마을에만 rings 알림을 받을 기기(관리자 코드를 넣은 것만), conf 서버의 열쇠 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS came (id TEXT PRIMARY KEY, t INTEGER NOT NULL, o INTEGER NOT NULL)');
+    /* 친구에게 낸 문제. src·n: 낸 사람, dest: 풀 사람, st: 차례(dare.js), c: 틀린 횟수, u: 이때까지. 끝나면 지웁니다 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS asks (k INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT NOT NULL, n TEXT NOT NULL, dest TEXT NOT NULL, q TEXT NOT NULL, a TEXT NOT NULL, st INTEGER NOT NULL DEFAULT 0, c INTEGER NOT NULL DEFAULT 0, u INTEGER NOT NULL)');
     /* 3D 화면이 끊기거나 검게 나와서 저절로 다시 불러온 횟수. 누구인지는 적지 않습니다 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS gfx (k TEXT PRIMARY KEY, c INTEGER NOT NULL)');
-    this.moves = new Map(); this.gifts = new Map(); this.pens = new Map(); this.away = new Map(); this.hops = new Map(); this.crowd = new Map(); this.book = null; this.live = null;
+    this.moves = new Map(); this.gifts = new Map(); this.quills = new Map(); this.pens = new Map(); this.away = new Map(); this.hops = new Map(); this.crowd = new Map(); this.book = null; this.live = null;
     this.v = 1; for (let v = 2; v <= MAX_TOWNS; v++) if (env.VILLAGE.idFromName(`v${v}`).equals(ctx.id)) this.v = v;   // 나는 몇 번 마을인지
     /* 1번 마을에만: folk 2번 뒤의 마을에 사는 사람(여기에 없고 players에 있으면 1번에 삽니다), towns 새로 열린 마을, reports 신고 */
     if (this.v === 1) { this.sql.exec('CREATE TABLE IF NOT EXISTS rings (ep TEXT PRIMARY KEY, id TEXT NOT NULL, p TEXT NOT NULL, a TEXT NOT NULL, t INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS folk (id TEXT PRIMARY KEY, v INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS towns (v INTEGER PRIMARY KEY, t INTEGER NOT NULL)'); this.sql.exec('CREATE TABLE IF NOT EXISTS reports (k INTEGER PRIMARY KEY AUTOINCREMENT, v INTEGER NOT NULL, who TEXT NOT NULL, n TEXT NOT NULL, src TEXT NOT NULL, sn TEXT NOT NULL, why INTEGER NOT NULL, kind TEXT NOT NULL, msg TEXT NOT NULL, ok INTEGER NOT NULL, t INTEGER NOT NULL)'); this.sql.exec('CREATE INDEX IF NOT EXISTS reports_who ON reports (who)'); }
@@ -142,7 +145,7 @@ export class Village extends DurableObject {
     add('players', { ...r, home: h ? JSON.stringify(h) : null, bs, t: now }); if (r.pt) this.all({ t: 'score', id: r.id, n: r.n, pt: r.pt, sv: r.sv, wk: r.wk, wp: r.wp, wz: r.wz }); if (h) this.all({ t: 'house', id: r.id, n: r.n, h }); return true;
   }
   drop(id) {
-    this.sql.exec('DELETE FROM players WHERE id = ?', id); this.sql.exec('DELETE FROM gifts WHERE dest = ?', id); this.sql.exec('DELETE FROM notes WHERE dest = ?', id);
+    this.sql.exec('DELETE FROM players WHERE id = ?', id); this.sql.exec('DELETE FROM asks WHERE src = ? OR dest = ?', id, id); this.sql.exec('DELETE FROM gifts WHERE dest = ?', id); this.sql.exec('DELETE FROM notes WHERE dest = ?', id);
     for (const w of this.ctx.getWebSockets()) if (this.at(w)?.id === id) { this.leave(w); this.go(w); } this.all({ t: 'gone', id }); this.away.delete(id);
   }
   go(ws) { this.send(ws, { t: 'go' }); try { ws.close(4005, 'go'); } catch {} }   // 여기 사는 사람이 아니니 /join부터 다시
@@ -258,6 +261,38 @@ export class Village extends DurableObject {
   /* 오늘 한 것: 시설에서 논 횟수, 놀러 간 집, 방명록을 쓴 집. 날이 바뀌면 비어 있습니다 */
   daily(r, now) { const o = JSON.parse(r?.dy || '{}'), d = this.day(now); return o.d === d ? o : { d, f: {}, c: [], g: [] }; }
   did(r, o, pts, now) { r.dy = JSON.stringify(o); this.sql.exec('UPDATE players SET dy = ? WHERE id = ?', r.dy, r.id); return this.add(r, pts, now); }
+  /* 친구가 낸 문제: 푸는 차례가 되어야 문제를 보내고, 답은 보내지 않습니다. ended: 끝난 문제를 지우고 낸 사람에게 알립니다 */
+  asked(o) { return { t: 'dare', k: o.k, id: o.src, n: o.n, st: o.st, u: o.u, left: DARE.tries - o.c, ...(o.st === 3 ? { q: o.q } : {}) }; }
+  told(o, how, x) { const n = this.sql.exec('SELECT n FROM players WHERE id = ?', o.dest).toArray()[0]?.n || ''; this.mine(o.src, w => this.send(w, { t: 'dared', how, k: o.k, id: o.dest, n, u: o.u, ...x })); }
+  ended(o, how, x) { this.sql.exec('DELETE FROM asks WHERE k = ?', o.k); this.told(o, how, x); }
+  here(id) { let on = false; this.mine(id, (w, b) => { if (b.p) on = true; }); return on; }
+  dare(ws, a, m, now) {
+    const w = String(m.w), r = this.row(a.id), no = (why, n) => this.send(ws, { t: 'nodare', w, k: m.k, why, n }); if (!r || !a.p) return; this.sql.exec('DELETE FROM asks WHERE u < ?', now - 5000);
+    const read = () => { const q = text(m.q, DARE.q), s = text(m.a, DARE.a); if (r.mu > now) return no('mute'); if (!q || !s) return no('empty'); if (/\*\*|\(번호 가림\)/.test(q + s)) return no('bad'); return [q, s]; }, note = l => { a.said = [...(a.said || []), `문제: ${l[0]} 답: ${l[1]}`].slice(-3); this.keep(ws, a); };   // 신고가 들어오면 볼 수 있게 적어 둡니다
+    if (w === 'ask') {
+      const to = String(m.to), t = this.row(to); if (to === a.id) return; if (r.mu > now) return no('mute'); const l = m.q === undefined ? ['', ''] : read(); if (!l) return;
+      if (!t || !this.here(to)) return no('off', t?.n); if (this.sql.exec('SELECT COUNT(*) AS c FROM asks WHERE src = ? AND (dest = ? OR (st < 2 AND ?))', a.id, to, l[0] ? 0 : 1).one().c) return no('wait', t.n); if (this.sql.exec('SELECT COUNT(*) AS c FROM asks WHERE dest = ?', to).one().c >= 3) return no('busy', t.n);
+      const p = this.quills.get(a.id) || { n: 4, t: now }; p.n = Math.min(4, p.n + (now - p.t) / 12000); p.t = now; this.quills.set(a.id, p); if (p.n < 1) return no('soon'); p.n--; if (l[0]) note(l);
+      this.sql.exec('INSERT INTO asks (src, n, dest, q, a, st, u) VALUES (?, ?, ?, ?, ?, ?, ?)', a.id, r.n, to, ...l, l[0] ? 2 : 0, now + DARE.wait); const o = this.sql.exec('SELECT * FROM asks WHERE k = last_insert_rowid()').one();
+      this.mine(to, w2 => this.send(w2, this.asked(o))); this.told(o, 'sent', { st: o.st }); return;
+    }
+    /* 낸 사람: 수락받은 문제 보내기, 그만두기 */
+    if (w === 'send' || w === 'drop') {
+      const o = this.sql.exec('SELECT * FROM asks WHERE k = ? AND src = ?', int(m.k, 0, 1e12), a.id).toArray()[0]; if (!o || o.st > 1) { if (w === 'send') no('gone'); return; }
+      if (w === 'drop') { this.sql.exec('DELETE FROM asks WHERE k = ?', o.k); this.mine(o.dest, w2 => this.send(w2, { t: 'dropped', k: o.k, n: r.n })); return; } if (o.st !== 1) return;
+      const l = read(); if (!l) return; if (!this.here(o.dest)) { this.sql.exec('DELETE FROM asks WHERE k = ?', o.k); return no('off', this.row(o.dest)?.n); } note(l); Object.assign(o, { q: l[0], a: l[1], st: 3, u: now + DARE.solve }); this.sql.exec('UPDATE asks SET q = ?, a = ?, st = 3, u = ? WHERE k = ?', o.q, o.a, o.u, o.k);
+      this.mine(o.dest, w2 => this.send(w2, this.asked(o))); this.told(o, 'go'); return;
+    }
+    /* 푸는 사람 */
+    const o = this.sql.exec('SELECT * FROM asks WHERE k = ? AND dest = ?', int(m.k, 0, 1e12), a.id).toArray()[0]; if (!o) { if (w !== 'no' && w !== 'stop') no('gone'); return; }
+    if (w === 'yes') { if (o.st === 1 || o.st === 3) return this.send(ws, this.asked(o)); o.st++; o.u = now + (o.st === 1 ? DARE.make : DARE.solve); this.sql.exec('UPDATE asks SET st = ?, u = ? WHERE k = ?', o.st, o.u, o.k); this.mine(a.id, w2 => this.send(w2, this.asked(o))); this.told(o, o.st === 1 ? 'yes' : 'go'); return; }
+    if (w === 'no') return this.ended(o, 'no', { why: ['off', 'late'].includes(m.why) ? m.why : '' }); if (w === 'stop') return this.ended(o, 'stop'); if (w !== 'try' || o.st !== 3) return;
+    if (!same(m.a, o.a)) { const c = o.c + 1, end = c >= DARE.tries; if (end) this.ended(o, 'wrong'); else this.sql.exec('UPDATE asks SET c = ? WHERE k = ?', c, o.k); this.send(ws, { t: 'tried', k: o.k, ok: 0, left: DARE.tries - c, ...(end ? { a: o.a } : {}) }); return; }
+    /* 맞혔을 때: 푼 사람과 낸 사람 모두. 하루 횟수는 따로 셉니다 */
+    const give = (q, key) => { const d = this.daily(q, now), n = d[key] || 0; if (n >= DARE.day) return [0, n]; d[key] = n + 1; const p = this.did(q, d, DARE.pt, now); this.mine(q.id, (w2, b) => this.me(w2, b, q)); return [p, n + 1]; };
+    r.sv += 1; const [p, n] = give(r, 'qs'), s = this.row(o.src), [p2, n2] = s ? give(s, 'qa') : [0, 0]; if (!p) this.sql.exec('UPDATE players SET sv = ? WHERE id = ?', r.sv, r.id);
+    this.send(ws, { t: 'tried', k: o.k, ok: 1, a: o.a, p, n, b: p2 }); this.ended(o, 'right', { p: p2, c: n2 });
+  }
   crumbs(r, now) { const l = JSON.parse(r?.br || '{}'); return { got: l.d === this.day(now) ? l.got : [], q: l.q || null, p: l.p || null }; }
   /* 마지막으로 바깥에 있던 섬. 카페 안은 하나라서, 어느 섬의 문으로 들어왔는지 알아 둡니다 */
   trail(a) { const s = a.p.s; if (s === 'v') a.il = 1; else if (/^[vf]\d/.test(s)) a.il = +s.slice(1); else if (/^[hu]\d/.test(s)) a.il = isleOf(+s.slice(1)); }
@@ -286,7 +321,7 @@ export class Village extends DurableObject {
       if (a.w) for (const w of this.ctx.getWebSockets()) { const b = w !== ws && this.at(w); if (b && b.id === a.id && b.w === a.w) { this.leave(w); try { w.close(4000, 'again'); } catch {} } }
       this.keep(ws, a);
       this.send(ws, { t: 'all', rank: [...this.look().rank.values()].sort((x, y) => y.pt - x.pt || y.sv - x.sv).slice(0, 300), week: this.hall(id), homes: [...this.look().homes.values()], finds: this.sql.exec('SELECT * FROM finds').toArray().map(f => this.open(f)), wish: this.sql.exec('SELECT COUNT(*) AS c FROM wishes').one().c, peers: this.peers(ws) });
-      this.me(ws, a, this.mend(r)); return;
+      this.me(ws, a, this.mend(r)); this.sql.exec('SELECT * FROM asks WHERE dest = ? AND u > ?', id, now).toArray().forEach(o => this.send(ws, this.asked(o))); this.sql.exec('SELECT * FROM asks WHERE src = ? AND st = 1 AND u > ?', id, now).toArray().forEach(o => this.told(o, 'yes')); return;
     }
     if (!a.id || (this.away.get(a.id) || 0) > now) return;   // 다른 마을로 이사하는 동안에는 받지 않습니다
     if (m.t === 'gfx') { if (m.w === 'lost' || m.w === 'dark') this.sql.exec('INSERT INTO gfx (k, c) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET c = c + 1', m.w + int(m.lv, 0, 2)); return; }
@@ -340,6 +375,7 @@ export class Village extends DurableObject {
       const r = this.row(a.id), q = int(m.plot, 1, PLOTS); if (!r || !a.p || (a.p.s !== `h${q}` && a.p.s !== `u${q}`)) return; const h = [...this.look().homes.values()].find(x => x.h.plot === q)?.id, o = this.daily(r, now); let p = 0;
       if (h && h !== a.id && !o.c.includes(h) && o.c.length < CALL_DAY) { o.c.push(h); p = this.did(r, o, EXTRA.call, now); this.mine(a.id, (w, b) => this.me(w, b, r)); } this.send(ws, { t: 'called', plot: q, p, n: o.c.length }); return;
     }
+    if (m.t === 'dare') return this.dare(ws, a, m, now);
     if (m.t === 'solve') {
       const r = this.row(a.id), i = int(m.i, 1, ISLES), f = this.find('o' + i); if (!r || !f || f.k !== m.k || f.ok || f.src !== a.id || f.u + 5000 < now) return this.send(ws, { t: 'late', w: 'o', i, why: 'slow', n: '' });
       if (m.ok !== 1) { this.put({ ...f, src: '', n: '', u: 0, miss: [f.miss, a.id].filter(Boolean).join(',') }); return; }
