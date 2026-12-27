@@ -355,7 +355,7 @@ MV.buildVillage = opt => {
       const id = MV.lotId(town, p.id), L = lots[p.id], o = homes.get(id), sig = o ? [id, o.n, o.h.nm, o.h.k, o.h.wl, o.h.rf].join() : `공터 ${id}`; if (sig === L.sig) continue; L.sig = sig;
       dropHome(L);
       L.fence.visible = !o; L.mine.forEach(q => { q.off = !!o; });
-      const say = o ? o.h.nm ? [o.h.nm, `${o.n}네 집`] : [`${o.n}네`, '집'] : [MV.lotName(id), '집 지을 자리'], d = L.word(...say); L.tx.userData.redraw(d); document.fonts?.load('40px Jua', say.join('')).then(() => { if (L.sig === sig) L.tx.userData.redraw(d); }).catch(() => {});
+      const say = o ? o.h.nm ? [o.h.nm, `${o.n}네 집`] : [`${o.n}네`, '집'] : [MV.lotName(id), '집 지을 자리'], d = L.word(...say); L.tx.userData.redraw(d); document.fonts?.load('40px Jua', say.join('')).then(() => { if (lots[p.id] === L && L.sig === sig) L.tx.userData.redraw(d); }).catch(() => {});   // 표지판 그림은 모든 섬이 함께 씁니다. 글꼴을 기다리는 사이에 섬이 바뀌었으면 그리지 않습니다
       if (!o) continue; const B = MV.homeBox(p, o.h), g = MV.buildOut(o.h), y = MV.buildYard(p, o.h), box = { x0: B.x - B.w / 2 - .1, x1: B.x + B.w / 2 + .1, z0: B.z - B.d / 2 - .1, z1: B.front }; g.position.set(B.x, 0, B.z); scene.add(g, y.mesh);
       const sd = [box, ...y.solids]; solids.push(...sd); L.home = { g, yard: y.live, objs: [g, y.mesh], solids: sd, B, fade: 1, pop: pop === id ? 0 : 1, hit: new T.Box3(new T.Vector3(box.x0, 0, box.z0), new T.Vector3(box.x1, MV.HOMES[o.h.k].h, box.z1 + .6)) };
     }
