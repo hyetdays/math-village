@@ -247,9 +247,9 @@ export class Village extends DurableObject {
     }
     if (was) this.news();
   }
-  /* 지난주 1등과 축하한 사람 수. 이름과 모습은 지금 것을 보여 줍니다. won: 지금까지의 1등들(트로피에 새기는 글) */
+  /* 지난주 1등과 축하한 사람 수. 이름과 모습은 일요일 밤 12시에 한 주가 끝날 때의 것으로 굳어서, 나중에 캐릭터를 바꿔도 동상은 그대로입니다(turn이 champs에 적은 것). won: 지금까지의 1등들(트로피에 새기는 글) */
   hall(id) {
-    const w = weekOf(this.now()), r = this.sql.exec('SELECT c.w, c.id, COALESCE(p.n, c.n) AS n, COALESCE(p.a, c.a) AS a, c.pt, c.y FROM champs c LEFT JOIN players p ON p.id = c.id WHERE c.w = ? AND c.id <> ?', w - 1, '').toArray()[0];
+    const w = weekOf(this.now()), r = this.sql.exec('SELECT w, id, n, a, pt, y FROM champs WHERE w = ? AND id <> ?', w - 1, '').toArray()[0];
     return { t: 'week', w, c: r ? { ...r, a: JSON.parse(r.a), k: this.sql.exec('SELECT COUNT(*) AS c FROM cheers WHERE w = ?', r.w).one().c, d: id && this.sql.exec('SELECT 1 AS o FROM cheers WHERE w = ? AND id = ?', r.w, id).toArray().length ? 1 : 0 } : null, won: this.sql.exec("SELECT w, id FROM champs WHERE id <> '' ORDER BY w DESC LIMIT 60").toArray().map(o => [o.w, o.id]) };
   }
   news() { for (const w of this.ctx.getWebSockets()) { const a = this.at(w); if (a?.id) this.send(w, this.hall(a.id)); } }
