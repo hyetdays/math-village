@@ -112,7 +112,7 @@
 <section id="quiz" class="cover" role="dialog" aria-modal="true" aria-labelledby="q-name" hidden>
   <div class="ticket">
     <header><span id="q-cup"></span><div><h2 id="q-name"></h2><span id="q-grade"></span></div><button class="x" aria-label="닫기">닫기</button></header>
-    <div id="q-body"><div id="q-top"><span id="q-unit"></span><div id="q-btns"><button type="button" id="q-memo" aria-controls="q-pad" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4l3.4 3.4L8.6 18.8z"/><path d="M14.2 6.4l3.4 3.4"/></svg>메모장</button><button type="button" id="q-hint" aria-controls="q-tip" aria-expanded="false">힌트 보기</button></div></div><p id="q-full" hidden><b>오늘은 2,000점을 다 모았어요!</b> 문제는 계속 풀 수 있지만, 점수는 밤 12시가 지나야 다시 올라가요.</p><p id="q-bread" hidden></p><div id="q-text"></div><div id="q-fig"></div><div id="q-tip" role="status" hidden></div><div id="q-pad" role="group" aria-label="풀이 메모장" hidden>
+    <div id="q-body"><div id="q-top"><span id="q-unit"></span><div id="q-btns"><button type="button" id="q-memo" aria-controls="q-pad" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4l3.4 3.4L8.6 18.8z"/><path d="M14.2 6.4l3.4 3.4"/></svg>메모장</button><button type="button" id="q-hint" aria-controls="q-tip" aria-expanded="false">힌트 보기</button></div></div><p id="q-full" hidden><b>오늘은 2,000점을 다 모았어요!</b> 문제는 계속 풀 수 있지만, 점수는 밤 12시가 지나야 다시 올라가요.</p><p id="q-bread" hidden></p><div id="q-work" hidden><span id="qw-t"></span><div class="wbar"><i id="qw-b"></i></div><span id="qw-n"></span></div><div id="q-text"></div><div id="q-fig"></div><div id="q-tip" role="status" hidden></div><div id="q-pad" role="group" aria-label="풀이 메모장" hidden>
       <div id="qp-top"><b>메모장</b><div id="qp-mode" role="group" aria-label="쓰는 방법"><button type="button" id="qp-hand" aria-pressed="true">손글씨</button><button type="button" id="qp-type" aria-pressed="false">타자</button></div><button type="button" id="qp-big">크게</button><button type="button" id="qp-x" aria-label="메모장 접기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div id="qp-in"><canvas id="qp-c" aria-label="손으로 풀이를 쓰는 칸"></canvas><textarea id="qp-t" maxlength="2000" aria-label="풀이 쓰기" placeholder="여기에 풀이를 써 보세요" hidden></textarea></div>
       <div id="qp-tool"><div id="qp-pens" role="group" aria-label="연필과 지우개"></div><button type="button" id="qp-undo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11H9"/></svg></button><button type="button" id="qp-all" aria-label="모두 지우기" title="모두 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></svg></button></div></div><p id="q-note"></p></div>
@@ -195,6 +195,12 @@
   <p id="dq-q"></p><p id="dq-s"></p><form id="dq-f"><div class="kr"><input id="dq-a" class="kf" autocomplete="off" aria-label="답" placeholder="답"><button class="main" id="dq-go">정답 확인</button></div><p id="dq-w" class="kw" role="status"></p><div id="dq-k" class="kb"></div></form>
   <div id="dq-end" hidden><b id="dq-r"></b><p id="dq-t"></p><div class="btns"><button type="button" id="dq-re" class="main">나도 문제 내기</button><button type="button" id="dq-x" class="plain">닫기</button></div></div><button type="button" id="dq-no" class="link">이 문제 신고하기</button></div></section>
 <div id="dare" role="alertdialog" aria-live="assertive" aria-labelledby="dr-t" hidden><img id="dr-pic" alt=""><div id="dr-m"><b id="dr-t"></b><span id="dr-s"></span></div><div class="btns"><button type="button" id="dr-y" class="main"></button><button type="button" id="dr-n" class="plain"></button></div><button type="button" id="dr-off" class="link">오늘은 문제 그만 받기</button></div>
+<section id="works" class="cover" role="dialog" aria-modal="true" aria-labelledby="wk-h" hidden><div class="ticket"><header><div><h2 id="wk-h">다 함께 짓기</h2><span id="wk-s"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <div id="wk-now"><img id="wk-pic" alt=""><div><b id="wk-n"></b><span id="wk-i"></span><div class="wbar"><i id="wk-b"></i></div><p id="wk-c"></p></div></div>
+  <p id="wk-me"></p><div class="btns"><button type="button" id="wk-go" class="main" data-first="1">문제 풀러 가기</button><button type="button" id="wk-see" class="plain">공사장 보러 가기</button></div>
+  <h3 id="wk-th">벽돌을 많이 보탠 사람들</h3><ol id="wk-top"></ol><h3>섬마다 하나씩, 차례대로 지어요</h3><ul id="wk-l"></ul></div></section>
+<section id="crew" class="cover" role="dialog" aria-modal="true" aria-labelledby="cw-h" hidden><div class="ticket"><header><img id="cw-pic" alt=""><div><h2 id="cw-h"></h2><span id="cw-s"></span></div><button class="x" aria-label="닫기">닫기</button></header>
+  <p id="cw-p"></p><button type="button" id="cw-go" class="main" data-first="1"></button><h3 id="cw-t">함께 지은 사람들</h3><ol id="cw-l"></ol></div></section>
 <section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><div id="pp-x"><button id="tw-open" type="button" class="plain" hidden>다른 마을 보기</button><button id="cs-open" type="button" class="plain" hidden></button><button id="rg-open" type="button" class="plain" hidden>입장 알림 켜기</button></div><ul id="pp"></ul></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
@@ -226,11 +232,13 @@
 <script src="/js/fit.js"></script>
 <script src="/js/halls.js"></script>
 <script src="/js/halls2.js"></script>
+<script src="/js/works.js"></script>
 <script src="/js/karaoke.js"></script>
 <script src="/js/shop1.js"></script>
 <script src="/js/shop2.js"></script>
 <script src="/js/table.js"></script>
 <script src="/js/cozy.js"></script>
+<script src="/js/workrooms.js"></script>
 <script src="/js/pets.js"></script>
 <script src="/js/looks.js"></script>
 <script src="/js/pals.js"></script>
@@ -242,6 +250,7 @@
 <script src="/js/ny-data.js"></script>
 <script src="/js/week-data.js"></script>
 <script src="/js/dare-rule.js"></script>
+<script src="/js/work-rule.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/deco.js"></script>
@@ -279,6 +288,7 @@
 <script src="/js/twin.js"></script>
 <script src="/js/daily.js"></script>
 <script src="/js/dare.js"></script>
+<script src="/js/work.js"></script>
 <script src="/js/back.js"></script>
 <script src="/js/gfx.js"></script>
 <script src="/js/ring.js"></script>

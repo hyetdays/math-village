@@ -14,7 +14,9 @@ const village = MV.buildVillage(opt); let cafe = null; let sea = null; const zon
 const rooms = {}, room = id => { const p = +id.slice(1), o = net.homes.get(p), up = id[0] === 'u'; if (!o || (up && !MV.HOMES[o.h.k].up)) return null; const z = rooms[id] ||= MV.buildHome(p, opt, up ? 2 : 1), sig = [o.id, o.n, o.h.v].join(); if (z.sig !== sig) { z.sig = sig; z.set(o, o.h); z.light(hour()); } return z; };
 /* 섬마다 하나씩 있는 시설(halls.js) */
 const halls = {}, hall = id => { const n = MV.hallAt(id); return MV.hallOf(n) ? halls[id] ||= MV.buildHall(n, opt) : null; };
-const zoneOf = id => MV.outside(id) ? village : MV.hallAt(id) ? hall(id) : id === 'c' ? zones.c : id === 's' ? zones.s : MV.goodZone(id) ? room(id) : null;
+/* 함께 지은 시설(works.js). 다 지었을 때만 들어갈 수 있습니다 */
+const workIn = {}, workZone = id => { const n = MV.workAt(id); return MV.workNow(n).s === 2 && MV.buildWork ? workIn[id] ||= MV.buildWork(n, opt) : null; };
+const zoneOf = id => MV.outside(id) ? village : MV.workAt?.(id) ? workZone(id) : MV.hallAt(id) ? hall(id) : id === 'c' ? zones.c : id === 's' ? zones.s : MV.goodZone(id) ? room(id) : null;
 const makeCafe = () => { const z = MV.buildCafeIn(opt); z.setRank(net.rows); z.light(hour()); return z; };
 
 /* 시각: 기기의 실제 시각을 따릅니다 */
@@ -218,7 +220,7 @@ const takeBook = id => { me.book = id; ui.carrying(id); near = undefined; };
 /* 'v'는 "바깥"입니다: 집에서 나오면 그 집이 있는 섬, 카페에서 나오면 들어갈 때 있던 섬으로 나옵니다. isle을 주면 그 섬으로 갑니다. */
 let moving = false; const go = (id, at, isle) => {
   if (moving) return; const to = zoneOf(id), from = me.zone; if (!to) return; moving = true; MV.deco.close(); if ((id === 'v' || id === 's') && me.book) { takeBook(null); ui.toast('책은 책장에 꽂아 두었어요'); } me.goal = null; keys.clear(); $('wipe').classList.add('on'); MV.sfx('door');
-  setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : from.hall || z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || (from.hall && z.siteFront) || z.out : from.floor === 2 && z.floor === 1 && z.bay ? z.foot : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; me.trip = null; me.v = 0; z.scene.add(me.avatar.root); snap = true; if (zoom > FAR && !(z.plot && z.plot === from.plot)) zoom = 1; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); MV.cameIn?.(z); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
+  setTimeout(() => { const z = to; if (z === village) z.setTown(isle || (from.plot ? MV.isleOf(from.plot) : from.hall || z.town)); const p = (typeof at === 'function' ? at() : at) || (id === 'v' ? (from.plot && z.front(from.plot)) || (from.work && z.workFront) || (from.hall && z.siteFront) || z.out : from.floor === 2 && z.floor === 1 && z.bay ? z.foot : z.spawn); me.zone = z; me.x = p.x; me.z = p.z; me.ry = p.ry; me.seat = null; me.trip = null; me.v = 0; z.scene.add(me.avatar.root); snap = true; if (zoom > FAR && !(z.plot && z.plot === from.plot)) zoom = 1; turnTo(0); $('where').textContent = z.name; mineHere(); near = undefined; pushPos(true); step(0); MV.cameIn?.(z); requestAnimationFrame(() => { $('wipe').classList.remove('on'); moving = false; }); }, 300);
 };
 
 /* 섬 사이를 오가기. plot을 주면 그 집이나 공터 앞에, 'c'를 주면 카페 앞에, 'm'을 주면 대표 구조물 옆에, 'g'를 주면 운동 놀이터 앞에, 'f'를 주면 그 섬의 시설 앞에, 't'를 주면 계절 가게 앞에, 'q'+번호를 주면 그 구조물 앞에, 'p'를 주면 동물 친구 쉼터 앞에 내립니다. */

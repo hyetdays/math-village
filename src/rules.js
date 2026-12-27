@@ -41,13 +41,13 @@ export const MAX_PUT = 60;
 /* 초호화 저택: 한 층에 놓을 수 있는 소품이 더 많습니다 */
 export const LUX = [22, 23, 24, 30, 31], LUX_PUT = 100;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '58';
+export const VERSION = '59';
 /* 섬 하나에 공터 8곳(1~200번), 1번 섬에는 8곳 더(201~208번). 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, ADDED = 8, PLOTS = PER * ISLES + ADDED;
 export const isleOf = p => p > PER * ISLES ? 1 : Math.ceil(p / PER), lotsTo = n => n * PER + ADDED;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, isleOf(p)); }); while (n < ISLES && lotsTo(n) - used.size < 3) n++; return n; };
-/* 장소 이름: 바깥 v, v2~v25 / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 / 섬의 시설 f2~f25 */
-export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || s === 'v' || /^[vf]([2-9]|1\d|2[0-5])$/.test(s) || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
+/* 장소 이름: 바깥 v, v2~v25 / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 / 섬의 시설 f2~f25 / 함께 지은 시설 b1~b25 */
+export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || s === 'v' || /^[vf]([2-9]|1\d|2[0-5])$/.test(s) || /^b([1-9]|1\d|2[0-5])$/.test(s) || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
 
 export const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, int = (v, a, b) => Math.floor(num(v, a, b, a));
 const PHONE = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g;   // 전화번호는 가립니다

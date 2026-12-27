@@ -11,6 +11,7 @@ import { BREAD, breadOf, slotOf, boost } from './bread.js';
 import { weekOf, weekName, FIRST, CUP } from './weekly.js';
 import { NY, partyOn, treeOn, partyDay } from './newyear.js';
 import { DARE, same } from './dare.js';
+import { WORK } from './work.js';
 import { POINTS, EXTRA, FUN_DAY, CALL_DAY, PEN_DAY, FUN_MIN, LUCK, DAY_MAX, POTS, THIRST, SNACKS, PLOTS, ISLES, START, isleOf, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, GONE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
 
 const REST = 18e5;   // 나간 지 30분이 안 되어 돌아온 사람은 관리자에게 다시 알리지 않습니다
@@ -87,6 +88,8 @@ export class Village extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS came (id TEXT PRIMARY KEY, t INTEGER NOT NULL, o INTEGER NOT NULL)');
     /* 친구에게 낸 문제. src·n: 낸 사람, dest: 풀 사람, st: 차례(dare.js), c: 틀린 횟수, u: 이때까지. 끝나면 지웁니다 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS asks (k INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT NOT NULL, n TEXT NOT NULL, dest TEXT NOT NULL, q TEXT NOT NULL, a TEXT NOT NULL, st INTEGER NOT NULL DEFAULT 0, c INTEGER NOT NULL DEFAULT 0, u INTEGER NOT NULL)');
+    /* 다 함께 짓는 시설(work.js). bricks: 시설마다 누가 벽돌을 몇 장 보탰는지(g: 축하 선물을 받았으면 1), works: 다 지은 시설과 그때 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS bricks (w INTEGER NOT NULL, id TEXT NOT NULL, c INTEGER NOT NULL, g INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (w, id))'); this.sql.exec('CREATE TABLE IF NOT EXISTS works (w INTEGER PRIMARY KEY, t INTEGER NOT NULL)'); this.site = null;
     /* 3D 화면이 끊기거나 검게 나와서 저절로 다시 불러온 횟수. 누구인지는 적지 않습니다 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS gfx (k TEXT PRIMARY KEY, c INTEGER NOT NULL)');
     this.moves = new Map(); this.gifts = new Map(); this.quills = new Map(); this.pens = new Map(); this.away = new Map(); this.hops = new Map(); this.crowd = new Map(); this.book = null; this.live = null;
@@ -150,7 +153,7 @@ export class Village extends DurableObject {
   }
   go(ws) { this.send(ws, { t: 'go' }); try { ws.close(4005, 'go'); } catch {} }   // 여기 사는 사람이 아니니 /join부터 다시
   async list() { const l = []; for (let v = 1; v <= this.count(); v++) { const c = await this.seen(v); l.push({ v, on: c.on, homes: c.homes, ok: c.on < this.max && c.homes < PLOTS ? 1 : 0 }); } return l; }
-  async status() { this.turn(this.now()); const l = await this.list(); let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return { version: VERSION, online: l.reduce((s, t) => s + t.on, 0), notes, towns: l.length, reports: this.sql.exec('SELECT COUNT(DISTINCT who) AS c FROM reports').one().c, gfx: Object.fromEntries(this.sql.exec('SELECT * FROM gfx').toArray().map(q => [q.k, q.c])), today: this.tally(this.now()), all: this.sql.exec('SELECT COUNT(*) AS n, SUM(sv) AS sv, SUM(pt) AS pt FROM players WHERE sv > 0').one(), week: this.sql.exec('SELECT ? AS w, COUNT(*) AS n, MAX(wp) AS top, SUM(wp = pt) AS same FROM players WHERE wk = ? AND wp > 0', this.week, this.week).one() }; }   // week: 이번 주에 점수를 얻은 사람 수(n), 가장 높은 점수, 이번 주 점수가 전체 점수와 같은 사람 수
+  async status() { this.turn(this.now()); const l = await this.list(); let notes = -1; try { this.notes('-'); notes = this.sql.exec('SELECT COUNT(*) AS c FROM notes').one().c; } catch {} return { version: VERSION, online: l.reduce((s, t) => s + t.on, 0), notes, towns: l.length, reports: this.sql.exec('SELECT COUNT(DISTINCT who) AS c FROM reports').one().c, gfx: Object.fromEntries(this.sql.exec('SELECT * FROM gfx').toArray().map(q => [q.k, q.c])), today: this.tally(this.now()), all: this.sql.exec('SELECT COUNT(*) AS n, SUM(sv) AS sv, SUM(pt) AS pt FROM players WHERE sv > 0').one(), work: [this.work().w, this.work().c, this.need(this.work().w)], week: this.sql.exec('SELECT ? AS w, COUNT(*) AS n, MAX(wp) AS top, SUM(wp = pt) AS same FROM players WHERE wk = ? AND wp > 0', this.week, this.week).one() }; }   // week: 이번 주에 점수를 얻은 사람 수(n), 가장 높은 점수, 이번 주 점수가 전체 점수와 같은 사람 수
   now() { return Date.now() + (+this.env.TEST_SHIFT || 0); }   // TEST_SHIFT(밀리초)는 시험할 때 날짜를 당겨 보려고만 씁니다
   /* 오늘 점수를 얻은 사람 수(n), 하루 상한에 닿은 사람 수(full), 가장 최근에 점수가 오른 때(몇 초 전). 누구인지는 담지 않습니다 */
   tally(now) { const d = this.day(now), q = this.sql.exec('SELECT COUNT(*) AS n, SUM(dp >= ?) AS full, MAX(dp) AS top, SUM(dp) AS sum FROM players WHERE dd = ? AND dp > 0', DAY_MAX, d).one(); return { n: q.n, full: q.full || 0, top: q.top || 0, sum: q.sum || 0, last: this.lastUp ? Math.round((now - this.lastUp) / 1000) : null }; }
@@ -227,7 +230,8 @@ export class Village extends DurableObject {
   /* 하루에 오를 수 있는 만큼만 점수를 올리고, 실제로 오른 점수를 돌려줍니다 */
   /* 오늘의 섬에서는 가게와 수달 점수가 두 배 */
   twice(i, now) { return i === todayIsle(this.day(now)) ? 2 : 1; }
-  add(r, pts, now) { const d = this.day(now); if (r.dd !== d) { r.dd = d; r.dp = 0; } const p = Math.max(0, Math.min(pts, (+this.env.TEST_DAY_MAX || DAY_MAX) - r.dp)); r.dp += p; r.pt += p; if (p) { const w = weekOf(now); if (r.wk !== w) { r.wk = w; r.wp = 0; } r.wp += p; r.wz = now; } this.sql.exec('UPDATE players SET pt = ?, sv = ?, seq = ?, dd = ?, dp = ?, wt = ?, wk = ?, wp = ?, wz = ?, t = ? WHERE id = ?', r.pt, r.sv, r.seq, r.dd, r.dp, r.wt, r.wk, r.wp, r.wz, now, r.id); if (p) { this.lastUp = now; this.all({ t: 'score', id: r.id, n: r.n, pt: r.pt, sv: r.sv, wk: r.wk, wp: r.wp, wz: r.wz }); } return p; }
+  /* over: 하루 상한과 상관없이 모두 줍니다(함께 짓기 축하 선물). 오늘 모은 점수(dp)에도 넣지 않습니다 */
+  add(r, pts, now, over) { const d = this.day(now); if (r.dd !== d) { r.dd = d; r.dp = 0; } const p = over ? pts : Math.max(0, Math.min(pts, (+this.env.TEST_DAY_MAX || DAY_MAX) - r.dp)); if (!over) r.dp += p; r.pt += p; if (p) { const w = weekOf(now); if (r.wk !== w) { r.wk = w; r.wp = 0; } r.wp += p; r.wz = now; } this.sql.exec('UPDATE players SET pt = ?, sv = ?, seq = ?, dd = ?, dp = ?, wt = ?, wk = ?, wp = ?, wz = ?, t = ? WHERE id = ?', r.pt, r.sv, r.seq, r.dd, r.dp, r.wt, r.wk, r.wp, r.wz, now, r.id); if (p) { this.lastUp = now; this.all({ t: 'score', id: r.id, n: r.n, pt: r.pt, sv: r.sv, wk: r.wk, wp: r.wp, wz: r.wz }); } return p; }
   /* 주가 바뀌면 지난주 1등을 정하고 트로피를 보냅니다. 점수를 더하기 전에 늘 먼저 부르므로, 지난주 점수가 새 주의 점수로 덮이기 전에 정해집니다.
    * 지난주 1등이 자리를 양보했으면 다음 사람이 1등입니다(다른 사람이 아무도 없을 때만 그대로) */
   turn(now) {
@@ -245,7 +249,17 @@ export class Village extends DurableObject {
   }
   news() { for (const w of this.ctx.getWebSockets()) { const a = this.at(w); if (a?.id) this.send(w, this.hall(a.id)); } }
   /* 깜짝 2배: 카페 문제나 수달 퀴즈를 맞힌 사람에게 LUCK번에 한 번(번마다 새로 뽑음) 점수를 두 배로 주고, 그 사람에게만 알립니다. 오늘 받을 자리가 모자라면 다음으로 미룹니다. TEST_LUCK은 시험할 때만 */
+  /* 지금 짓는 시설 { w: 번호, c: 쌓인 벽돌, d: [[다 지은 시설, 그때]] } */
+  work() { if (!this.site) { const d = this.sql.exec('SELECT w, t FROM works ORDER BY w').toArray().map(r => [r.w, r.t]), w = d.length + 1; this.site = { w, c: this.sql.exec('SELECT COALESCE(SUM(c), 0) AS c FROM bricks WHERE w = ?', w).one().c, d }; } return this.site; }
+  need(w) { return +this.env.TEST_BRICKS || WORK.goal[w - 1]; }
+  lay(r, now) {
+    const s = this.work(), w = s.w; if (w > WORK.goal.length) return; this.sql.exec('INSERT INTO bricks (w, id, c) VALUES (?, ?, 1) ON CONFLICT (w, id) DO UPDATE SET c = c + 1', w, r.id); s.c++; let made = 0;
+    if (s.c >= this.need(w)) { made = w; this.sql.exec('INSERT OR IGNORE INTO works (w, t) VALUES (?, ?)', w, now); this.site = null; } const q = this.work(); this.all({ t: 'work', w: q.w, c: q.c, d: q.d, need: this.need(q.w), by: r.id, made });
+  }
+  /* 시설 하나를 함께 지은 사람들 */
+  crew(w, id) { const l = this.sql.exec('SELECT b.id, b.c, p.n, p.a FROM bricks b JOIN players p ON p.id = b.id WHERE b.w = ? ORDER BY b.c DESC, p.t LIMIT 60', w).toArray(), m = this.sql.exec('SELECT c, g FROM bricks WHERE w = ? AND id = ?', w, id).toArray()[0]; return { t: 'crew', w, l: l.map(r => ({ id: r.id, n: r.n, a: JSON.parse(r.a), c: r.c })), n: this.sql.exec('SELECT COUNT(*) AS c FROM bricks WHERE w = ?', w).one().c, c: m?.c || 0, g: m?.g || 0 }; }
   quiz(ws, r, pts, now, on) {
+    this.lay(r, now);
     const ate = this.taste(r, pts, now, on); pts = ate.pts; const left = this.left(r, now); let lk = r.lk > 0 ? r.lk : +this.env.TEST_LUCK || LUCK[0] + Math.floor(Math.random() * (LUCK[1] - LUCK[0] + 1)); const hit = lk === 1 && left >= pts * 2; if (lk > 1) lk--; else if (hit) lk = 0;
     r.lk = lk; this.sql.exec('UPDATE players SET lk = ? WHERE id = ?', lk, r.id); const p = this.add(r, hit ? pts * 2 : pts, now); return { p, tell: () => { ate.tell(ws, p); if (hit) this.send(ws, { t: 'lucky', p, x: p - pts }); } };
   }
@@ -320,7 +334,7 @@ export class Village extends DurableObject {
       /* 같은 화면에서 다시 이어졌으면, 소리 없이 끊긴 앞의 접속은 정리합니다 */
       if (a.w) for (const w of this.ctx.getWebSockets()) { const b = w !== ws && this.at(w); if (b && b.id === a.id && b.w === a.w) { this.leave(w); try { w.close(4000, 'again'); } catch {} } }
       this.keep(ws, a);
-      this.send(ws, { t: 'all', rank: [...this.look().rank.values()].sort((x, y) => y.pt - x.pt || y.sv - x.sv).slice(0, 300), week: this.hall(id), homes: [...this.look().homes.values()], finds: this.sql.exec('SELECT * FROM finds').toArray().map(f => this.open(f)), wish: this.sql.exec('SELECT COUNT(*) AS c FROM wishes').one().c, peers: this.peers(ws) });
+      this.send(ws, { t: 'all', rank: [...this.look().rank.values()].sort((x, y) => y.pt - x.pt || y.sv - x.sv).slice(0, 300), week: this.hall(id), homes: [...this.look().homes.values()], finds: this.sql.exec('SELECT * FROM finds').toArray().map(f => this.open(f)), wish: this.sql.exec('SELECT COUNT(*) AS c FROM wishes').one().c, work: { ...this.work(), need: this.need(this.work().w) }, peers: this.peers(ws) });
       this.me(ws, a, this.mend(r)); this.sql.exec('SELECT * FROM asks WHERE dest = ? AND u > ?', id, now).toArray().forEach(o => this.send(ws, this.asked(o))); this.sql.exec('SELECT * FROM asks WHERE src = ? AND st = 1 AND u > ?', id, now).toArray().forEach(o => this.told(o, 'yes')); return;
     }
     if (!a.id || (this.away.get(a.id) || 0) > now) return;   // 다른 마을로 이사하는 동안에는 받지 않습니다
@@ -376,6 +390,12 @@ export class Village extends DurableObject {
       if (h && h !== a.id && !o.c.includes(h) && o.c.length < CALL_DAY) { o.c.push(h); p = this.did(r, o, EXTRA.call, now); this.mine(a.id, (w, b) => this.me(w, b, r)); } this.send(ws, { t: 'called', plot: q, p, n: o.c.length }); return;
     }
     if (m.t === 'dare') return this.dare(ws, a, m, now);
+    /* 함께 지은 사람들 보기, 다 지은 시설에서 축하 선물 받기. 모두의 목표라서 하루 상한을 넘어도 그대로 줍니다 */
+    if (m.t === 'crew') return this.send(ws, this.crew(int(m.w, 1, WORK.goal.length), a.id));
+    if (m.t === 'thanks') {
+      const w = int(m.w, 1, WORK.goal.length), r = this.row(a.id), b = this.sql.exec('SELECT c, g FROM bricks WHERE w = ? AND id = ?', w, a.id).toArray()[0]; if (!r || !b || b.g || !this.sql.exec('SELECT 1 AS o FROM works WHERE w = ?', w).toArray().length) return this.send(ws, this.crew(w, a.id));
+      this.sql.exec('UPDATE bricks SET g = 1 WHERE w = ? AND id = ?', w, a.id); const p = this.add(r, WORK.gift, now, 1); this.mine(a.id, (w2, q) => this.me(w2, q, this.row(a.id))); this.send(ws, { ...this.crew(w, a.id), p }); return;
+    }
     if (m.t === 'solve') {
       const r = this.row(a.id), i = int(m.i, 1, ISLES), f = this.find('o' + i); if (!r || !f || f.k !== m.k || f.ok || f.src !== a.id || f.u + 5000 < now) return this.send(ws, { t: 'late', w: 'o', i, why: 'slow', n: '' });
       if (m.ok !== 1) { this.put({ ...f, src: '', n: '', u: 0, miss: [f.miss, a.id].filter(Boolean).join(',') }); return; }
@@ -509,7 +529,7 @@ export class Village extends DurableObject {
       const h = o.home || r.home, late = o.dd > r.dd ? o : r, dp = o.dd === r.dd ? Math.min(DAY_MAX, o.dp + r.dp) : late.dp; if (h) h.v = now;
       this.sql.exec('UPDATE players SET pt = ?, sv = ?, gv = ?, home = ?, ad = ?, an = ?, bs = ?, mu = ?, dd = ?, dp = ?, vi = ?, t = ? WHERE id = ?', o.pt + r.pt, o.sv + r.sv, o.gv + r.gv, h ? JSON.stringify(h) : null, Math.max(o.ad, r.ad), o.an + r.an, o.home ? o.bs : r.bs, Math.max(o.mu, r.mu), late.dd, dp, o.vi | r.vi, now, to);
       if (r.ny === '{}') this.sql.exec('UPDATE players SET ny = ? WHERE id = ?', o.ny, to); if (r.br === '{}') this.sql.exec('UPDATE players SET br = ? WHERE id = ?', o.br, to); this.sql.exec('UPDATE OR IGNORE wishes SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM wishes WHERE id = ?', from); { const k = Math.max(o.wk, r.wk), W = x => x.wk === k ? x : { wp: 0, wz: 0 }; this.sql.exec('UPDATE players SET wk = ?, wp = ?, wz = ? WHERE id = ?', k, W(o).wp + W(r).wp, Math.max(W(o).wz, W(r).wz), to); this.sql.exec('UPDATE champs SET id = ? WHERE id = ?', to, from); this.sql.exec('UPDATE OR IGNORE cheers SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM cheers WHERE id = ?', from); }
-      for (const T of ['gifts', 'notes']) for (const c of ['dest', 'src']) this.sql.exec(`UPDATE ${T} SET ${c} = ? WHERE ${c} = ?`, to, from); this.sql.exec('DELETE FROM players WHERE id = ?', from); await this.hub().swap(from, to);
+      for (const T of ['gifts', 'notes']) for (const c of ['dest', 'src']) this.sql.exec(`UPDATE ${T} SET ${c} = ? WHERE ${c} = ?`, to, from); this.sql.exec('UPDATE OR IGNORE bricks SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM players WHERE id = ?', from); await this.hub().swap(from, to);
       const q = this.row(to); this.all({ t: 'gone', id: from }); if (q.pt) this.all({ t: 'score', id: to, n: q.n, pt: q.pt, sv: q.sv, wk: q.wk, wp: q.wp, wz: q.wz }); if (h) this.all({ t: 'house', id: to, n: q.n, h }); this.mine(to, (w, b) => { this.me(w, b, q); this.send(w, { t: 'back' }); }); this.news(); this.send(ws, { t: 'handed', n: q.n, o: o.n }); return;
     }
     if (m.t === 'del' && a.adm) { const id = String(m.id); this.sql.exec("UPDATE champs SET id = '', n = '' WHERE id = ?", id); this.sql.exec('DELETE FROM cheers WHERE id = ?', id); this.sql.exec('DELETE FROM players WHERE id = ?', id); this.sql.exec('DELETE FROM gifts WHERE dest = ?', id); this.sql.exec('DELETE FROM notes WHERE dest = ? OR src = ?', id, id); this.sql.exec('DELETE FROM wishes WHERE id = ?', id); this.all({ t: 'gone', id }); this.news(); for (const w of this.ctx.getWebSockets()) if (w !== ws && this.at(w)?.id === id) w.close(4003, 'removed'); await this.hub().clear(id); this.send(ws, { t: 'cases', l: await this.hub().cases() }); }

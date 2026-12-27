@@ -16,6 +16,7 @@ const door = (k, C, c, z = F, h = 2.3) => {
 const sign = (C, t, w, y, z, bg, fg, o = {}) => C.panel(MV.canvasTex(640, 150, (g, W, H) => { g.fillStyle = bg; g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, 44); g.fill(); g.strokeStyle = fg; g.lineWidth = 7; g.beginPath(); g.roundRect(15, 15, W - 30, H - 30, 34); g.stroke(); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `82px ${MV.TITLE}`; g.fillText(t, W / 2, H / 2 + 5, W - 70); }), w, w * 150 / 640, { y, z, clear: 1, basic: 1, ...o });
 const win = (k, x, y, w, h, c = white, z = F) => { k.add(rbox(w + .22, h + .22, .14, .05), c, { x, y, z }); k.add(rbox(w, h, .16, .04), '#bfe6f2', { x, y, z: z + .012, top: '#e8f8fc' }); k.add(rbox(.06, h, .18, .02), c, { x, y, z: z + .02 }); };
 
+MV.hallKit = { door, sign, win, F };   // works.js도 씁니다
 const HALLS = {
   2: { n: '피보나치 노래방', s: '노래방', icon: ['♬', '#a45fd0'], at: [24, -6.5], say: '마이크를 잡고 노래해 보세요! 노래 세 곡의 멜로디에 수학이 숨어 있어요.', act: '노래를 한 곡 부르면', make: (k, C) => {
     k.add(rbox(7.2, 3.5, 4.8, .16), '#9a6fd8', { y: 1.85, z: .1, top: '#b892ea' }); k.add(rbox(7.6, .3, 5.2, .1), '#6d47a8', { y: .16, z: .1 }); k.add(rbox(7.5, .26, 5.1, .1), '#ffd34f', { y: 3.68, z: .1 });

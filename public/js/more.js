@@ -4,7 +4,7 @@
 const MV = window.MV, { ui } = MV, $ = id => document.getElementById(id), KEY = 'math-village-more', box = $('hu'), I = (...p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p.join('')}</svg>`;
 const put = (b, name) => { b.removeAttribute('aria-label'); b.classList.add('hu'); b.type = 'button'; const s = document.createElement('span'); s.textContent = name; b.append(s); box.append(b); return b; }, make = (icon, name, f) => { const b = document.createElement('button'); b.className = 'tool'; b.innerHTML = icon; b.onclick = f; return put(b, name); };
 put($('b-photo'), '사진 찍기'); put($('b-pal'), '동물 친구'); put($('b-look'), '캐릭터 바꾸기');
-const sky = make($('b-sky').querySelector('svg').outerHTML, '섬 전체 보기', () => $('b-sky').click()); make($('b-day').querySelector('svg').outerHTML.replace('<path', '<path fill="none"'), '출석 도장', () => $('dy-open').click()); put($('b-share'), '친구 초대');
+const sky = make($('b-sky').querySelector('svg').outerHTML, '섬 전체 보기', () => $('b-sky').click()); make($('b-day').querySelector('svg').outerHTML.replace('<path', '<path fill="none"'), '출석 도장', () => $('dy-open').click()); put($('b-share'), '친구 초대'); make(I('<path d="M3 20h18M5 20v-7h6v7M13 20V8h6v12" fill="none"/>', '<path d="M5 9.500h6M15 4.500h2" fill="none"/>'.replace(/00/g, '')), '다 함께 짓기', () => MV.worksOpen());
 make(I('<path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/>'.replace(/00/g, '')), '새 소식', () => MV.news()); put($('b-sound'), '소리'); put($('b-help'), '놀이 방법');
 { const t = document.createElement('span'); t.textContent = '가까이 보기'; $('b-sky').append(t); }   // 멀리 보는 동안에만 화면에 나와서 되돌립니다
 /* 고르면 이 창을 먼저 닫고 그 단추가 할 일을 합니다 */
