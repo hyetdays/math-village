@@ -63,14 +63,16 @@ MV.fitSeat = (it, mesh, x, z, r, at, inside) => { const f = FITS[it.fit], p = at
 const held = new Map(), drop = a => { (held.get(a) || []).forEach(m => m.removeFromParent()); held.delete(a); };
 const tidy = a => { drop(a); a.root.rotation.set(0, a.root.rotation.y, 0); a.legL.rotation.z = a.legR.rotation.z = 0; a.legL.visible = a.legR.visible = true; a.head.rotation.y = 0; [a.armL, a.armR, a.head].forEach(m => m.scale.set(1, 1, 1)); a.ridden = false; };
 const names = m => m.children.filter(c => c.name), rest = s => { if (!s.rest) return; names(s.mesh).forEach(c => { const r = s.rest.get(c.name); c.position.copy(r.p); c.rotation.copy(r.r); c.scale.copy(r.s); c.visible = r.v; }); s.rest = null; s.P = 0; };
+/* 들고 있던 음료를 내려놓는 자리: 그 자리의 오른쪽 바닥, 기구라면 내려서는 곳. 상에서 먹을 때는 상 위(table.js). keep이 있는 자리에서는 음료를 든 채로 쉽니다 */
+const aside = s => { const d = s.ry + (s.face || 0), R = s.side ? .56 : .3, x = s.side ? s.x : s.ox, z = s.side ? s.z : s.oz; return [x + K(d) * R, .01, z - S(d) * R]; };
 /* on: 자리 → 운동하는 캐릭터. 캐릭터의 update가 끝난 뒤에 부릅니다. 집이 아닌 곳에서는 빈 on을 줍니다. */
 let was = new Map(); MV.fitRun = (dt, t, on) => {
   const now = new Set(on.values()); was.forEach((a, s) => { if (on.get(s) !== a) { rest(s); tidy(a); } }); was = new Map(on);
   on.forEach((a, s) => {
-    const f = FITS[s.ride - 100]; if (!f) return; s.rest ||= s.mesh.userData.rest ||= new Map(names(s.mesh).map(c => [c.name, { p: c.position.clone(), r: c.rotation.clone(), s: c.scale.clone(), v: c.visible }])); a.ridden = true; a.legL.rotation.z = a.legR.rotation.z = 0; a.legL.visible = a.legR.visible = !(f.snug || s.base?.ride && FITS[s.base.ride - 100]?.snug);   /* 코타츠에 앉으면 다리는 이불 속 */ a.armL.scale.y = a.armR.scale.y = 1; s.P = lerp(s.P, 1, 1 - Math.exp(-dt * 2.4)); const c = K(s.ry), n = S(s.ry);
+    const f = FITS[s.ride - 100]; if (!f) return; s.rest ||= s.mesh.userData.rest ||= new Map(names(s.mesh).map(c => [c.name, { p: c.position.clone(), r: c.rotation.clone(), s: c.scale.clone(), v: c.visible }])); a.ridden = true; a.legL.rotation.z = a.legR.rotation.z = 0; a.legL.visible = a.legR.visible = !(f.snug || s.base?.ride && FITS[s.base.ride - 100]?.snug);   /* 코타츠에 앉으면 다리는 이불 속 */ a.armL.scale.y = a.armR.scale.y = 1; if (!f.keep) a.down(s.cup ||= aside(s)); s.P = lerp(s.P, 1, 1 - Math.exp(-dt * 2.4)); const c = K(s.ry), n = S(s.ry);
     f.run({ a, t, P: s.P, z: f.z, s, q: k => s.mesh.getObjectByName(k),
       put: (x, y, z, yaw = 0, pitch = 0, roll = 0) => { const X = f.x + x, Z = f.z + z; a.root.position.set(s.bx + X * c + Z * n, y, s.bz - X * n + Z * c); a.root.rotation.set(pitch, s.ry + yaw, roll, 'YXZ'); },
-      arms: (x, z, r = x, z2 = z) => { if (a.emo) return; a.armL.rotation.x = x; a.armL.rotation.z = -z; a.armR.rotation.x = r; a.armR.rotation.z = z2; },
+      arms: (x, z, r = x, z2 = z) => { if (a.emo) return; a.armL.rotation.x = x; a.armL.rotation.z = -z; if (a.held) return; a.armR.rotation.x = r; a.armR.rotation.z = z2; },
       feet: (l, r) => { a.legL.rotation.x = l; a.legR.rotation.x = r; },
       grab: (k, arm, gx = 0, gy = -.31, gz = .02) => { const l = held.get(a) || held.set(a, []).get(a); let m = l.find(q => q.userData.k === k); if (!m) { m = s.mesh.getObjectByName(k).clone(); m.userData.k = k; m.traverse(q => { q.userData.keep = true; }); m.position.set(gx, gy, gz); m.rotation.set(0, 0, 0); l.push(m); } if (m.parent !== a[arm]) a[arm].add(m); m.visible = true; s.mesh.getObjectByName(k).visible = false; return m; } });
   });

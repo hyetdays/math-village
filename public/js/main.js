@@ -255,7 +255,7 @@ const plus = t => { const d = document.createElement('div'); d.className = 'plus
 /* 하루 상한에 닿았을 때 한 번 알려 줍니다 */
 let capDay = 0; const capped = () => { if (net.left?.() || !net.left || capDay === net.today()) return; capDay = net.today(); setTimeout(() => ui.toast('오늘 모을 수 있는 2,000점을 모두 모았어요! 문제는 계속 풀 수 있고, 점수는 내일 다시 올라가요', 8000), 1200); };
 /* 소품 앞에서 하는 몸짓(춤추기, 드럼 치기…). 춤은 앞을 보고, 나머지는 소품을 보고 합니다. 같은 방의 친구에게도 보입니다. */
-const perform = (e, at) => { if (me.seat && e === 'dance') stand(); me.goal = null; me.v = 0; if (!me.seat) me.ry = e === 'dance' ? yaw : Math.atan2(at.x - me.x, at.z - me.z); me.avatar.emote(e); net.send({ say: { id: `a${Date.now().toString(36)}${sayN++}`, t: '', e } }); };
+const perform = (e, at) => { const front = e === 'dance' || e.startsWith('candy'); if (me.seat && front) stand(); me.goal = null; me.v = 0; if (!me.seat) me.ry = front ? yaw : Math.atan2(at.x - me.x, at.z - me.z); me.avatar.emote(e); net.send({ say: { id: `a${Date.now().toString(36)}${sayN++}`, t: '', e } }); };
 const reward = m => { const got = net.earn(m.pt, m.id) ?? m.pt; capped(); me.avatar.hold(m.id); me.avatar.emote('jump'); me.cup = m.id; net.send({ cup: m.id }); return got; };
 
 /* ---------- 위치 보내기 ---------- */

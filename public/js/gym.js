@@ -55,17 +55,18 @@ const rig = (S, [gx, gz, ry], G, k) => {
       get dt() { return now.dt; }, get t() { return now.t; }, at, age, P: j => P[seat(j)],
       /* 몸 놓기. 막 탔을 때는 타는 자리에서 부드럽게 옮겨 갑니다. 놓은 자리를 돌려줍니다. */
       put: (j, x, y, z, yaw = 0, pitch = 0, roll = 0) => { const a = at(j), R = S.rides[seat(j)], L = last[seat(j)]; if (!a) return null; const b = soft(clamp(age(j) * 1.9, 0, 1)); L.x = lerp(R.x, x + cx, b); L.y = lerp(R.h, y, b); L.z = lerp(R.z, z + cz, b); const p = world(L.x, L.z); a.root.position.set(p.x, L.y, p.z); a.root.rotation.set(pitch * b, ry + yaw, roll * b, 'YXZ'); return { x: L.x - cx, y: L.y, z: L.z - cz, b }; },
-      arms: (j, x, z, r = x, z2 = z) => { const a = at(j); if (!a || a.emo || a.book) return; a.armL.rotation.x = x; a.armL.rotation.z = -z; if (!a.cup) { a.armR.rotation.x = r; a.armR.rotation.z = z2; } },
+      arms: (j, x, z, r = x, z2 = z) => { const a = at(j); if (!a || a.emo || a.book) return; a.armL.rotation.x = x; a.armL.rotation.z = -z; if (!a.held) { a.armR.rotation.x = r; a.armR.rotation.z = z2; } },
       feet: (j, l, r, lz = 0, rz = lz) => { const a = at(j); if (!a) return; a.legL.rotation.x = l; a.legR.rotation.x = r; a.legL.rotation.z = -lz; a.legR.rotation.z = rz; },
       head: (j, y) => { const a = at(j); if (a) a.head.rotation.y = y; },
       /* 손 뻗기: side는 왼손 -1, 오른손 1. (x, y, z)를 잡도록 팔을 돌리고 조금 늘입니다. */
-      hand: (j, side, x, y, z) => { const a = at(j); if (!a || a.emo || a.book || (side > 0 && a.cup)) return; const p = world(x + cx, z + cz); v2.set(p.x, y, p.z).sub(a.root.position).applyQuaternion(q1.setFromEuler(a.root.rotation).invert()); v2.x -= side * .31; v2.y -= .7 + a.trunk.position.y; const l = v2.length(), arm = side < 0 ? a.armL : a.armR; arm.quaternion.setFromUnitVectors(DOWN, v2.divideScalar(l || 1)); arm.scale.y = clamp(l / .29, .8, 2.4); },
+      hand: (j, side, x, y, z) => { const a = at(j); if (!a || a.emo || a.book) return; if (side > 0 && a.held) return; const p = world(x + cx, z + cz); v2.set(p.x, y, p.z).sub(a.root.position).applyQuaternion(q1.setFromEuler(a.root.rotation).invert()); v2.x -= side * .31; v2.y -= .7 + a.trunk.position.y; const l = v2.length(), arm = side < 0 ? a.armL : a.armR; arm.quaternion.setFromUnitVectors(DOWN, v2.divideScalar(l || 1)); arm.scale.y = clamp(l / .29, .8, 2.4); },
     };
     k.at(cx, 0, cz, 0, 1, () => { f = m.build({ k, G, part, bar, many, link, move, clear: (geo, o, x, y, z) => { const g = new T.Mesh(geo, new T.MeshLambertMaterial({ transparent: true, depthWrite: false, ...o })); g.position.set(cx + x, y, cz + z); g.renderOrder = 4; G.add(g); return g; }, panel: (tex, w, h, o) => { const g = MV.panel(tex, w, h, o); g.position.x += cx; g.position.z += cz; G.add(g); return g; } }); });
     return (dt, t, o) => { now = { dt, t }; on = o; f(q); };
   });
   const seats = S.rides.map((r, i) => { const p = world(r.x, r.z), o = world(...r.out); return { x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: r.h, ry: ry + r.yaw, ox: o.x, oz: o.z, ride: S.off + i + 1, up: !!r.up, reach: r.reach || .95, name: r.n, go: r.go, eye: r.eye }; });
-  const run = (dt, t, on) => { S.rides.forEach((_, i) => { const h = on.has(S.off + i + 1); P[i] = lerp(P[i], h ? 1 : 0, 1 - Math.exp(-dt * (h ? 1.7 : 2.6))); }); runs.forEach(f => f(dt, t, on)); };
+  /* 들고 있던 음료는 내려서는 곳에 두고 탑니다. 느긋하게 앉아 가는 대관람차에서는 든 채로 */
+  const run = (dt, t, on) => { S.rides.forEach((r, i) => { const a = on.get(S.off + i + 1), s = seats[i]; if (a?.cup && r.n !== '대관람차') a.down([s.ox + Math.cos(s.ry) * .3, .06, s.oz - Math.sin(s.ry) * .3]); }); S.rides.forEach((_, i) => { const h = on.has(S.off + i + 1); P[i] = lerp(P[i], h ? 1 : 0, 1 - Math.exp(-dt * (h ? 1.7 : 2.6))); }); runs.forEach(f => f(dt, t, on)); };
   return { world, seats, solids: S.hard.map(([x, z, r]) => ({ ...world(x, z), r })), run };
 };
 MV.rigRides = rig;

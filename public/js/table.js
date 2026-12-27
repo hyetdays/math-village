@@ -75,12 +75,14 @@ MV.deckFree = (list, id, rank = () => 0) => { const it = MV.item(id), c = []; if
 MV.deckHit = (list, R, id, x, z, r, skip = -1) => { const [w, d] = size(MV.item(id), r), e = .05; return list.some((p, j) => { const o = MV.item(p[0]); if (j === skip || j === R.i || !o.mini || !inside(R, p[1], p[2])) return false; const [a, b] = size(o, p[3]); return Math.abs(p[1] - x) < (a + w) / 2 - e && Math.abs(p[2] - z) < (b + d) / 2 - e; }); };
 
 /* ---------- 상에 앉거나 서서 먹는 자리 ---------- 의자나 바닥에 앉은 자리에서 그대로 먹습니다. 자리가 같으므로 앉은 높이를 아주 조금(1mm씩) 다르게 해서 무엇을 먹는지 친구 화면에도 알립니다 */
+/* 먹는 동안 커피를 내려놓을 자리: 상 위의 오른손 쪽 빈 곳. 없으면 왼손 쪽, 그래도 없으면 바닥 */
+const cupSpot = (R, list, on, x, z, dir) => { const c = K(dir), s = S(dir), busy = [...on].filter(([, q]) => q.i === R.i).map(([j]) => { const p = list[j], [w, d] = size(MV.item(p[0]), p[3]); return [p[1], p[2], w / 2 + .13, d / 2 + .13]; }); for (const r of [.36, .46, .26, -.36, -.46]) for (let f = .3; f < 1.25; f += .08) { const a = x + c * r + s * f, b = z - s * r + c * f; if (inside(R, a, b, -.14) && !busy.some(([p, q, w, d]) => Math.abs(a - p) < w && Math.abs(b - q) < d)) return [near(a), R.y, near(b)]; } };
 const FREE = new Set(['cushion', 'cardio', 'stool']);   // 앞뒤가 없는 의자는 상 쪽으로 돌아앉습니다
 MV.tableSeats = (Z, list, meshes, on) => {
   const [W, D] = Z.size, count = new Map(), seats = Z.seats.filter(s => !s.ride || s.floor), out = [];
   on.forEach((R, i) => {
     const it = MV.item(list[i][0]); if (!it.eat) return; const k = (count.get(R.i) || 0) + 1; count.set(R.i, k); const t = MV.item(list[R.i][0]), f = MV.FITS[it.eat.sit], got = [];
-    const put = (x, z, dir, h, ox, oz, up, base) => got.push({ i, nm: it.n, x: +x.toFixed(2), z: +z.toFixed(2), h: h + k * .001, ry: dir, ox, oz, ride: 100 + (up ? it.eat.stand : it.eat.sit), up: !!up, reach: 1.5, name: f.n, go: f.go, stop: f.stop, side: true, face: 0, mesh: meshes[i], bx: x, bz: z, P: 0, base, dim: K(dir) < -.5 });
+    const put = (x, z, dir, h, ox, oz, up, base) => got.push({ i, nm: it.n, x: +x.toFixed(2), z: +z.toFixed(2), h: h + k * .001, ry: dir, ox, oz, ride: 100 + (up ? it.eat.stand : it.eat.sit), up: !!up, reach: 1.5, name: f.n, go: f.go, stop: f.stop, side: true, face: 0, mesh: meshes[i], bx: x, bz: z, P: 0, base, cup: cupSpot(R, list, on, +x.toFixed(2), +z.toFixed(2), dir), dim: K(dir) < -.5 });
     seats.forEach(s => {
       const dx = clamp(s.x, R.x - R.w / 2, R.x + R.w / 2) - s.x, dz = clamp(s.z, R.z - R.d / 2, R.z + R.d / 2) - s.z, l = Math.hypot(dx, dz); let dir = s.ry + (s.face || 0); if (s.i !== R.i) { if (l > .95 || l < .05) return; if (FREE.has(list[s.i]?.[0])) dir = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * PI / 2 : dz > 0 ? 0 : PI; if ((S(dir) * dx + K(dir) * dz) / l < .6) return; } else if (!s.floor) return;
       put(s.x, s.z, dir, s.h, s.ox, s.oz, 0, s); });
