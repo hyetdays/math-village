@@ -231,6 +231,6 @@ ui.maker = (look, onChange) => {
     });
   });
   tab('sp');
-  $('dice').onclick = () => { ui.look = MV.randomLook(); dyed = false; mark(); onChange(ui.look); }; mark();
+  $('dice').onclick = () => { ui.look = { ...ui.look, ...MV.randomLook() }; dyed = false; mark(); onChange(ui.look); }; mark();
 };
 })();

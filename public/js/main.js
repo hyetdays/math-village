@@ -179,7 +179,7 @@ const beatNow = () => ((Date.now() + (MV.clockGap || 0)) / 1000) % 86400;   // �
 const sit = (s, sure) => { if (s.pick && !sure) { me.goal = null; me.v = 0; s.pick(q => { if (!me.seat && me.zone.seats.includes(q) && !taken(q)) { sit(q, 1); near = undefined; } }); return; } me.seat = s; me.x = s.x; me.z = s.z; me.ry = s.ry + (s.face || 0); me.goal = null; if (s.ride) { const r = MV.rideOf(s.ride); me.rideT = time; me.rideB = beatNow(); me.reps = 0; MV.sfx('pop'); if (r.say && !rode.has(r.m || r.n)) { rode.add(r.m || r.n); setTimeout(() => { if (me.seat === s) ui.toast(r.say, 6500); }, 1800); } } }; const stand = () => { const s = me.seat; me.seat = null; me.x = s.ox; me.z = s.oz; if (s.ride) { const r = MV.rideOf(s.ride), n = Math.floor((time - me.rideT) / r.per); if (n >= (r.least || (r.per > 4 ? 1 : 5))) { ui.toast(r.did(n, Math.ceil(me.rideB / r.per)), 4000); MV.sfx('ok'); } } };
 /* 운동기구에 탄 사람 찾기: 자리로 알아봅니다. 한 자리에서 여러 가지를 할 수 있으면(의자에 앉아 먹기) 앉은 높이가 똑같은 것을 고릅니다 */
 const rode = new Set(), rideAt = (x, z, h) => { let b = null, d = 9; for (const s of me.zone.seats) if (Math.abs(s.x - x) < .04 && Math.abs(s.z - z) < .04 && Math.abs(s.h - h) < d - 1e-6) { d = Math.abs(s.h - h); b = s; } return b?.ride ? b : null; }, riders = new Map();
-let near = null; const RUN = { boat: () => board(), up: () => go('u' + me.zone.plot), down: () => go('h' + me.zone.plot), map: () => ui.isles(), books: () => ui.books(), menu: () => ui.menu(boardRect('menu')), rank: () => ui.rank(boardRect('rank')), boss: () => ui.talk('부엉 점장', `어서 와요! 메뉴판에서 음료를 고르면 그 학년의 문제가 나와요. 맞히면 음료 한 잔과 점수를 드려요. 고학년 음료일수록 점수가 커요. 점수를 모아 5위 안에 들면 오른쪽 칠판에 이름이 올라가고, 모은 점수로 공터에 집도 지을 수 있어요.${ui.bread ? ' 진열장의 빵은 점수를 내고 사는 메뉴예요. 먹으면 점수를 더 많이 받을 수 있고, 섬마다 다른 빵이 날마다 바뀌고, 하루에 하나만 살 수 있어요!' : ''}`, [['메뉴판 보기', () => ui.menu(boardRect('menu'))], ...(MV.bossMore?.() || []), ...(ui.bread ? [['오늘의 빵 보기', () => ui.bread(), 'plain']] : []), ['순위 보기', () => ui.rank(boardRect('rank')), 'plain']]) };
+let near = null; const RUN = { boat: () => board(), up: () => go('u' + me.zone.plot), down: () => go('h' + me.zone.plot), map: () => ui.isles(), books: () => ui.books(), menu: () => ui.menu(boardRect('menu')), rank: () => ui.rank(boardRect('rank')), boss: () => ui.talk('부엉 점장', `어서 와요! ${MV.bossSays?.(1) || ''}메뉴판에서 음료를 고르면 그 학년의 문제가 나와요. 맞히면 음료 한 잔과 점수를 드려요. 고학년 음료일수록 점수가 커요. 점수를 모아 5위 안에 들면 오른쪽 칠판에 이름이 올라가고, 모은 점수로 공터에 집도 지을 수 있어요.${ui.bread ? ' 진열장의 빵은 점수를 내고 사는 메뉴예요. 먹으면 점수를 더 많이 받을 수 있고, 섬마다 다른 빵이 날마다 바뀌고, 하루에 하나만 살 수 있어요!' : ''}`, [['메뉴판 보기', () => ui.menu(boardRect('menu'))], ...(MV.bossMore?.() || []), ...(MV.bossSays?.() ? [['다 함께 짓기 보기', () => MV.worksOpen(), 'plain']] : []), ...(ui.bread ? [['오늘의 빵 보기', () => ui.bread(), 'plain']] : []), ['순위 보기', () => ui.rank(boardRect('rank')), 'plain']]) };
 /* 공터 표지판: 빈 땅이면 집 짓기, 내 집이면 고치기, 남의 집이면 집주인에게 선물 주기 */
 /* 우체통과 방명록 책상 */
 const atMail = id => { const o = MV.guestbook && net.homes.get(id); return o ? { label: o.me ? '방명록 보기' : '방명록 쓰기', note: true, run: () => MV.guestbook(o.id, o.n) } : null; };
@@ -365,11 +365,11 @@ const step = dt => {
   }
   MV.steps.forEach(f => f(dt, Z, mode)); gl.render(Z.scene, cam); MV.drawn?.(gl, dt);
 };
-/* 가까이 다가가면 점장이 인사합니다. 멀어졌다가 다시 오면 또 인사합니다. */
-let bye = 0, met = false; const HI = ['오늘은 어떤 음료로 할까요?', '메뉴판을 천천히 보세요', '오늘도 개운하게 풀어 봐요', '기다리고 있었어요'];
+/* 카페에 들어오면 점장이 지금 모두 함께 짓는 시설을 알려 주고(bossSays), 가까이 다가가면 인사합니다. 멀어졌다가 다시 오면 또 인사합니다. */
+let bye = 0, met = false, came = 0; const HI = ['오늘은 어떤 음료로 할까요?', '메뉴판을 천천히 보세요', '오늘도 개운하게 풀어 봐요', '기다리고 있었어요'];
 const hello = (dt, on) => {
-  const B = cafe.boss; if (bye > 0 && (bye -= dt) <= 0) bossTag.say(''); if (!on) { met = false; return; } const d = Math.hypot(me.x - B.root.position.x, me.z - B.root.position.z);
-  if (!met && d < 5.2) { met = true; bye = 4.5; bossTag.say(`어서 오세요, ${net.me.n || '친구'}님! ${HI[Math.floor(Math.random() * HI.length)]}`); B.emote('wave'); MV.sfx('door'); } else if (met && d > 8) met = false;
+  const B = cafe.boss; if (bye > 0 && (bye -= dt) <= 0) bossTag.say(''); if (!on) { met = false; came = 0; return; } if (came < 1 && (came += dt) >= 1 && !met && MV.bossSays) { const t = MV.bossSays(); if (t && !ui.busy()) { bye = 9; bossTag.d.classList.add('low'); bossTag.say(t); B.emote('wave'); } } const d = Math.hypot(me.x - B.root.position.x, me.z - B.root.position.z);
+  if (!met && d < 5.2) { met = true; bye = 4.5; bossTag.d.classList.remove('low'); bossTag.say(`어서 오세요, ${net.me.n || '친구'}님! ${HI[Math.floor(Math.random() * HI.length)]}`); B.emote('wave'); MV.sfx('door'); } else if (met && d > 8) met = false;
 };
 const bossTag = tag('부엉 점장', 'boss'); bossTag.d.style.display = 'none'; bossTag.on = false; me.tag = tag('', 'me');
 

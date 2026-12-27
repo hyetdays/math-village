@@ -83,6 +83,8 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 #b-sky[data-far="1"]{background:#cfeae0}
 .tag b{font:400 15px/1.25 var(--t);background:rgba(23,65,74,.8);color:#fff;border-radius:12px;padding:2px 10px;white-space:nowrap}
 .tag.me b{background:#23807b}.tag.boss b{background:#b84a35}
+/* 카페에 막 들어왔을 때 점장의 말은 계산대 아래에: 휴대폰에서 왼쪽 위 단추에 가리지 않게 */
+.tag.boss.low p{position:absolute;top:calc(100% + 84px);left:50%;translate:-50% 0;z-index:1}
 .tag p{margin:0;background:var(--paper);border-radius:18px;padding:7px 15px;max-width:230px;font:400 17px/1.35 var(--t);box-shadow:0 4px 12px rgba(10,50,66,.24);animation:pop .22s ease-out;text-align:center;width:max-content;overflow-wrap:anywhere}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 

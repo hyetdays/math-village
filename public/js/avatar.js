@@ -2,7 +2,7 @@
 (() => {
 const MV = window.MV, T = window.THREE, { Kit, ball, cone, cyl, caps, torus, rbox, lerp } = MV;
 
-/* 캐릭터는 [동물, 털 색, 옷 색, 기호, 꾸미기]의 번호로 저장됩니다. 새것은 반드시 맨 뒤에 붙입니다(순서를 바꾸면 모두의 모습이 바뀝니다).
+/* 캐릭터는 [동물, 털 색, 옷 색, 기호, 꾸미기, 옷, 머리, 머리 색]의 번호로 저장됩니다. 옷과 머리(cl, hr, hc)는 옷가게와 미용실에서 고르고, 목록은 wear.js가 넣습니다. 새것은 반드시 맨 뒤에 붙입니다(순서를 바꾸면 모두의 모습이 바뀝니다).
  * 옷에 새기는 기호는 수학 기호만 넣습니다.
  * 개수는 서버의 src/rules.js(LOOKS)와 같아야 합니다. order: 고르는 창에 보이는 순서 */
 MV.LOOK = {
@@ -18,7 +18,7 @@ MV.FUR_OF = { 6: 4, 7: 3, 8: 12, 9: 8, 10: 5, 11: 3, 12: 4, 13: 10, 14: 9, 15: 1
 /* 마을 식구의 번호: 부엉 점장 90, 수달 91. 사람이 고를 수는 없습니다 */
 const OWL = 90, OTTER = 91;
 MV.randomLook = () => { const r = n => Math.floor(Math.random() * n), L = MV.LOOK, sp = r(L.sp.length); let sym = r(L.sym.length - 1); if (sym > 6) sym++; return { sp, fur: MV.FUR_OF[sp] !== undefined && Math.random() < .7 ? MV.FUR_OF[sp] : r(L.fur.length), top: r(L.top.length), sym, acc: r(L.acc.length) }; };
-MV.cleanLook = a => { const o = {}; for (const k of ['sp', 'fur', 'top', 'sym', 'acc']) { const v = Math.floor(+(a && a[k]) || 0); o[k] = (v >= 0 && v < MV.LOOK[k].length) || (k === 'sp' && (v === OWL || v === OTTER)) ? v : 0; } return o; };
+MV.cleanLook = a => { const o = {}; for (const k of ['sp', 'fur', 'top', 'sym', 'acc', 'cl', 'hr', 'hc']) { const v = Math.floor(+(a && a[k]) || 0); o[k] = (v >= 0 && v < (MV.LOOK[k]?.length || 0)) || (k === 'sp' && (v === OWL || v === OTTER)) ? v : 0; } return o; };
 
 /* ---------- 옷에 새기는 기호 ----------
  * 글꼴에 없는 글자가 있는 휴대폰에서도 똑같이 보이도록, 글자를 쓰지 않고 100 × 100 칸 안에 직접 그립니다. 고르는 창의 그림도 같은 것을 씁니다.
@@ -32,11 +32,11 @@ MV.SYM = [
   { s: 'M50 9V91M50 30C31 30 19 39 19 51C19 65 31 73 50 73C69 73 81 65 81 51C81 39 69 30 50 30Z', w: 12 }, { s: 'M22 84V47C22 8 78 8 78 47V84', w: 14 }, { s: 'M17 24L28 15V47M77 17L25 85M59 63C60 50 82 50 81 62C80 72 66 75 60 87H84', w: 9 },
 ];
 MV.symSvg = i => { const d = MV.SYM[i], w = d.w || 13; return `<svg viewBox="0 0 100 100" aria-hidden="true">${d.s ? `<path d="${d.s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${d.f ? `<path d="${d.f}" fill="currentColor"/>` : ''}</svg>`; };
-/* 옷 색이 밝으면 짙은 색으로, 어두우면 크림색에 짙은 테두리를 둘러 새깁니다 */
+/* 옷 색이 밝으면 짙은 색으로, 어두우면 크림색에 짙은 테두리를 둘러 새깁니다. c: 기호가 놓이는 바탕색, dye: 정해 둔 기호 색 */
 const symTex = new Map(), light = hex => { const n = parseInt(hex.slice(1), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
-const symbol = (i, top) => {
-  const key = `${i}/${top}`; if (symTex.has(key)) return symTex.get(key); const c = MV.LOOK.top[top], bright = light(c) > 182, d = MV.SYM[i];
-  const t = MV.canvasTex(256, 256, g => { g.setTransform(2.36, 0, 0, 2.36, 10, 10); g.lineCap = g.lineJoin = 'round'; const S = d.s && new Path2D(d.s), F = d.f && new Path2D(d.f), w = d.w || 13, go = (ink, more) => { g.strokeStyle = g.fillStyle = ink; if (S) { g.lineWidth = w + more; g.stroke(S); } if (F) { g.fill(F); if (more) { g.lineWidth = more; g.stroke(F); } } }; if (!bright) go(shade(c, -.38), 9); go(bright ? shade(c, -.88) : '#fffdf4', 0); });
+const symbol = (i, c, dye) => {
+  const key = `${i}/${c}/${dye || ''}`; if (symTex.has(key)) return symTex.get(key); const bright = light(c) > 182, d = MV.SYM[i];
+  const t = MV.canvasTex(256, 256, g => { g.setTransform(2.36, 0, 0, 2.36, 10, 10); g.lineCap = g.lineJoin = 'round'; const S = d.s && new Path2D(d.s), F = d.f && new Path2D(d.f), w = d.w || 13, go = (ink, more) => { g.strokeStyle = g.fillStyle = ink; if (S) { g.lineWidth = w + more; g.stroke(S); } if (F) { g.fill(F); if (more) { g.lineWidth = more; g.stroke(F); } } }; if (!bright) go(shade(c, -.38), 9); go(dye || (bright ? shade(c, -.88) : '#fffdf4'), 0); });
   symTex.set(key, t); return t;
 };
 const shade = (hex, k) => '#' + new T.Color(hex).lerp(new T.Color(k > 0 ? '#ffffff' : '#2b2233'), Math.abs(k)).getHexString();
@@ -52,7 +52,7 @@ class Avatar {
   clear() { this.root.traverse(o => { if (o.isMesh && o.geometry !== patch && !o.userData.keep) o.geometry.dispose(); }); this.root.clear(); }
   set(look) {
     look = MV.cleanLook(look); this.look = look; this.clear();
-    const { sp, acc } = look, owl = sp === OWL, ott = sp === OTTER, peng = sp === 13, chick = sp === 5 || owl || peng;
+    const { sp, acc } = look, wear = (sp < OWL && MV.clothOf?.[look.cl]?.(MV.LOOK.top[look.top], look)) || null, hair = (sp < OWL && MV.hairOf?.[look.hr]) || null, owl = sp === OWL, ott = sp === OTTER, peng = sp === 13, chick = sp === 5 || owl || peng;
     const fur = ott ? '#8d6647' : owl ? '#9a7352' : MV.LOOK.fur[look.fur], top = MV.LOOK.top[look.top];
     const pale = shade(fur, .62), deep = shade(fur, -.22), furT = shade(fur, .14);
     const inner = '#f6a5a0', beak = '#ff9d2e', wool = sp === 12, skin = wool ? '#f8dcc6' : fur, paw = sp === 6 || sp === 16 ? DARK : sp === 17 ? '#7d5a48' : skin;
@@ -61,9 +61,9 @@ class Avatar {
     this.trunk = new T.Group(); this.root.add(this.trunk);
     /* 몸통 */
     const b = new Kit();
-    b.add(ball(1, 22, 16), shade(top, -.12), { y: .52, sx: .345, sy: .36, sz: .315, top: shade(top, .1) });
-    b.add(ball(1, 18, 12), shade(top, -.42), { y: .37, sx: .325, sy: .2, sz: .3 });
-    b.add(torus(.2, .045, 8, 22), shade(top, .45), { y: .8, rx: Math.PI / 2 });
+    const cloth = wear?.body || top; b.add(ball(1, 22, 16), shade(cloth, -.12), { y: .52, sx: .345, sy: .36, sz: .315, top: shade(cloth, .1) });
+    b.add(ball(1, 18, 12), wear?.low || shade(top, -.42), { y: .37, sx: .325, sy: .2, sz: .3 });
+    b.add(torus(.2, .045, 8, 22), wear?.ring || shade(top, .45), { y: .8, rx: Math.PI / 2 }); wear?.make?.(b);
     if (sp === 0) b.add(ball(.1, 12, 8), fur, { y: .42, z: -.34 });
     if (sp === 1) { b.add(torus(.24, .05, 8, 16, Math.PI * .95), fur, { x: 0, y: .44, z: -.5, ry: Math.PI / 2, rz: -.5 }); b.add(ball(.055, 10, 8), deep, { y: .6, z: -.7 }); }
     if (sp === 2) b.add(ball(.13, 12, 8), pale, { y: .42, z: -.35 });
@@ -74,10 +74,10 @@ class Avatar {
     if (owl) { b.add(rbox(.44, .46, .06, .03), '#fffdf4', { y: .46, z: .3, rx: .08 }); b.add(rbox(.2, .13, .04, .02), '#ff6f59', { y: .4, z: .34 }); }
     MV.tailOf[sp]?.(b, { fur, deep, pale, furT });
     MV.wornOf[owl ? 0 : acc]?.(b, { Y: .34, top });
-    this.body = G(b, this.trunk, 0, 0, 0);
+    this.body = G(b, this.trunk, 0, 0, 0); this.skirt = null; if (wear?.skirt) { const k = new Kit(); wear.skirt(k); this.skirt = G(k, this.trunk, 0, .46, 0); }
     if (look.sym !== 7 && !owl) {
-      const d = new T.Mesh(patch, new T.MeshLambertMaterial({ map: symbol(look.sym, look.top), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
-      d.scale.set(.357, .37, .333); d.position.y = .52; this.trunk.add(d);
+      const d = new T.Mesh(patch, new T.MeshLambertMaterial({ map: symbol(look.sym, wear?.chest || cloth, wear?.ink), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+      d.scale.set(.357, .37, .333).multiplyScalar(wear?.lift || 1); d.position.y = .52; this.trunk.add(d);
     }
     /* 머리 */
     this.head = new T.Group(); this.head.position.y = .86; this.trunk.add(this.head);
@@ -92,7 +92,8 @@ class Avatar {
     if (ott) ear(s => { h.add(ball(.095, 14, 10), fur, { x: s * .4, y: Y + .25, sz: .65 }); h.add(ball(.05, 10, 8), inner, { x: s * .405, y: Y + .25, z: .05, sz: .5 }); });
     if (sp === 5) [-.3, 0, .3].forEach((a, i) => h.add(caps(.03, .12), furT, { x: a * .16, y: Y + .47, rz: -a * 1.6, s: i === 1 ? 1.15 : 1 }));
     if (owl) ear(s => { h.add(cone(.12, .26, 10), deep, { x: s * .3, y: Y + .4, rz: -s * .5 }); h.add(ball(.165, 18, 12), '#f7e6cf', { x: s * .165, y: Y + .03, z: .345, sz: .5 }); });
-    MV.earsOf[sp]?.(h, { Y, ear, fur, furT, pale, deep, inner, skin });
+    MV.earsOf[sp]?.(h, { Y, ear, fur, furT, pale, deep, inner, skin, bald: !!hair });
+    hair?.(h, { Y, sp, hat: !!MV.hatOn?.(acc), ...MV.hairTone(look, fur) });
     /* 얼굴 */
     if (MV.faceOf[sp]) MV.faceOf[sp](h, { Y, ear, fur, furT, pale, deep, inner, skin });
     else if (chick) { h.add(cone(.085, .17, 14), beak, { y: Y - .06, z: .5, rx: Math.PI / 2, sy: 1, sz: .75 }); }
@@ -121,8 +122,8 @@ class Avatar {
     /* 팔다리 */
     const limb = (x, y, arm) => {
       const g = new T.Group(); g.position.set(x, y, 0); this.trunk.add(g); const k = new Kit(), s = Math.sign(x);
-      if (arm) { k.add(caps(.082, .17), chick ? deep : shade(top, .04), { y: -.11, rz: 0 }); k.add(ball(.088, 14, 10), paw, { y: -.27 }); }
-      else { k.add(cyl(.1, .105, .2, 14), shade(top, -.42), { y: -.06 }); k.add(ball(1, 14, 10), chick ? beak : paw, { y: -.21, z: .035, sx: .115, sy: .08, sz: .15 }); }
+      if (arm) { if (wear?.sleeve) wear.sleeve(k, s, chick ? deep : paw); else k.add(caps(.082, .17), wear?.arm || (chick ? deep : shade(top, .04)), { y: -.11, rz: 0 }); k.add(ball(.088, 14, 10), paw, { y: -.27 }); }
+      else { k.add(cyl(.1, .105, .2, 14), wear?.leg || shade(top, -.42), { y: -.06 }); wear?.foot?.(k); k.add(ball(1, 14, 10), chick ? beak : paw, { y: -.21, z: .035, sx: .115, sy: .08, sz: .15 }); }
       G(k, g, 0, 0, 0); g.userData.s = s; return g;
     };
     this.armL = limb(-.31, .7, true); this.armR = limb(.31, .7, true);
@@ -184,7 +185,7 @@ class Avatar {
       else if (this.emo === 'water') { this.armR.rotation.x = lerp(this.armR.rotation.x, -1.35, f); this.armR.rotation.z = lerp(this.armR.rotation.z, .1, f); if (this.can) this.can.rotation.x = lerp(1.35, 1.95 + Math.sin(u * 9) * .06, f); }
     }
     this.legL.rotation.x -= bend; this.legR.rotation.x -= bendR; this.trunk.rotation.y = spin; this.trunk.rotation.z = sway;
-    this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st) + bow;
+    this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st) + bow; if (this.skirt) this.skirt.scale.set(1 + .04 * st, 1 - .34 * st, 1 + .22 * st);   // 앉으면 치마가 무릎 위로 퍼집니다
     this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 + this.readK * .2;
     this.blink -= dt; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3.6;
     this.eyes.scale.y = this.blink < .13 ? .12 : 1;

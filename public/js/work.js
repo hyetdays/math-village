@@ -39,6 +39,14 @@ net.onWork = (made, mine) => {
 };
 line();
 
+/* ---------- 부엉 점장의 소식 ---------- 카페에 들어오면 인사 다음에 지금 짓는 시설을 알려 줍니다. 시설이 바뀔 때마다 기기에서 한 번은 창으로 자세히 말해 줍니다 */
+MV.bossSays = long => { const s = now(); if (s.w > N) return ''; const n = J(WORKS[s.w].n, '을', '를'); return long ? `지금 모두 함께 ${n} 짓고 있어요. 문제를 하나 맞힐 때마다 벽돌이 한 장씩 쌓이고, ${num(left())}장만 더 모으면 완성돼요. ` : `지금 모두 함께 ${n} 짓고 있어요! 벽돌 ${num(s.c)} / ${num(s.need)}장, 문제를 맞히면 한 장씩 쌓여요`; };
+const OWL = 'math-village-owl'; let heard = 0, near = 0; try { heard = +localStorage.getItem(OWL) || 0; } catch {}
+MV.steps.push((dt, Z, mode) => {
+  const w = now().w; if (heard >= w || w > N) return; if (mode !== 'play' || Z.id !== 'c' || net.state !== 'on' || ui.busy() || $('toast').classList.contains('on')) { near = 0; return; } if ((near += dt) < 2.5) return; heard = w; try { localStorage.setItem(OWL, w); } catch {}
+  ui.talk('부엉 점장', `${net.me.n || '친구'}님, 좋은 소식이 있어요! 지금 마을 사람 모두가 힘을 합쳐 ${J(WORKS[w].n, '을', '를')} 짓고 있어요. 누구든 문제를 하나 맞히면 벽돌이 한 장 쌓이고, ${num(left())}장만 더 모으면 완성돼요. 점수는 줄지 않고, 다 지으면 벽돌을 보탠 모두에게 ${WORK.gift}점을 드려요. 같이 지어 볼까요?`, [['문제 풀러 가기', () => ui.menu()], ['얼마나 지어졌는지 보기', () => open(), 'plain']]); MV.game.cafe?.boss.emote('wave'); MV.sfx('door');
+});
+
 /* ---------- 완성 알림 ---------- 그때 없었던 사람에게도 다음에 들어올 때 한 번 */
 let told = -1; try { const v = localStorage.getItem(KEY); told = v === null ? -1 : +v; } catch {} const keep = n => { told = n; try { localStorage.setItem(KEY, n); } catch {} };
 let calm = 0; MV.steps.push((dt, Z, mode) => {
