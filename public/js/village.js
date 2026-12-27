@@ -27,7 +27,7 @@ MV.drawIsle = (cv, n, homes) => {
   MV.shopIcon(g, n); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (D.look) { g.save(); g.translate(D.mark[0], D.mark[1]); D.look.icon(g); g.restore(); }
   /* 섬마다 더 있는 구조물 */
-  (MV.MORE[D.id - 1] || []).forEach(q => { const [t, c] = q.icon, [x, z] = q.at; g.beginPath(); g.arc(x, z, 3, 0, 7); g.fillStyle = '#fffaf0'; g.fill(); g.beginPath(); g.arc(x, z, 2.55, 0, 7); g.fillStyle = c; g.fill(); g.fillStyle = '#fff'; g.font = `${t.length > 3 ? 1.9 : t.length > 1 ? 2.4 : 3.5}px ${MV.TITLE}`; g.fillText(t, x, z + .14, 4.5); });
+  (MV.MORE[D.id - 1] || []).forEach(q => { if (q.wear) return; const [t, c] = q.icon, [x, z] = q.at; g.beginPath(); g.arc(x, z, 3, 0, 7); g.fillStyle = '#fffaf0'; g.fill(); g.beginPath(); g.arc(x, z, 2.55, 0, 7); g.fillStyle = c; g.fill(); g.fillStyle = '#fff'; g.font = `${t.length > 3 ? 1.9 : t.length > 1 ? 2.4 : 3.5}px ${MV.TITLE}`; g.fillText(t, x, z + .14, 4.5); });
   /* 운동 놀이터 */
   { const [x, z, a] = D.gym; g.save(); g.translate(x, z); g.rotate(-a); box(-5.5, -3.2, 11, 6.4, 1.4, '#fff3d6'); box(-5, -2.7, 10, 5.4, 1.1, MV.gymOf(D).bg || '#43aaa0'); g.strokeStyle = '#fff3d6'; g.lineWidth = 1; g.beginPath(); g.moveTo(-2, 0); g.lineTo(2, 0); g.stroke(); [[-2.6, 2.8], [-1.7, 2], [1.7, 2], [2.6, 2.8]].forEach(([q, l]) => { g.beginPath(); g.moveTo(q, -l / 2); g.lineTo(q, l / 2); g.stroke(); }); g.restore(); }
   /* 공터와 집 */
@@ -340,7 +340,9 @@ MV.buildVillage = opt => {
     (MV.MORE[D.id - 1] || []).forEach(q => {
       const [x, z] = q.at, C = { x, z, mat: q.warm ? warmM : bigM, tick: ticks, add: m => { G.add(m); return m; } }; C.part = (a, b, c, fn, mat) => { const e = new Kit(), g = new T.Group(); fn(e); g.add(e.mesh(mat || C.mat)); g.position.set(x + a, b, z + c); G.add(g); return g; }; C.panel = (t, w, h, o = {}) => { const m = MV.panel(t, w, h, o); m.position.x += x; m.position.z += z; G.add(m); return m; }; C.clear = (geo, o, a, b, c) => { const m = new T.Mesh(geo, new T.MeshLambertMaterial({ transparent: true, depthWrite: false, ...o })); m.position.set(x + a, b, z + c); m.renderOrder = 4; G.add(m); return m; };
       C.many = (fn, n, mat) => { const e = new Kit(), O = new T.Object3D(); fn(e); const im = new T.InstancedMesh(e.geo(), mat || MV.outPaint(), n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.position.set(x, 0, z); G.add(im); return { im, set: (i, a, b, c, rx = 0, ry = 0, rz = 0, s = 1, sy = s, sz = s) => { O.position.set(a, b, c); O.rotation.set(rx, ry, rz); O.scale.set(s, sy, sz); O.updateMatrix(); im.setMatrixAt(i, O.matrix); im.instanceMatrix.needsUpdate = true; } }; };
-      let hard; (q.warm ? wk : bk).at(x, 0, z, 0, 1, b => { hard = q.make(b, C); });   // warm: 눈이 쌓이지 않는 것 if (q.box) put.push({ x0: x - q.box[0], x1: x + q.box[0], z0: z - q.box[1], z1: z + q.box[1] }); else (hard || [[0, 0, q.r]]).forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r }));
+      let hard; (q.warm ? wk : bk).at(x, 0, z, 0, 1, b => { hard = q.make(b, C); });   // warm: 눈이 쌓이지 않는 것
+      /* 부딪히는 곳: box가 있으면 네모, 없으면 make가 돌려준 동그라미들. 이 줄이 위의 설명에 붙으면 모두 통과되므로 test/check.mjs가 지켜봅니다 */
+      if (q.box) put.push({ x0: x - q.box[0], x1: x + q.box[0], z0: z - q.box[1], z1: z + q.box[1] }); else (hard || [[0, 0, q.r]]).forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r }));
       let n = 0; see2.push({ x, z: z + (q.front ?? q.r) + .8, r: 1.75, label: q.go || `${q.n} 보기`, ...(q.work ? { work: q.work } : {}), ...(q.play ? { run: () => { C.hit = time; MV.play(q.play.snd); if (n++ % 3) MV.ui.toast(q.play.say[n % q.play.say.length], 5000); else MV.ui.talk(...q.say); } } : q.run ? { run: q.run } : { say: q.say }) });
       (q.seats || []).forEach(([a, b, h, ry, ox, oz]) => isle.sit.push({ x: +(x + a).toFixed(2), z: +(z + b).toFixed(2), h, ry, ox: x + ox, oz: z + oz }));
     });
