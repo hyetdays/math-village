@@ -55,11 +55,12 @@ const HALLS = {
     const b = C.part(-2.9, 5, 1.6, q => { q.add(ball(.62, 20, 14), '#b9c6d2'); for (let i = 0; i < 8; i++) { const f = (i + .5) / 8 * PI, R = S(f) * .625, m = Math.max(4, Math.round(R * 24)); for (let j = 0; j < m; j++) { const a = j * TAU / m; q.add(rbox(.13, .14, .03, .008), ['#fff', '#ffd0ea', '#cfe9ff', '#fff3c4'][(i + j) % 4], { x: K(a) * R, y: K(f) * .625, z: S(a) * R, ry: PI / 2 - a }); } } }); k.add(cyl(.05, .06, .9, 8), '#25204f', { x: -2.9, y: 4.4, z: 1.6 }); C.tick.push(t => { b.rotation.y = t * .9; });
   } },
   6: { n: '벌집 클라이밍장', s: '클라이밍장', icon: ['⬢', '#d98a12'], at: [17.5, -18], w: 7, say: '벌집 모양 손잡이를 잡고 꼭대기까지 올라가 종을 울려 보세요!', act: '벽을 한 번 오르면', make: (k, C) => {
-    const hex = (r, h) => new T.CylinderGeometry(r, r, h, 6); k.add(hex(3.1, 5.4), '#ffc857', { y: 2.75, z: -.1, sz: .92, top: '#ffe29a' }); k.add(hex(3.3, .34), '#c9801f', { y: .18, z: -.1, sz: .92 }); k.add(hex(3.35, .3), '#c9801f', { y: 5.5, z: -.1, sz: .92 }); k.add(new T.ConeGeometry(3.3, 1.5, 6), '#e8941c', { y: 6.35, z: -.1, sz: .92, top: '#ffc857' }); k.add(ball(.26, 14, 10), white, { y: 7.2, z: -.1 });
+    const hex = (r, h) => new T.CylinderGeometry(r, r, h, 6), big = g => g.rotateY(PI / 6);   // 큰 육각기둥은 모서리가 아니라 평평한 면이 앞에 오게 돌립니다. 간판이 그 면 앞에 걸립니다
+    k.add(big(hex(3.1, 5.4)), '#ffc857', { y: 2.75, z: -.1, top: '#ffe29a' }); k.add(big(hex(3.3, .34)), '#c9801f', { y: .18, z: -.1 }); k.add(big(hex(3.35, .3)), '#c9801f', { y: 5.5, z: -.1 }); k.add(big(new T.ConeGeometry(3.3, 1.5, 6)), '#e8941c', { y: 6.35, z: -.1, top: '#ffc857' }); k.add(ball(.26, 14, 10), white, { y: 7.2, z: -.1 });
     k.add(rbox(3.7, 2.9, .9, .1), '#fff3d6', { y: 1.45, z: 2.2 }); k.add(rbox(4, .24, 1.2, .08), '#c9801f', { y: 2.98, z: 2.2 }); door(k, C, '#c9801f', F + .08); sign(C, '벌집 클라이밍장', 3.7, 3.52, F + .1, '#7a4a12', '#ffe9a8');
     /* 바깥벽의 벌집 손잡이와 줄 */
     const HC = [coral, blue, '#5cb04f', pink, white, vio]; [-1, 1].forEach(s => { for (let i = 0; i < 9; i++) { const y = .8 + i * .52, u = (i % 2 ? .42 : -.3) + S(i * 2.2) * .22; k.at(s * 2.28, y, 1.28, s * .5236 * 2, 1, q => q.add(hex(.19, .16), HC[(i + (s > 0 ? 2 : 0)) % 6], { x: u, z: .16, rx: PI / 2, top: '#ffffff' })); } });
-    for (let i = 0; i < 7; i++) k.add(hex(.3, .1), i % 2 ? '#e8941c' : '#ffdf8f', { x: -1.62 + i * .54, y: 4.55 + (i % 2) * .32, z: 2.62, rx: PI / 2 });
+    for (let i = 0; i < 7; i++) k.add(hex(.3, .1), i % 2 ? '#e8941c' : '#ffdf8f', { x: -1.2 + i * .4, y: 4.55 + (i % 2) * .24, z: 2.6, rx: PI / 2, s: .76 });
     const bell = C.part(2.35, 5.25, 2.1, q => { q.add(cone(.34, .5, 18), yel, { y: -.32, top: '#ffe9a8' }); q.add(ball(.08, 10, 8), ink, { y: -.6 }); q.add(cyl(.03, .03, .16, 6), ink, { y: 0 }); }); C.tick.push(t => { bell.rotation.z = S(t * 2.4) * .22; });
   } },
   7: { n: '파이 수영장', s: '수영장', icon: ['≈', '#1fa3c4'], at: [-17.5, -18], say: '동그란 수영장이에요! 한 바퀴 헤엄치거나 튜브를 타고 둥둥 떠 보세요.', act: '수영을 한 번 하면', make: (k, C) => {
