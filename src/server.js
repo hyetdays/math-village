@@ -314,7 +314,7 @@ export class Village extends DurableObject {
   }
   crumbs(r, now) { const l = JSON.parse(r?.br || '{}'); return { got: l.d === this.day(now) ? l.got : [], q: l.q || null, p: l.p || null }; }
   /* 마지막으로 바깥에 있던 섬. 카페 안은 하나라서, 어느 섬의 문으로 들어왔는지 알아 둡니다 */
-  trail(a) { const s = a.p.s; if (s === 'v') a.il = 1; else if (/^[vf]\d/.test(s)) a.il = +s.slice(1); else if (/^[hu]\d/.test(s)) a.il = isleOf(+s.slice(1)); }
+  trail(a) { const s = a.p.s; if (s === 'v') a.il = 1; else if (/^[vfbkm]\d/.test(s)) a.il = +s.slice(1); else if (/^[hu]\d/.test(s)) a.il = isleOf(+s.slice(1)); }
   find(key) { return this.sql.exec('SELECT * FROM finds WHERE key = ?', key).toArray()[0]; }
   put(f) { this.sql.exec('INSERT OR REPLACE INTO finds (key, k, src, n, u, ok, miss) VALUES (?, ?, ?, ?, ?, ?, ?)', f.key, f.k, f.src, f.n, f.u, f.ok, f.miss); this.all({ t: 'find', f: this.open(f) }); }
   open(f) { return { key: f.key, k: f.k, by: f.src, n: f.n, u: f.u, ok: f.ok, m: f.miss ? f.miss.split(',').length : 0 }; }
@@ -466,8 +466,8 @@ export class Village extends DurableObject {
     if (m.t === 'wear') {
       const r = this.row(a.id), no = why => this.send(ws, { t: 'nowear', why }); if (!r || !a.p) return; const c = closet(r.cw), k = m.k === 'hr' ? 'hr' : 'cl'; let l = lookOf(r.a), p = 0;
       if (m.buy === 1) {
-        const i = int(m.i, 1, WEAR[k].length - 1), n = int(m.is, 1, ISLES); if (!c[k].includes(i)) { if (a.p.s !== (n > 1 ? `v${n}` : 'v') || n > openIsles(this.plots())) return no('where'); if (!sells(k, i, n)) return no('gone'); p = WEAR[k][i].p; if (r.pt - spent(r.home) - r.gv < p) return no('poor'); c[k].push(i); r.gv += p; r.cw = JSON.stringify(closet(c)); }
-        l[k === 'cl' ? 5 : 6] = i;
+        const i = int(m.i, 1, WEAR[k].length - 1), n = int(m.is, 1, ISLES); if (!c[k].includes(i)) { if (![n > 1 ? `v${n}` : 'v', (k === 'cl' ? 'k' : 'm') + n].includes(a.p.s) || n > openIsles(this.plots())) return no('where'); if (!sells(k, i, n)) return no('gone'); p = WEAR[k][i].p; if (r.pt - spent(r.home) - r.gv < p) return no('poor'); c[k].push(i); r.gv += p; r.cw = JSON.stringify(closet(c)); }
+        l[k === 'cl' ? 5 : 6] = i; if (k === 'hr' && Number.isInteger(m.hc)) l = lookOf([...l.slice(0, 7), m.hc]);
       } else l = lookOf([...l.slice(0, 5), ...(Array.isArray(m.o) ? m.o.slice(0, 3) : [])]);
       r.a = worn(l, r.cw); this.sql.exec('UPDATE players SET a = ?, cw = ?, gv = ?, t = ? WHERE id = ?', JSON.stringify(r.a), r.cw, r.gv, now, a.id);
       this.mine(a.id, (w, b) => { if (b.p) { b.p.a = r.a; this.keep(w, b); this.all({ t: 'p', k: b.k, by: a.id, d: { a: r.a } }, w); } this.me(w, b, r); }); this.send(ws, { t: 'worn', k, p, a: r.a }); return;

@@ -14,7 +14,7 @@ const step = (Z, mode) => {
   show(f.song === undefined ? f.go : MV.SONGS[f.song].n, left > 0 ? `끝까지 하면 +${L.pt}점 (오늘 ${n}/${L.fun})` : '오늘 점수는 다 받았어요! 더 놀아도 돼요'); bar(Math.min(1, (t - base) / f.set));
 };
 /* 들어왔을 때의 인사 */
-MV.cameIn = Z => { if (!Z.hall) return; if (Z.work) { setTimeout(() => { if (G.me.zone === Z) ui.toast(`${Z.name}이에요! ${MV.WORKS[Z.work].say}`, 6000); }, 500); return; } const n = did(Z.hall); setTimeout(() => { if (G.me.zone === Z) ui.toast(n >= L.fun ? `${Z.name}이에요! 오늘 점수는 다 받았지만 얼마든지 놀 수 있어요` : `${Z.name}이에요! ${Z.info.act} ${L.pt}점, 하루에 ${L.fun}번까지 받을 수 있어요`, 4800); }, 500); };
+MV.cameIn = Z => { if (Z.wear) return MV.wearHello?.(Z); if (!Z.hall) return; if (Z.work) { setTimeout(() => { if (G.me.zone === Z) ui.toast(`${Z.name}이에요! ${MV.WORKS[Z.work].say}`, 6000); }, 500); return; } const n = did(Z.hall); setTimeout(() => { if (G.me.zone === Z) ui.toast(n >= L.fun ? `${Z.name}이에요! 오늘 점수는 다 받았지만 얼마든지 놀 수 있어요` : `${Z.name}이에요! ${Z.info.act} ${L.pt}점, 하루에 ${L.fun}번까지 받을 수 있어요`, 4800); }, 500); };
 
 /* ---------- 놀러 가기 ---------- */
 let stay = 0, asked = 0, full = 0;

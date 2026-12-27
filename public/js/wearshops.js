@@ -37,7 +37,9 @@ const salon = id => (k, C) => {
   const p = C.part(X, 1.42, Z, q => { q.add(cyl(.125, .125, .88, 20), white, {}); for (let i = 0; i < 6; i++) q.add(torus(.1, .046, 7, 22), i % 2 ? '#e2574c' : '#4f86e8', { y: -.36 + i * .145, rx: PI / 2 + .55, sy: 1.22 }); }, MV.outPaint()); C.tick.push(t => { p.rotation.y = -t * 1.6; });
   doll(C, k, id, { ...base(id, 1), hr: only('hr', id), hc: [2, 4, 5, 10, 7, 4, 3, 6][id - 1] }, -1.75);
 };
-for (let id = 1; id <= 8; id++) [['cl', '옷가게', '옷', '#e8703f', clothes], ['hr', '미용실', '빗', '#c0579a', salon]].forEach(([k, n, t, c, make], j) => { const o = MV.WEAR.WEAR[k][only(k, id)]; MV.MORE[id - 1].push({ wear: k, at: AT[id][j], r: 2.9, box: [2.6, 1.9], front: 2.5, n, icon: [t, c], line: `여기서만: ${o.n}`, go: `${n} 구경하기`, say: [n, `점수를 내고 ${k === 'cl' ? '새 옷을 사서 입을' : '머리 모양과 색을 바꿀'} 수 있어요. 이 섬에서만 파는 것은 ‘${o.n}’${MV.josa(o.n, '이에요', '예요')}.`], run: () => MV.wearOpen?.(k), make: make(id) }); });
+MV.WEARTONE = TONE; MV.WEARDOLL = base;
+/* walls: 부딪히는 네모 [x0, x1, z0, z1](문 앞은 비워 둡니다), hard: 마네킹과 기둥, gate: 문 [x, 문턱의 z] */
+for (let id = 1; id <= 8; id++) [['cl', '옷가게', '옷', '#e8703f', clothes], ['hr', '미용실', '빗', '#c0579a', salon]].forEach(([k, n, t, c, make], j) => { const o = MV.WEAR.WEAR[k][only(k, id)]; MV.MORE[id - 1].push({ wear: k, at: AT[id][j], r: 2.9, box: [2.6, 1.9], walls: [[-2.6, 2.6, -1.9, .95]], hard: [[-1.75, 1.42, .5], ...(j ? [[2.12, 1.32, .2]] : [])], gate: [1.2, .95], front: 1.9, n, icon: [t, c], line: `여기서만: ${o.n}`, go: `${n} 들어가기`, say: [n, `점수를 내고 ${k === 'cl' ? '새 옷을 사서 입을' : '머리 모양과 색을 바꿀'} 수 있어요. 이 섬에서만 파는 것은 ‘${o.n}’${MV.josa(o.n, '이에요', '예요')}.`], run: () => MV.game.go((j ? 'm' : 'k') + MV.game.village.town), make: make(id) }); });
 /* 새 소식에 쓰는 그림 */
 MV.wearShot = () => MV.shot('wear-news', () => { const g = new T.Group(); [[1, 7, 8, 1, -.95, 5], [3, 6, 0, 3, 0, 3], [2, 10, 10, 0, .95, 0]].forEach(([sp, cl, hr, top, x], i) => { const v = new MV.Avatar({ sp, fur: [1, 0, 4][i], top, sym: [0, 3, 1][i], acc: 0, cl, hr, hc: 0 }); v.update(.001, 0, false); v.eyes.scale.y = 1; v.root.position.x = x; v.root.rotation.y = .3; g.add(v.root); }); return g; }, 300, 220, .16);
 })();

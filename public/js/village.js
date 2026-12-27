@@ -342,8 +342,8 @@ MV.buildVillage = opt => {
       C.many = (fn, n, mat) => { const e = new Kit(), O = new T.Object3D(); fn(e); const im = new T.InstancedMesh(e.geo(), mat || MV.outPaint(), n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.position.set(x, 0, z); G.add(im); return { im, set: (i, a, b, c, rx = 0, ry = 0, rz = 0, s = 1, sy = s, sz = s) => { O.position.set(a, b, c); O.rotation.set(rx, ry, rz); O.scale.set(s, sy, sz); O.updateMatrix(); im.setMatrixAt(i, O.matrix); im.instanceMatrix.needsUpdate = true; } }; };
       let hard; (q.warm ? wk : bk).at(x, 0, z, 0, 1, b => { hard = q.make(b, C); });   // warm: 눈이 쌓이지 않는 것
       /* 부딪히는 곳: box가 있으면 네모, 없으면 make가 돌려준 동그라미들. 이 줄이 위의 설명에 붙으면 모두 통과되므로 test/check.mjs가 지켜봅니다 */
-      if (q.box) put.push({ x0: x - q.box[0], x1: x + q.box[0], z0: z - q.box[1], z1: z + q.box[1] }); else (hard || [[0, 0, q.r]]).forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r }));
-      let n = 0; see2.push({ x, z: z + (q.front ?? q.r) + .8, r: 1.75, label: q.go || `${q.n} 보기`, ...(q.work ? { work: q.work } : {}), ...(q.play ? { run: () => { C.hit = time; MV.play(q.play.snd); if (n++ % 3) MV.ui.toast(q.play.say[n % q.play.say.length], 5000); else MV.ui.talk(...q.say); } } : q.run ? { run: q.run } : { say: q.say }) });
+      if (q.walls) { q.walls.forEach(([a, b, c, d]) => put.push({ x0: x + a, x1: x + b, z0: z + c, z1: z + d })); q.hard.forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r })); } else if (q.box) put.push({ x0: x - q.box[0], x1: x + q.box[0], z0: z - q.box[1], z1: z + q.box[1] }); else (hard || [[0, 0, q.r]]).forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r }));
+      let n = 0; see2.push({ x: x + (q.gate?.[0] || 0), z: z + (q.front ?? q.r) + .8, r: 1.75, label: q.go || `${q.n} 보기`, ...(q.work ? { work: q.work } : {}), ...(q.play ? { run: () => { C.hit = time; MV.play(q.play.snd); if (n++ % 3) MV.ui.toast(q.play.say[n % q.play.say.length], 5000); else MV.ui.talk(...q.say); } } : q.run ? { run: q.run } : { say: q.say }) });
       (q.seats || []).forEach(([a, b, h, ry, ox, oz]) => isle.sit.push({ x: +(x + a).toFixed(2), z: +(z + b).toFixed(2), h, ry, ox: x + ox, oz: z + oz }));
     });
     if (look?.big.rides) { const g = MV.rigRides(look.big.rides(), [D.mark[0], D.mark[1], 0], G, k); isle.rigs.push(g); isle.sit.push(...g.seats); }
@@ -409,14 +409,17 @@ MV.buildVillage = opt => {
     /* 공터 표지판 앞 */
     sign: id => { const p = D.PLOTS[MV.lotNo(id) - 1]; return { x: p.x + 2.7, z: p.z + p.d / 2 + 1.7, ry: PI }; },
     /* i번째 구조물(marks.js) 앞에 서는 자리 */
-    more: i => { const q = (MV.MORE[D.id - 1] || [])[i]; return q ? { n: q.n, x: q.at[0], z: q.at[1] + (q.front ?? q.r) + 1.1, ry: PI } : null; },
+    more: i => { const q = (MV.MORE[D.id - 1] || [])[i]; return q ? { n: q.n, x: q.at[0] + (q.gate?.[0] || 0), z: q.at[1] + (q.front ?? q.r) + 1.1, ry: PI } : null; },
     /* 이 섬의 시설(halls.js)과 그 앞에 서는 자리. 1번 섬에는 없습니다 */
     get site() { const q = hallBox(); return q && { n: q.n, s: q.s, x: q.x, z: q.z, f: q.f }; }, get siteFront() { const q = hallBox(); return q ? { x: q.x, z: q.f + 1.75, ry: 0 } : null; },
     hitSite: ray => { const q = hallBox(), v = new T.Vector3(); return q && ray.intersectBox(q.hit, v) && v.distanceTo(ray.origin) < 45 + MV.over * 400 ? { x: q.x, z: q.f } : null; },
+    /* 옷가게(cl)나 미용실(hr)에서 나와 서는 자리, 화면에서 누른 가게의 문 */
+    wearFront: w => { const q = (MV.MORE[D.id - 1] || []).find(q => q.wear === w); return q ? { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + 1.9, ry: 0 } : null; },
+    hitWear: ray => { for (const q of MV.MORE[D.id - 1] || []) if (q.gate) { const v = new T.Vector3(), b = new T.Box3(new T.Vector3(q.at[0] - 2.5, 0, q.at[1] - 1.8), new T.Vector3(q.at[0] + 2.5, 4, q.at[1] + 1.4)); if (ray.intersectBox(b, v) && v.distanceTo(ray.origin) < 45 + MV.over * 400) return { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + .2 }; } return null; },
     /* 화면에서 누른 집 */
     hitHome: ray => { let best = null, bd = 1e9; for (const id in lots) { const H = lots[id].home, q = H && ray.intersectBox(H.hit, new T.Vector3()); if (q) { const l = q.distanceTo(ray.origin); if (l < bd && l < 45 + MV.over * 400) { bd = l; best = { x: H.B.x, z: H.B.front }; } } } return best; },
     spawn: { x: 0, z: 13.4, ry: PI }, out: { x: 0, z: 4.5, ry: 0 },
-    door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + MV.lotId(town, +id); } const Q = hallBox(); return Q && Math.abs(p.x - Q.x) < .95 && p.z < Q.f + .62 && p.z > Q.f - .4 ? 'f' + town : (B => B && Math.abs(p.x - B.x) < .95 && p.z < B.f + .62 && p.z > B.f - .5 ? 'b' + town : null)(MV.workDoor?.(D.id, town)); },
+    door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + MV.lotId(town, +id); } const s = (MV.MORE[D.id - 1] || []).find(q => q.gate && Math.abs(p.x - q.at[0] - q.gate[0]) < .7 && p.z < q.at[1] + q.gate[1] + .75 && p.z > q.at[1] + q.gate[1] - .3); if (s) return (s.wear === 'cl' ? 'k' : 'm') + town; const Q = hallBox(); return Q && Math.abs(p.x - Q.x) < .95 && p.z < Q.f + .62 && p.z > Q.f - .4 ? 'f' + town : (B => B && Math.abs(p.x - B.x) < .95 && p.z < B.f + .62 && p.z > B.f - .5 ? 'b' + town : null)(MV.workDoor?.(D.id, town)); },
     get workFront() { const q = MV.WORKS?.[D.id]; return q ? { x: q.at[0], z: q.at[1] + 4.6, ry: 0 } : null; },
     doorAt: { x: 0, z: 2.6 },
     ground: (x, z) => { const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
