@@ -52,23 +52,27 @@ const FITS = [
   { n: '짐볼', go: '짐볼 타기', x: 0, z: 0, h: .52, out: [0, .95], per: .85, say: '공은 어느 방향으로 잘라도 자른 면이 원이에요. 그래서 어디로든 잘 굴러가요!', did: n => `짐볼에서 ${n}번 통통 튀었어요!`, run: o => { const u = o.t / .85 % 1, h = 4 * u * (1 - u) * o.P, d = Math.max(0, 1 - h * 3.2) * o.P, b = o.q('ball'); o.put(0, .53 + .19 * h - .1 * d, 0); o.arms(-.3, .5 + 1.2 * h); o.feet(-1.2 - .25 * h, -1.2 - .25 * h); b.scale.set(1 + .07 * d, 1 - .13 * d, 1 + .07 * d); b.position.y = .44 - .05 * d ; } },
   { n: '실내 자전거', go: '자전거 타기', x: 0, z: -.32, h: .52, out: [.95, 0], per: TAU / 6.4, say: '한 시간에 20km를 가는 빠르기라면 30분에는 10km! 거리 = 빠르기 × 시간', did: n => `페달을 ${n}바퀴 밟았어요!`, run: o => { const w = o.t * 6.4 % TAU, p = .5 * o.P; o.q('wheel').rotation.x = w; o.q('crank').rotation.x = w; o.put(0, .52 + S(w * 2) * .012, 0, 0, .1); o.arms(-1.3, .06); o.feet(-.95 + S(w) * p, -.95 - S(w) * p); } },
   { n: '러닝머신', go: '달리기', x: 0, z: -.18, h: .2, up: 1, out: [0, -1.4], reach: 1.35, per: TAU / 10 / 2, say: '한 시간에 6km를 가는 빠르기로 10분을 달리면 1km! 10분은 1시간의 1/6이에요', did: n => `${n}걸음 달렸어요!`, run: o => { const w = o.t * 10, s = S(w) * o.P; o.q('belt').position.z = -(o.t * 1.9 * 1 % .4) + .2; o.put(0, .2 + Math.abs(K(w)) * .08 * o.P, 0, 0, .1 * o.P); o.arms(-.5 - s * .85, .2, -.5 + s * .85); o.feet(s, -s); } },
+  { n: '클라이밍 벽', go: '벽 오르기', x: 0, z: .5, h: .05, up: 1, out: [0, 1.25], reach: 1.2, per: 8, hush: 1, say: '두 손과 두 발, 네 군데 가운데 세 군데는 꼭 붙이고 하나씩 옮겨요. 이걸 삼지점이라고 해요!', did: n => `벽을 ${n}번 올랐어요!`, run: o => {
+    const u = o.t % 8, n = 6, st = clamp((u - .3) / 4.4, 0, 1) * n, k = Math.floor(st), f = soft(clamp((st - k) * 1.5, 0, 1)), up = Math.min(1, (k + f) / n) * 1.55, dn = clamp((u - 6.2) / .7, 0, 1), top = u > 4.7 && u < 6.2, odd = k % 2, A = o.a, c = u < .3 || u > 6.9 ? 0 : 1;
+    if (u < 6.2) { o.put(c * (odd ? .05 : -.05) * S(f * PI), .04 + up, 0, PI, -.05, c * (odd ? 1 : -1) * .06 + (top ? S(u * 9) * .05 : 0)); if (top) o.arms(-.5, 2, -.9 + S(u * 14) * .35, 2.5); else o.arms(-.5, odd ? 2.75 - .8 * (1 - f) : 1.95, -.5, odd ? 1.95 : 2.75 - .8 * (1 - f)); [A.armL, A.armR].forEach((m, j) => { m.scale.y = 1.15 + .25 * (odd === 1 - j ? f : 1 - f); }); o.feet(-.55 * c, -.55 * c); A.legL.rotation.z = odd ? -.2 : -.95 * c; A.legR.rotation.z = odd ? .95 * c : .2; }
+    else { o.put(0, .04 + 1.55 * (1 - dn * dn) + S(dn * PI) * .18, S(dn * PI) * .25, PI); o.arms(0, 1.6 + S(dn * PI) * .8); o.feet(-.3 * (1 - dn), -.3 * (1 - dn)); } } },
 ];
 MV.FITS = FITS; MV.rideOf = i => i > 99 ? FITS[i - 100] : MV.RIDES[i - 1];
 /* 집에 놓인 기구 하나 → 올라탈 자리. at(a, b): 기구 안의 자리를 방 안의 자리로 */
 MV.fitSeat = (it, mesh, x, z, r, at, inside) => { const f = FITS[it.fit], p = at(f.x, f.z), o = at(...f.out), q = inside(x + o[0], z + o[1]); return { x: +(x + p[0]).toFixed(2), z: +(z + p[1]).toFixed(2), h: f.h, ry: r * PI / 2, ox: q[0], oz: q[1], ride: 100 + it.fit, up: !!f.up, reach: f.reach || .95, name: f.n, go: f.go, stop: '그만하기', mesh, bx: x, bz: z, P: 0 }; };
 const held = new Map(), drop = a => { (held.get(a) || []).forEach(m => m.removeFromParent()); held.delete(a); };
-const tidy = a => { drop(a); a.root.rotation.set(0, a.root.rotation.y, 0); a.legL.rotation.z = a.legR.rotation.z = 0; a.head.rotation.y = 0; a.ridden = false; };
+const tidy = a => { drop(a); a.root.rotation.set(0, a.root.rotation.y, 0); a.legL.rotation.z = a.legR.rotation.z = 0; a.head.rotation.y = 0; [a.armL, a.armR].forEach(m => m.scale.set(1, 1, 1)); a.ridden = false; };
 const names = m => m.children.filter(c => c.name), rest = s => { if (!s.rest) return; names(s.mesh).forEach(c => { const r = s.rest.get(c.name); c.position.copy(r.p); c.rotation.copy(r.r); c.scale.copy(r.s); c.visible = r.v; }); s.rest = null; s.P = 0; };
 /* on: 자리 → 운동하는 캐릭터. 캐릭터의 update가 끝난 뒤에 부릅니다. 집이 아닌 곳에서는 빈 on을 줍니다. */
 let was = new Map(); MV.fitRun = (dt, t, on) => {
   const now = new Set(on.values()); was.forEach((a, s) => { if (on.get(s) !== a) rest(s); if (!now.has(a)) tidy(a); }); was = new Map(on);
   on.forEach((a, s) => {
-    const f = FITS[s.ride - 100]; if (!f) return; if (!s.rest) s.rest = new Map(names(s.mesh).map(c => [c.name, { p: c.position.clone(), r: c.rotation.clone(), s: c.scale.clone(), v: c.visible }])); a.ridden = true; s.P = lerp(s.P, 1, 1 - Math.exp(-dt * 2.4)); const c = K(s.ry), n = S(s.ry);
+    const f = FITS[s.ride - 100]; if (!f) return; if (!s.rest) s.rest = new Map(names(s.mesh).map(c => [c.name, { p: c.position.clone(), r: c.rotation.clone(), s: c.scale.clone(), v: c.visible }])); a.ridden = true; a.legL.rotation.z = a.legR.rotation.z = 0; a.armL.scale.y = a.armR.scale.y = 1; s.P = lerp(s.P, 1, 1 - Math.exp(-dt * 2.4)); const c = K(s.ry), n = S(s.ry);
     f.run({ a, t, P: s.P, z: f.z, q: k => s.mesh.getObjectByName(k),
       put: (x, y, z, yaw = 0, pitch = 0, roll = 0) => { const X = f.x + x, Z = f.z + z; a.root.position.set(s.bx + X * c + Z * n, y, s.bz - X * n + Z * c); a.root.rotation.set(pitch, s.ry + yaw, roll, 'YXZ'); },
       arms: (x, z, r = x, z2 = z) => { if (a.emo) return; a.armL.rotation.x = x; a.armL.rotation.z = -z; a.armR.rotation.x = r; a.armR.rotation.z = z2; },
       feet: (l, r) => { a.legL.rotation.x = l; a.legR.rotation.x = r; },
-      grab: (k, arm) => { const l = held.get(a) || held.set(a, []).get(a); let m = l.find(q => q.userData.k === k); if (!m) { m = s.mesh.getObjectByName(k).clone(); m.userData.k = k; m.traverse(q => { q.userData.keep = true; }); m.position.set(0, -.31, .02); m.rotation.set(0, 0, 0); l.push(m); } if (m.parent !== a[arm]) a[arm].add(m); m.visible = true; s.mesh.getObjectByName(k).visible = false; } });
+      grab: (k, arm, gx = 0, gy = -.31, gz = .02) => { const l = held.get(a) || held.set(a, []).get(a); let m = l.find(q => q.userData.k === k); if (!m) { m = s.mesh.getObjectByName(k).clone(); m.userData.k = k; m.traverse(q => { q.userData.keep = true; }); m.position.set(gx, gy, gz); m.rotation.set(0, 0, 0); l.push(m); } if (m.parent !== a[arm]) a[arm].add(m); m.visible = true; s.mesh.getObjectByName(k).visible = false; return m; } });
   });
 };
 })();

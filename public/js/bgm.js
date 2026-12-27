@@ -8,8 +8,8 @@ let want = '', now = null, worker = null, asked = '', broken = false; const done
 
 const title = () => { $('snd-n').textContent = now ? `지금 나오는 곡: ${NAME[now.key.split('-')[0]]}` : ''; };
 /* 지금 있는 곳에 맞는 곡. 낮의 마을은 계절마다 가락을 맡은 악기가 다릅니다. */
-const pick = () => { const z = MV.game.zoneId(); return z === 'c' ? 'cafe' : MV.homeAt(z) ? 'home' : MV.daylight(MV.game.hour()).glow > .5 ? 'night' : 'day-' + MV.season(); };
-const level = () => (set.vol / 100) ** 2 * (['quiz', 'books', 'book'].includes(ui.busy()) ? .4 : 1);
+const pick = () => { const z = MV.game.zoneId(); return z === 'c' || MV.hallAt(z) ? 'cafe' : MV.homeAt(z) ? 'home' : MV.daylight(MV.game.hour()).glow > .5 ? 'night' : 'day-' + MV.season(); };
+const level = () => MV.game.me.zone.loud?.() ? 0 : (set.vol / 100) ** 2 * (['quiz', 'books', 'book'].includes(ui.busy()) ? .4 : 1);
 const stop = fade => { if (!now) return; const { src, g, key, t0, off, len } = now, t = MV.audio().currentTime; spot.set(key, (off + t - t0) % len); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, fade / 3); src.stop(t + fade + .1); now = null; };
 const start = key => {
   const ac = MV.audio(), buf = done.get(key); if (!ac || !buf) return; stop(1.1); done.delete(key); done.set(key, buf); const src = ac.createBufferSource(), g = ac.createGain(), off = spot.get(key) || 0, t = ac.currentTime + .25; src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(level(), t, .6); src.connect(g).connect(ac.destination); src.start(t, off); now = { src, g, key, t0: t, off, len: buf.duration, lv: level() };

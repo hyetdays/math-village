@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '51', fresh = v => {
+let due = false; const VER = '52', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -96,6 +96,9 @@ net.ny = {}; net.wishN = 0; net.party = (w, x) => { net.why = ''; if (!up) { net
 net.wish = (msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wish', { t: 'wish', msg, st }); }; net.unwish = id => up && ask('wish', { t: 'wish', off: id }); net.wishes = () => up && ask('wish', { t: 'wish' });
 /* 오늘의 빵 사기. 결과는 onBread로 옵니다. */
 net.buyBread = (i, b) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('bread', { t: 'bread', i, b }); };
+/* 섬의 시설에서 놀기(on: 시작, 아니면 한 번 끝냄), 다른 사람 집에 놀러 가기. 결과는 onDaily로 옵니다(daily.js).
+ * dy: 오늘 한 것 { f: 섬마다 논 횟수, c: 놀러 간 사람들, g: 방명록을 쓴 사람들 } */
+net.dy = { f: {}, c: [], g: [] }; net.fun = (i, on) => tell({ t: 'fun', i, ...(on ? { on: 1 } : {}) }); net.call = plot => up && ask('call', { t: 'call', plot });
 net.unwrap = k => { net.why = ''; if (!up) { net.why = OFF; return false; } ask('open', { t: 'open', k }, me.box.find(g => g.k === k)?.item); return true; };
 const boxOf = l => (Array.isArray(l) ? l : []).filter(g => MV.item(g.item)).slice(0, 60).map(g => ({ k: g.k, src: String(g.src), n: cleanName(g.n), item: g.item, msg: MV.veil(String(g.msg ?? '').slice(0, 30)) }));
 
@@ -121,7 +124,7 @@ const hear = {
     const first = !up, was = me.gv; if (first && me.re) { me.re = 0; let q = m.seq; me.pend.forEach(p => { p.seq = ++q; }); me.seq = q; }   // 다른 화면에서 푼 문제와 번호가 겹치지 않게, 아직 못 보낸 것의 번호를 새로 매깁니다
      up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; const adm = !net.admin && !!m.adm; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.dd = net.today(); me.dp = Math.floor(num(m.dp, 0, 1e5)); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.filter(p => quizOf(p.g)).length; net.vi = Math.floor(num(m.vi, 0, 2 ** 31)); net.wet = (Array.isArray(m.wt) ? m.wt : []).map(t => num(t, 0, 1e15)); me.pend.forEach(p => { if (p.g === 'water') net.wet[p.i] = Date.now() + MV.clockGap; }); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (me.lost && !me.look && Array.isArray(m.a) && m.a.some(Boolean)) { me.look = openLook(m.a); me.lost = 0; cb.onProfile?.(me); keep(); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres, again: 1, ...(document.hidden ? { hid: 1 } : {}) }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
-    keep(); net.ny = m.ny && typeof m.ny === 'object' ? m.ny : {}; net.onParty?.('me'); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
+    keep(); net.dy = { f: {}, c: [], g: [], ...(m.dy && typeof m.dy === 'object' ? m.dy : {}) }; net.onDaily?.('me'); net.ny = m.ny && typeof m.ny === 'object' ? m.ny : {}; net.onParty?.('me'); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -145,6 +148,7 @@ const hear = {
   go: () => { net.town = null; tries = 0; },   // 여기 사는 사람이 아니거나 이사했으면 어느 마을인지 다시 물어봅니다
   ny: m => { asks.delete('ny'); net.onParty?.('ok', m); }, nony: m => { asks.delete('ny'); net.onParty?.('no', m); }, wishes: m => { asks.delete('wish'); net.wishN = m.all; net.onParty?.('wishes', { ...m, l: m.l.map(o => ({ ...noteOf({ ...o, k: 1, src: o.id }), id: String(o.id) })) }); }, nowish: m => { asks.delete('wish'); net.onParty?.('nowish', m); }, wished: m => { net.wishN = m.all; net.onParty?.('tree'); },
   week: m => { week(m); ranks(); },
+  fun: m => { net.onDaily?.('fun', m); }, called: m => { asks.delete('call'); net.onDaily?.('call', m); },
   lucky: m => { net.onLucky?.(m); }, ate: m => { net.onBread?.('ate', m); }, shared: m => { net.onBread?.('shared', { ...m, n: cleanName(m.n) }); }, bought: m => { asks.delete('bread'); net.onBread?.('bought', m); }, nobread: m => { asks.delete('bread'); net.onBread?.('no', m); }, full: () => { full = true; }, ring: m => { net.onRing?.(m); }, noadm: m => { if (!m.w) boss = ''; hush = false; net.onNoAdmin?.(m); },
 };
 /* 어느 마을로 갈지 먼저 물어봅니다. 친구 링크(?v=2)로 왔으면 그 마을을 부탁합니다. */

@@ -36,7 +36,7 @@ const badge = () => { $('b-note').hidden = !net.un; $('note-n').textContent = ne
 $('b-note').onclick = () => MV.guestbook(net.id, net.me.n);
 MV.noteHello = () => { if (told || !net.un) return; told = true; ui.toast(`방명록에 새 글이 ${net.un}개 있어요!`, 5000); MV.sfx('ok'); };
 MV.noteOn = (how, m) => {
-  if (how === 'list') { if (!G || m.to !== G.id) return; G.l = m.b ? [...(G.l || []), ...m.l] : m.l; G.more = m.more; G.all = m.all; G.off = false; if (m.ok) { G.wait = false; $('gb-in').value = ''; ui.toast(G.me ? '답글을 남겼어요' : '방명록에 남겼어요!', 3500); MV.sfx('ok'); MV.game.me.avatar.emote('wave'); $('gb-in').blur(); } draw(); return; }
+  if (how === 'list') { if (!G || m.to !== G.id) return; G.l = m.b ? [...(G.l || []), ...m.l] : m.l; G.more = m.more; G.all = m.all; G.off = false; if (m.ok) { G.wait = false; $('gb-in').value = ''; ui.toast(G.me ? '답글을 남겼어요' : m.p ? `방명록에 남겼어요! +${m.p}점` : '방명록에 남겼어요!', 3500); if (m.p) MV.game.plus(`+${m.p}점`); MV.sfx('ok'); MV.game.me.avatar.emote('wave'); $('gb-in').blur(); } draw(); return; }
   if (how === 'gone') { if (G?.l && m.to === G.id) { G.l = G.l.filter(o => o.k !== m.k); G.all = Math.max(0, G.all - 1); draw(); } return; }
   if (how === 'no') { if (G) G.wait = false; draw(true); ui.toast({ soon: '글을 너무 빨리 쓰고 있어요. 20초쯤 뒤에 다시 남겨 주세요', day: '이 집에는 하루에 5개까지 남길 수 있어요. 내일 또 남겨 주세요', who: '지금은 이 집에 남길 수 없어요', empty: '글을 적어 주세요', mute: '신고가 들어와서 지금은 글쓰기를 쉬고 있어요' }[m.why] || '남기지 못했어요. 다시 해 주세요', 5000); MV.sfx('no'); return; }
   if (how === 'new' && m.n) { told = true; if (G?.me && ui.busy() === 'guest') net.notes(G.id); else { ui.toast(`${m.n}의 글이 방명록에 새로 올라왔어요!`, 5000); MV.sfx('ok'); } } badge();

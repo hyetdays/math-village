@@ -3,7 +3,10 @@
 import { veil } from './words.js';
 export const POINTS = { e12: 5, e34: 10, e56: 20, m12: 30, m3: 40, h1: 50, h23: 60 };
 /* 문제 말고 점수가 오르는 일: 화분에 물 주기, 계절 가게의 놀이, 수달 퀴즈, 길에 떨어진 보물 */
-export const EXTRA = { water: 1, stall: 5, otter: 10, gem: 5, isle: 10, tour: 50 };
+export const EXTRA = { water: 1, stall: 5, otter: 10, gem: 5, isle: 10, tour: 50, fun: 5, call: 5, pen: 5 };
+/* 섬의 시설에서 한 번 놀기(fun), 다른 사람 집에 놀러 가기(call), 방명록 쓰기(pen): 하루에 받을 수 있는 횟수.
+ * 시설은 섬마다 따로 세고, 집과 방명록은 같은 집에서 하루에 한 번입니다. FUN_MIN: 적어도 이만큼은 놀아야 함 */
+export const FUN_DAY = 3, CALL_DAY = 10, PEN_DAY = 10, FUN_MIN = 9000;
 /* 하루(한국 날짜)에 오를 수 있는 점수. 출석 도장과 선물은 여기에 들지 않습니다. */
 export const DAY_MAX = 2000;
 /* 깜짝 2배: 맞힌 문제 20~30개마다 한 번 */
@@ -16,6 +19,7 @@ export const HOUSES = [100, 200, 400, 140, 240, 260, 300, 320, 460, 520, 700, 42
 /* 2층이 있는 집, 계절에만 새로 지을 수 있는 집: [처음 달, 마지막 달] */
 export const UP = [2, 8, 9, 10, 11, 13, 20, 21, 22, 23, 24], HOUSE_SALE = { 11: [12, 2], 12: [12, 1], 13: [3, 5], 14: [6, 8], 15: [9, 11] };
 export const PRICES = { chair: 20, table: 30, desk: 50, bed: 80, sofa: 70, lsofa: 100, shelf: 60, closet: 60, fire: 120, cook: 110, pot: 10, plant: 30, lamp: 30, globe: 40, tv: 90, piano: 150, bear: 40, xmas: 70, rugr: 30, rugs: 30, cushion: 20, solids: 50, abacus: 60, board: 50, spiral: 80, mobius: 120, scope: 90, robot: 140, frame: 40, clock: 30, neon: 100, times: 30, flags: 30, wshelf: 40, yoga: 20, roller: 20, jrope: 10, hoop: 20, dumb: 30, kettle: 30, step: 30, bboard: 30, gball: 40, ibike: 100, mill: 150, stretch: 20, 
+  wtvb: 240, climbw: 180,
   rocker: 50, winben: 60, canopy: 150, stool: 20, dining: 60, drawer: 50, vanity: 80, beanb: 40, eggch: 90, hammo: 90, nightt: 40, teatb: 30, stepsh: 70, screen: 90, glassc: 90, hsofa: 100, fridge: 120, oven: 90, cafebar: 90, cart: 70, cake3: 60, donutc: 60, pizza: 50, teaset: 40, tteokb: 40, icem: 90, popcorn: 80, gimbap: 40, fruit: 30, bakery: 60, gumball: 60, waterc: 40, guitar: 60, drums: 120, xylo: 40, easel: 50, train: 90, blocks: 30, dollh: 80, arcade: 130, jukeb: 120, teepee: 70, slide: 90, rockh: 60, ballpit: 90, chess: 60, tangram: 50, gramo: 70, camera: 50, disco: 80, yut: 40, cacti: 30, monst: 40, sunflow: 40, laven: 30, bonsai: 60, terra: 50, cloudl: 60, mushl: 40, lavala: 50, candle: 30, fount: 110, rocketm: 70, rugcl: 40, rughe: 40, rugrb: 40, mbox: 60, radio: 40, fmirr: 50, umbst: 20, suitc: 40, pascal: 60, sierp: 90, klein: 130, hanoi: 60, gears: 80, pendw: 110, helix: 80, knot: 110, protr: 50, dicest: 30, domino: 50, scaleq: 60, galton: 100, rugxy: 50, rugcu: 60, infin: 70, sundial: 80, hourg: 50, hexsh: 50, tmap: 40, cwin: 60, darts: 40, cuckoo: 80, photos: 30, giraf: 40, smirr: 40, hangp: 40, euler: 50, calen: 30, stneon: 90, sieve: 30, banner: 30, mobile: 50, pidig: 40, wtv: 110, w9: 40, w10: 40, w11: 30, w12: 40, w13: 40, w14: 40, w15: 50, w16: 50, f5: 40, f6: 50, f7: 40, f8: 30, f9: 50, f10: 50, f11: 40, f12: 40,
   w1: 30, w2: 30, w3: 40, w4: 50, f1: 30, f2: 40, f3: 40, f4: 30,
   snowman: 40, koch: 60, starlight: 40, tanger: 50, socks: 30, boxes: 50, w5: 40, kite: 40, tteok: 40, luck27: 50, cup1: 50, cardio: 30, cherry: 70, tulips: 30, rose5: 60, butter: 40, picnic: 30, pie: 40, w6: 40, green: 80, carna: 30, melon: 30, fan: 50, sunbed: 80, shell: 40, wave: 60, w7: 40, bingsu: 40, tube: 40, jar: 50, pumps: 40, maple: 70, ginkgo: 60, acorn: 30, moon: 60, w8: 40, owl: 50, scare: 40, potato: 50 };
@@ -34,13 +38,13 @@ export const MAX_PUT = 60;
 /* 초호화 저택: 한 층에 놓을 수 있는 소품이 더 많습니다 */
 export const LUX = [22, 23, 24], LUX_PUT = 100;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '51';
+export const VERSION = '52';
 /* 섬 하나에 공터 8곳(1~200번), 1번 섬에는 8곳 더(201~208번). 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, ADDED = 8, PLOTS = PER * ISLES + ADDED;
 export const isleOf = p => p > PER * ISLES ? 1 : Math.ceil(p / PER), lotsTo = n => n * PER + ADDED;
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, isleOf(p)); }); while (n < ISLES && lotsTo(n) - used.size < 3) n++; return n; };
-/* 장소 이름: 바깥 v, v2~v25 / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 */
-export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || s === 'v' || /^v([2-9]|1\d|2[0-5])$/.test(s) || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
+/* 장소 이름: 바깥 v, v2~v25 / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 / 섬의 시설 f2~f25 */
+export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || s === 'v' || /^[vf]([2-9]|1\d|2[0-5])$/.test(s) || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS));
 
 export const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, int = (v, a, b) => Math.floor(num(v, a, b, a));
 const PHONE = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g;   // 전화번호는 가립니다

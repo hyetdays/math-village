@@ -131,8 +131,10 @@ const ISLE = [
 MV.isle = n => { if (n <= 1) return { ...ISLE[0], id: 1 }; const i = (n - 2) % (ISLE.length - 1), again = Math.floor((n - 2) / (ISLE.length - 1)); return { ...ISLE[i + 1], n: ISLE[i + 1].n + (again ? ` ${again + 1}` : ''), id: n }; };
 /* 바깥 장소 이름 → 섬 번호 (바깥이 아니면 0), 섬 번호 → 장소 이름 */
 MV.outside = s => s === 'v' ? 1 : /^v([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleZone = n => n > 1 ? 'v' + n : 'v';
+/* 섬의 시설 안(halls.js)은 f2~f25. isleIn: 그곳이 있는 섬 */
+MV.hallAt = s => /^f([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleIn = s => MV.outside(s) || MV.hallAt(s) || (MV.homeAt(s) ? MV.isleOf(MV.homeAt(s)) : 0);
 /* 장소 이름: 바깥 v, v2… / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 */
-MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.LAST)); MV.homeAt = s => /^[hu]\d/.test(s) ? +s.slice(1) : 0;
+MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || MV.hallAt(s) > 0 || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.LAST)); MV.homeAt = s => /^[hu]\d/.test(s) ? +s.slice(1) : 0;
 
 /* ---------- 집 자료 다듬기 ----------
  * { plot, t: 지은 때, v: 마지막으로 고친 때, k: 집 종류, hs: 지어 본 집들, wl·rf: 색, wp·fl: 벽지·바닥, own: {소품: 개수}, put: [[소품, x, z, 방향]], 2층은 wp2·fl2·put2 } */

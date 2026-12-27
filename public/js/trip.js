@@ -3,10 +3,10 @@
 const MV = window.MV, { net, ui, FIND } = MV, $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }; if (!MV.game || !FIND) return;
 const KEY = 'math-village-trip', G = MV.game, now = () => Date.now() + MV.clockGap, has = n => n === 1 || (net.vi >> n & 1) === 1, open = () => MV.openIsles(net.homes.keys()), last = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; };
 let used = false; try { used = localStorage.getItem(KEY) === '1'; } catch {} $('b-trip').classList.toggle('hey', !used);
-const here = () => { const z = G.me.zone; return z.sea ? 0 : z.plot ? MV.isleOf(z.plot) : z.id === 'c' ? 0 : G.village.town; }, count = () => { let c = 0; for (let n = 1; n <= MV.START; n++) if (has(n)) c++; return c; };
+const here = () => { const z = G.me.zone; return z.sea ? 0 : z.plot ? MV.isleOf(z.plot) : z.hall || (z.id === 'c' ? 0 : G.village.town); }, count = () => { let c = 0; for (let n = 1; n <= MV.START; n++) if (has(n)) c++; return c; };
 /* 지금 그 섬에 수달이 있고, 아직 아무도 맞히지 않았으면 참 */
 const otter = n => { const s = FIND.otterAt(net.town?.v || 1, n, now()), f = net.finds.get('o' + n); return s.on && s.b - now() > 25000 && !(f?.k === s.k && f.ok); };
-const crowd = () => { const c = {}; net.peers.forEach(p => { const n = MV.outside(p.d.s) || (MV.homeAt(p.d.s) ? MV.isleOf(MV.homeAt(p.d.s)) : 0); if (n && !MV.hidden?.(p.by)) c[n] = (c[n] || 0) + 1; }); return c; };
+const crowd = () => { const c = {}; net.peers.forEach(p => { const n = MV.isleIn(p.d.s); if (n && !MV.hidden?.(p.by)) c[n] = (c[n] || 0) + 1; }); return c; };
 
 /* ---------- 고르는 창 ---------- */
 const pics = new Map(), pic = n => { const key = [n, MV.season(), [...net.homes.keys()].filter(p => MV.isleOf(p) === n).join()].join('|'), o = pics.get(n); if (o?.key === key) return o.cv; const cv = el('canvas'); cv.width = cv.height = 260; MV.drawIsle(cv, n, net.homes); pics.set(n, { key, cv }); return cv; };
@@ -15,7 +15,7 @@ const draw = () => {
   const T = MV.todayIsle(), all = [T]; for (let i = 1; i <= n; i++) if (i !== T) all.push(i);
   for (const i of all) {
     const I = MV.isle(i), D = MV.design(i), li = el('li'), b = el('button'), t = el('div'), tags = el('p'), me = i === h, f = MV.shopOf?.(i); b.type = 'button'; b.dataset.n = i; b.disabled = me; const seal = el('i', has(i) ? 'on' : '', has(i) ? '도장' : '+10'); seal.setAttribute('aria-label', has(i) ? '도장 찍음' : '처음 가면 10점');
-    t.append(el('b', '', I.n), el('span', '', D.look ? `${MV.MORE[D.id - 1][0].n}, ${D.look.big.n}, ${MV.gymOf(D).n}` : '모두가 처음 만나는 섬')); if (otter(i)) tags.append(el('em', 'ot', '지금 수달 있음')); if (c[i]) tags.append(el('em', 'pe', `${c[i]}명 있음`)); if (MV.breadTag) tags.append(el('em', 'br', MV.breadTag(i))); if (f) tags.append(el('em', '', f.n)); if (me) tags.prepend(el('em', 'me', '지금 여기')); if (i === T) { li.className = 'today'; tags.prepend(el('em', 'td', '오늘의 섬 점수 2배')); } t.append(tags); b.append(pic(i), t, seal);
+    t.append(el('b', '', I.n), el('span', '', D.look ? `${MV.hallOf(i).n}, ${D.look.big.n}, ${MV.gymOf(D).n}` : '모두가 처음 만나는 섬')); if (otter(i)) tags.append(el('em', 'ot', '지금 수달 있음')); if (c[i]) tags.append(el('em', 'pe', `${c[i]}명 있음`)); if (MV.breadTag) tags.append(el('em', 'br', MV.breadTag(i))); if (f) tags.append(el('em', '', f.n)); if (me) tags.prepend(el('em', 'me', '지금 여기')); if (i === T) { li.className = 'today'; tags.prepend(el('em', 'td', '오늘의 섬 점수 2배')); } t.append(tags); b.append(pic(i), t, seal);
     b.onclick = () => { ui.close(); used = true; $('b-trip').classList.remove('hey'); try { localStorage.setItem(KEY, '1'); } catch {} G.sail(i); }; li.append(b); u.append(li);
   }
   if (keep) u.querySelector(`[data-n="${keep}"]`)?.focus({ preventScroll: true });

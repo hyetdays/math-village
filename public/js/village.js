@@ -327,7 +327,7 @@ MV.buildVillage = opt => {
     (MV.MORE[D.id - 1] || []).forEach(q => {
       const [x, z] = q.at, C = { x, z, mat: q.warm ? warmM : bigM, tick: ticks, add: m => { G.add(m); return m; } }; C.part = (a, b, c, fn, mat) => { const e = new Kit(), g = new T.Group(); fn(e); g.add(e.mesh(mat || C.mat)); g.position.set(x + a, b, z + c); G.add(g); return g; }; C.panel = (t, w, h, o = {}) => { const m = MV.panel(t, w, h, o); m.position.x += x; m.position.z += z; G.add(m); return m; }; C.clear = (geo, o, a, b, c) => { const m = new T.Mesh(geo, new T.MeshLambertMaterial({ transparent: true, depthWrite: false, ...o })); m.position.set(x + a, b, z + c); m.renderOrder = 4; G.add(m); return m; };
       C.many = (fn, n, mat) => { const e = new Kit(), O = new T.Object3D(); fn(e); const im = new T.InstancedMesh(e.geo(), mat || MV.outPaint(), n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.position.set(x, 0, z); G.add(im); return { im, set: (i, a, b, c, rx = 0, ry = 0, rz = 0, s = 1, sy = s, sz = s) => { O.position.set(a, b, c); O.rotation.set(rx, ry, rz); O.scale.set(s, sy, sz); O.updateMatrix(); im.setMatrixAt(i, O.matrix); im.instanceMatrix.needsUpdate = true; } }; };
-      let hard; (q.warm ? wk : bk).at(x, 0, z, 0, 1, b => { hard = q.make(b, C); });   // warm: 눈이 쌓이지 않는 것 (hard || [[0, 0, q.r]]).forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r }));
+      let hard; (q.warm ? wk : bk).at(x, 0, z, 0, 1, b => { hard = q.make(b, C); });   // warm: 눈이 쌓이지 않는 것 if (q.box) put.push({ x0: x - q.box[0], x1: x + q.box[0], z0: z - q.box[1], z1: z + q.box[1] }); else (hard || [[0, 0, q.r]]).forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r }));
       let n = 0; see2.push({ x, z: z + (q.front ?? q.r) + .8, r: 1.75, label: q.go || `${q.n} 보기`, ...(q.play ? { run: () => { C.hit = time; MV.play(q.play.snd); if (n++ % 3) MV.ui.toast(q.play.say[n % q.play.say.length], 5000); else MV.ui.talk(...q.say); } } : q.run ? { run: q.run } : { say: q.say }) });
       (q.seats || []).forEach(([a, b, h, ry, ox, oz]) => isle.sit.push({ x: +(x + a).toFixed(2), z: +(z + b).toFixed(2), h, ry, ox: x + ox, oz: z + oz }));
     });
@@ -376,6 +376,7 @@ MV.buildVillage = opt => {
   };
   const shine = () => shop.glass.color.set('#ffffff').lerp(new T.Color('#9fc4d6'), (1 - glow01) * .3);   // 카페 창문의 불빛
   const own = id => MV.isleOf(id) === town ? lots[MV.lotNo(id)] : null;
+  const hallBoxes = {}, hallBox = () => { const q = (MV.MORE[D.id - 1] || []).find(q => q.hall); return q ? hallBoxes[D.id] ||= { n: q.n, s: q.s, x: q.at[0], z: q.at[1], f: q.at[1] + 2.6, hit: new T.Box3(new T.Vector3(q.at[0] - q.box[0], 0, q.at[1] - 2.6), new T.Vector3(q.at[0] + q.box[0], 6, q.at[1] + 3)) } : null; };
   const light = hour => {
     setSeason(MV.season()); const d = MV.daylight(hour); sky.material.uniforms.a.value = d.top; sky.material.uniforms.b.value = d.low; scene.fog.color.copy(d.low); amb.color.copy(d.amb); amb.groundColor.copy(d.gnd); amb.intensity = d.ai; sun.color.copy(d.sun); sun.intensity = d.si;
     sea.material.color.copy(d.sea).lerp(new T.Color('#ffffff'), .12); bulbM.emissiveIntensity = d.glow * 1.6; glow.material.opacity = d.glow * .8; glow.visible = d.glow > .02; cloudMat.emissiveIntensity = .25 * (1 - d.glow * .8); glow01 = d.glow; shine(); tint();
@@ -392,10 +393,13 @@ MV.buildVillage = opt => {
     hitCafe: ray => { const q = ray.intersectBox(cafeBox, new T.Vector3()); return q && q.distanceTo(ray.origin) < 60 + MV.over * 400; },
     /* 공터 표지판 앞 */
     sign: id => { const p = D.PLOTS[MV.lotNo(id) - 1]; return { x: p.x + 2.7, z: p.z + p.d / 2 + 1.7, ry: PI }; },
+    /* 이 섬의 시설(halls.js)과 그 앞에 서는 자리. 1번 섬에는 없습니다 */
+    get site() { const q = hallBox(); return q && { n: q.n, s: q.s, x: q.x, z: q.z, f: q.f }; }, get siteFront() { const q = hallBox(); return q ? { x: q.x, z: q.f + 1.75, ry: 0 } : null; },
+    hitSite: ray => { const q = hallBox(), v = new T.Vector3(); return q && ray.intersectBox(q.hit, v) && v.distanceTo(ray.origin) < 45 + MV.over * 400 ? { x: q.x, z: q.f } : null; },
     /* 화면에서 누른 집 */
     hitHome: ray => { let best = null, bd = 1e9; for (const id in lots) { const H = lots[id].home, q = H && ray.intersectBox(H.hit, new T.Vector3()); if (q) { const l = q.distanceTo(ray.origin); if (l < bd && l < 45 + MV.over * 400) { bd = l; best = { x: H.B.x, z: H.B.front }; } } } return best; },
     spawn: { x: 0, z: 13.4, ry: PI }, out: { x: 0, z: 4.5, ry: 0 },
-    door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + MV.lotId(town, +id); } return null; },
+    door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + MV.lotId(town, +id); } const Q = hallBox(); return Q && Math.abs(p.x - Q.x) < .95 && p.z < Q.f + .62 && p.z > Q.f - .4 ? 'f' + town : null; },
     doorAt: { x: 0, z: 2.6 },
     ground: (x, z) => { const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
     bound: p => { if (Math.abs(p.x) < 1.35 && p.z > 34 + D.dz) { p.z = Math.min(p.z, 47.6 + D.dz); if (p.z > 41 + D.dz) p.x = clamp(p.x, -1.05, 1.05); return; } const th = Math.atan2(p.z, p.x), R = D.R(th) + 2.6, d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } },
