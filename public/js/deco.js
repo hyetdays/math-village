@@ -61,7 +61,7 @@ MV.seasonMark = (b, it) => { if (MV.soon(it)) { b.disabled = true; b.classList.a
 MV.canBuy = it => MV.inMonths(it.s, MV.monthOf(Date.now() + MV.clockGap)); MV.notNow = it => it.s[0] > 12 ? '새해 잔치에서만 받을 수 있는 소품이에요' : `${it.s[0]}월부터 ${it.s[1]}월까지만 파는 상품이에요`;
 const draw = () => {
   const h = home(), cash = net.cash(); if (!h) return; [...$('dc-tabs').children].forEach((b, i) => { const key = TABS[i][0]; b.setAttribute('aria-pressed', key === cat); if (key === 'bag') b.textContent = `보관함 ${bag().reduce((s, x) => s + MV.stock(h, x.id), 0)}`; if (key === 's') b.textContent = `${MV.SEASONS[MV.season()].n} 상품`; });
-  const L = $('dc-list'), list = cat === 'bag' ? bag() : cat === 's' ? MV.seasonGoods() : MV.ITEMS.filter(i => i.c === cat || (cat === 4 && i.s && i.paper && h.own[i.id])).sort((a, b) => MV.fresh(b) - MV.fresh(a)); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());
+  const L = $('dc-list'), list = cat === 'bag' ? bag() : cat === 's' ? MV.seasonGoods() : MV.ITEMS.filter(i => i.c === cat || (cat === 4 && i.s && i.paper && h.own[i.id])).sort((a, b) => (MV.fresh(b) && b.nu) - (MV.fresh(a) && a.nu)); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());
   if (!list.length) L.append(el('p', 'none', '보관함이 비어 있어요. 놓인 소품을 누르고 보관함에 넣을 수 있어요'));
   /* 놓지 않은 소품과 쓰지 않는 벽지에는 되파는 단추가 붙습니다 */
   list.forEach(it => {
@@ -76,7 +76,7 @@ MV.goodsNews = () => {
   const m = MV.month(), key = `${new Date(Date.now() + MV.clockGap + 324e5).getUTCFullYear()}-${m}`, l = MV.ITEMS.filter(i => MV.isNew(i, m)); try { if (!l.length || localStorage.getItem('math-village-goods') === key) return; localStorage.setItem('math-village-goods', key); } catch { return; }
   ui.toast(`${m}월 새 상품 ${l.length}가지가 나왔어요! ${home()?.plot ? '집 안에서 꾸미기를 눌러 구경해 보세요' : '집을 지으면 들여놓을 수 있어요'}`, 7000); MV.sfx('ok');
 };
-const free = id => { const [W, H] = Z.size, it = MV.item(id), c = []; if (it.wall) { for (const r of [D.face, ...WALL]) { const p = Z.wallSpot(id, Z.wallMid(r), 0, r); if (p) return [...p, r]; } return [0, 0, 0]; } for (let x = 0; x <= W / 2; x += .5) for (let z = 0; z <= H / 2; z += .5) for (const s of [1, -1]) for (const q of [-1, 1]) c.push([x * s, z * q - .5]); const v = MV.game.deco, X = v.dz < .97 ? v.look.x + v.pan.x : 0, Y = v.dz < .97 ? v.look.z + v.pan.z : 0; c.sort((a, b) => Math.hypot(a[0] - X, a[1] - Y) - Math.hypot(b[0] - X, b[1] - Y));   // 크게 보고 있으면 보고 있는 곳에서 가까운 자리부터
+const free = id => { const [W, H] = Z.size, it = MV.item(id), c = []; if (it.wall) { for (const r of [D.face, ...WALL]) { const p = Z.wallSpot(id, Z.wallMid(r), 0, r); if (p) return [...p, r]; } return [0, 0, 0]; } const v = MV.game.deco, X = v.dz < .97 ? v.look.x + v.pan.x : 0, Y = v.dz < .97 ? v.look.z + v.pan.z : 0, T = MV.deckFree(home()[Z.K.put], id, R => Math.hypot(R.x - X, R.z - Y)); if (T) return T.slice(0, 2); for (let x = 0; x <= W / 2; x += .5) for (let z = 0; z <= H / 2; z += .5) for (const s of [1, -1]) for (const q of [-1, 1]) c.push([x * s, z * q - .5]); c.sort((a, b) => Math.hypot(a[0] - X, a[1] - Y) - Math.hypot(b[0] - X, b[1] - Y));   // 크게 보고 있으면 보고 있는 곳에서 가까운 자리부터
    for (const [x, z] of c) { const [X, Y] = Z.clampTo(id, x, z, 0); if (Z.fits(id, X, Y, 0)) return [X, Y]; } return Z.clampTo(id, 0, 0, 0); };
 const take = it => {
   cancel(); const h = home(), have = it.paper ? h.own[it.id] : MV.stock(h, it.id) > 0;
@@ -95,30 +95,31 @@ const lift = i => { const [id, x, z, r] = home()[Z.K.put][i]; D.hold = { id, idx
 const see = must => { const q = D.hold; if (!q || q.paper) return; const it = MV.item(q.id), [W, H] = Z.size; if (it.wall) MV.game.decoSee(q.r === 1 ? -W / 2 : q.r === 3 ? W / 2 + Z.bay : q.x, it.y + q.z, q.r === 1 || q.r === 3 ? q.x : -H / 2, must); else MV.game.decoSee(q.x, .5, q.z); };
 const show = () => { const q = D.hold; if (q && !q.paper) { q.ok = Z.fits(q.id, q.x, q.z, q.r, q.idx); Z.ghost(q.id, q.x, q.z, q.r, q.ok, q.idx); } bar(); };
 const bar = () => {
-  const q = D.hold, b = $('hold'); b.hidden = !q; facing(!q || q.paper ? D.face : MV.item(q.id).wall ? q.r : 0); document.body.classList.toggle('holding', !!q); if (!q) return; const it = MV.item(q.id); $('h-name').textContent = it.pet ? MV.petName(home(), it.id) : it.n; $('h-store').textContent = it.pet ? '산책 보내기' : '보관함에 넣기'; $('h-tip').textContent = q.paper ? '미리 보는 중이에요' : it.wall ? q.ok ? '위아래로도, 옆벽으로도 끌어 보세요' : { win: '창문을 가려요', stair: '계단과 겹쳐요', on: '다른 장식과 겹쳐요' }[Z.why(q.id, q.x, q.z, q.r, q.idx)] || '여기에는 걸 수 없어요' : q.ok ? '끌어서 옮길 수 있어요' : '여기에는 놓을 수 없어요';
+  const q = D.hold, b = $('hold'); b.hidden = !q; facing(!q || q.paper ? D.face : MV.item(q.id).wall ? q.r : 0); document.body.classList.toggle('holding', !!q); if (!q) return; const it = MV.item(q.id); $('h-name').textContent = it.pet ? MV.petName(home(), it.id) : it.n; $('h-store').textContent = it.pet ? '산책 보내기' : '보관함에 넣기'; $('h-tip').textContent = q.paper ? '미리 보는 중이에요' : it.wall ? q.ok ? '위아래로도, 옆벽으로도 끌어 보세요' : { win: '창문을 가려요', stair: '계단과 겹쳐요', on: '다른 장식과 겹쳐요' }[Z.why(q.id, q.x, q.z, q.r, q.idx)] || '여기에는 걸 수 없어요' : it.mini ? MV.deckAt(home()[Z.K.put], q.id, q.x, q.z, q.idx) ? q.ok ? '상 위에 올려요' : '상 위의 다른 것과 겹쳐요' : q.ok ? '상 위로 끌면 올릴 수 있어요' : '여기에는 놓을 수 없어요' : q.ok ? q.idx >= 0 && MV.riders(home()[Z.K.put], q.idx).length ? '위에 올린 것도 함께 옮겨요' : it.deck ? '간식을 올릴 수 있는 상이에요' : '끌어서 옮길 수 있어요' : '여기에는 놓을 수 없어요';
   $('h-turn').hidden = q.paper; $('h-turn').textContent = it.wall ? '다른 벽으로' : '돌리기'; $('h-store').hidden = q.idx < 0; $('h-sell').hidden = q.fresh || !MV.sellAsk || it.pet || !it.p || (q.idx < 0 && !MV.canSell(q.id)); const p = $('h-put'); p.disabled = !q.paper && !q.ok; p.textContent = q.fresh ? `${won(it.p)} 내고 ${q.paper ? '바르기' : it.wall ? '걸기' : '놓기'}` : q.paper ? '바르기' : it.wall ? '여기 걸기' : '여기 놓기';
 };
 const save = patch => net.setHome({ ...home(), ...patch });
 const clearHold = () => { D.hold = null; Z.ghost(null); bar(); };
 const cancel = () => { if (!D.hold) return; const p = D.hold.paper; clearHold(); if (p) Z.set(Z.owner, home()); };
 const put = () => {
-  const q = D.hold; if (!q || (!q.paper && !q.ok)) return; const h = home(), own = q.fresh ? { ...h.own, [q.id]: (h.own[q.id] || 0) + 1 } : h.own, list = h[Z.K.put].slice(); if (!q.paper) { const e = [q.id, q.x, q.z, q.r]; if (q.idx < 0) list.push(e); else list[q.idx] = e; }
+  const q = D.hold; if (!q || (!q.paper && !q.ok)) return; const h = home(), it0 = MV.item(q.id), own = q.fresh ? { ...h.own, [q.id]: (h.own[q.id] || 0) + 1 } : h.own, list = h[Z.K.put].slice(); if (!q.paper) { const e = [q.id, q.x, q.z, q.r]; if (q.idx < 0) list.push(e); else if (it0?.deck) list.splice(0, list.length, ...MV.moveDeck(list, q.idx, e)); else list[q.idx] = e; }
   clearHold(); if (!save(q.paper ? { own, [q.paper]: q.id } : { own, [Z.K.put]: list })) { ui.toast(net.why || '점수가 모자라요'); Z.set(Z.owner, home()); return; } MV.sfx(q.fresh ? 'buy' : 'pop'); draw();
 };
-const store = () => { const q = D.hold; if (!q || q.idx < 0) return; if (MV.item(q.id).pet) { const n = MV.petName(home(), q.id); setTimeout(() => ui.toast(`${n}${MV.josa(n, '이', '가')} 산책을 나갔어요. ‘동물 친구’에서 다시 부를 수 있어요`, 5500), 60); } const list = home()[Z.K.put].filter((_, i) => i !== q.idx); clearHold(); save({ [Z.K.put]: list }); MV.sfx('pop'); draw(); };
+const less = q => { const l = home()[Z.K.put], up = MV.riders(l, q.idx); if (up.length) setTimeout(() => ui.toast('위에 올려 둔 것도 함께 보관함에 넣었어요', 4000), 60); return l.filter((_, i) => i !== q.idx && !up.includes(i)); };
+const store = () => { const q = D.hold; if (!q || q.idx < 0) return; if (MV.item(q.id).pet) { const n = MV.petName(home(), q.id); setTimeout(() => ui.toast(`${n}${MV.josa(n, '이', '가')} 산책을 나갔어요. ‘동물 친구’에서 다시 부를 수 있어요`, 5500), 60); } const list = less(q); clearHold(); save({ [Z.K.put]: list }); MV.sfx('pop'); draw(); };
 const spin = () => {
   const q = D.hold; if (!q || q.paper) return;
   /* 벽 장식은 다음 벽의 같은 높이로. 그 벽에 빈자리가 없으면 그다음 벽을 봅니다. */
   if (MV.item(q.id).wall) { const k = Math.max(0, WALL.indexOf(q.r)); for (const n of [1, 2]) { const r = WALL[(k + n) % 3], p = Z.wallSpot(q.id, Z.wallMid(r), q.z, r, q.idx); if (p) { [q.x, q.z] = p; q.r = r; show(); see(true); return; } } ui.toast('다른 벽에는 걸 자리가 없어요'); return; }
-  q.r = (q.r + 1) % 4; [q.x, q.z] = Z.clampTo(q.id, q.x, q.z, q.r); show();
+  q.r = (q.r + 1) % 4; const R = MV.deckAt(home()[Z.K.put], q.id, q.x, q.z, q.idx); [q.x, q.z] = R ? MV.deckSnap(R, q.id, q.x, q.z, q.r) : Z.clampTo(q.id, q.x, q.z, q.r); show();
 };
 $('h-turn').onclick = spin; $('h-put').onclick = put; $('h-store').onclick = store;
 /* 들고 있는 소품 팔기: 놓여 있던 것이면 먼저 방에서 거둡니다 */
-$('h-sell').onclick = () => { const q = D.hold; if (!q) return; if (q.idx < 0) { const id = q.id; cancel(); MV.sellAsk(id); return; } MV.sellAsk(q.id, () => { if (D.hold !== q) return false; const list = home()[Z.K.put].filter((_, i) => i !== q.idx); clearHold(); return save({ [Z.K.put]: list }); }, true); }; $('h-no').onclick = cancel;
+$('h-sell').onclick = () => { const q = D.hold; if (!q) return; if (q.idx < 0) { const id = q.id; cancel(); MV.sellAsk(id); return; } MV.sellAsk(q.id, () => { if (D.hold !== q) return false; const list = less(q); clearHold(); return save({ [Z.K.put]: list }); }, true); }; $('h-no').onclick = cancel;
 /* 화면을 끌 때: 바닥에서 가리키는 곳으로, 벽 장식은 가리키는 벽의 그 높이로 */
 D.drag = ray => { const q = D.hold; if (!q || q.paper) return; const o = ray.ray.origin, d = ray.ray.direction;
   if (MV.item(q.id).wall) { const h = Z.hang(q.id, ray); if (!h) return; const [x, z] = Z.clampTo(q.id, ...h); if (x !== q.x || z !== q.z || h[2] !== q.r) { q.x = x; q.z = z; q.r = h[2]; show(); } return; }
-  const t = -o.y / d.y; if (t < 0) return; const [x, z] = Z.clampTo(q.id, o.x + d.x * t, o.z + d.z * t, q.r); if (x !== q.x || z !== q.z) { q.x = x; q.z = z; show(); } };
+  const t = -o.y / d.y; if (t < 0) return; const [x, z] = Z.deckHit(q.id, ray, q.r, q.idx) || Z.clampTo(q.id, o.x + d.x * t, o.z + d.z * t, q.r); if (x !== q.x || z !== q.z) { q.x = x; q.z = z; show(); } };
 D.tap = ray => { if (D.hold) { D.drag(ray); return true; } const i = Z.pick(ray, MV.game.cam); if (i >= 0) { lift(i); return true; } return false; };
 D.key = e => {
   if (!D.on) return false; if (e.key === 'Escape') { if (D.hold) cancel(); else D.close(); return true; } const q = D.hold; if (!q) return false; const m = { ArrowLeft: [-.25, 0], KeyA: [-.25, 0], ArrowRight: [.25, 0], KeyD: [.25, 0], ArrowUp: [0, -.25], KeyW: [0, -.25], ArrowDown: [0, .25], KeyS: [0, .25] }[e.code];
@@ -126,6 +127,6 @@ D.key = e => {
     const [W, H] = Z.size, k = WALL.includes(q.r) ? q.r : 0, along = k === 1 ? -m[0] : m[0], [x, z] = Z.clampTo(q.id, q.x + along, q.z - m[1], k), stuck = m[0] && x === q.x;
     if (stuck && (k === 0 || (k === 1 ? m[0] > 0 : m[0] < 0))) { q.r = k ? 0 : m[0] < 0 ? 1 : 3; [q.x, q.z] = Z.clampTo(q.id, k === 1 ? -W / 2 : k === 3 ? W / 2 : -H / 2, q.z, q.r); } else { q.x = x; q.z = z; q.r = k; } show(); see(); return true;
   }
-  if (m && !q.paper) { [q.x, q.z] = Z.clampTo(q.id, q.x + m[0], q.z + m[1], q.r); show(); see(); return true; } if (e.code === 'KeyR') { spin(); return true; } if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { put(); return true; } return !!m;
+  if (m && !q.paper) { const f = MV.item(q.id).mini ? .5 : 1; [q.x, q.z] = Z.clampTo(q.id, q.x + m[0] * f, q.z + m[1] * f, q.r); show(); see(); return true; } if (e.code === 'KeyR') { spin(); return true; } if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { put(); return true; } return !!m;
 };
 })();
