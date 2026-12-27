@@ -217,7 +217,7 @@ $('b-say').onclick = () => ui.sayPanel(); $('say').onsubmit = e => { e.preventDe
 /* ---------- 캐릭터 만들기 ---------- */
 ui.maker = (look, onChange) => {
   ui.look = { ...look };
-  const KEYS = ['sp', 'fur', 'top', 'sym', 'acc'], TAB = { sp: '동물', fur: '털 색', top: '옷 색', sym: '기호', acc: '꾸미기' }, SAY = { 5: '엑스 제곱', 12: '각', 13: '세타', 14: '적분', 15: '동그라미', 16: '네모', 17: '하트', 18: '별', 19: '음표' };
+  const KEYS = ['sp', 'fur', 'top', 'sym', 'acc'], TAB = { sp: '동물', fur: '털 색', top: '옷 색', sym: '기호', acc: '꾸미기' }, SAY = { 5: '엑스 제곱', 12: '각', 13: '세타', 14: '적분', 15: '동그라미', 16: '네모', 17: '빼기', 18: '같지 않다', 19: '크거나 같다', 20: '그러므로', 21: '피', 22: '교집합', 23: '2분의 1' };
   const NAMES = { fur: ['갈색', '크림색', '밤색', '주황색', '하얀색', '하늘빛 회색', '진회색', '노란색', '분홍색', '연두색', '진한 남색', '적갈색', '황금색', '민트색', '하늘색', '연보라색'], top: ['산호색', '청록색', '노란색', '파란색', '보라색', '분홍색', '초록색', '남색', '하얀색', '빨간색', '하늘색', '갈색'] };
   const mark = () => KEYS.forEach(k => [...$('p-' + k).children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === ui.look[k])));
   const tab = k => { KEYS.forEach(q => { $('p-' + q).hidden = q !== k; }); [...$('mk-tabs').children].forEach((b, i) => b.setAttribute('aria-selected', KEYS[i] === k)); };

@@ -150,12 +150,14 @@ const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v
 MV.cleanHomeName = s => { s = String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, ''); return (MV.veil?.(s) ?? s).trim().slice(0, 10).trim(); };
 MV.cleanPetName = s => { s = String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, ''); return (MV.veil?.(s) ?? s).trim().slice(0, 8).trim(); };
 MV.homeName = (o, mine = '내 집') => !o ? '친구네 집' : o.h?.nm || (o.me && mine ? mine : `${o.n}네 집`);
+MV.roomOn = h => h.st === undefined || h.st === null ? +!((h.put || []).length || (h.put2 || []).length || (h.wp || 'w0') !== 'w0' || (h.fl || 'f0') !== 'f0' || (h.wp2 || 'w0') !== 'w0' || (h.fl2 || 'f0') !== 'f0') : h.st ? 1 : 0;
 MV.cleanHome = h => {
   if (!h || typeof h !== 'object') return null; const own = {}, k = int(h.k, 0, MV.HOMES.length - 1), hs = [...new Set([...(Array.isArray(h.hs) ? h.hs.slice(0, 50).map(v => int(v, 0, MV.HOMES.length - 1)) : []), k])].sort((a, b) => a - b);
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (byId.has(id)) own[id] = int(n, 0, 99); const pets = {}; for (const id in own) if (own[id] && MV.PETS?.[id]) { const p = Object(h.pets && typeof h.pets === 'object' ? h.pets[id] : null); pets[id] = { n: MV.cleanPetName(p.n), d: int(p.d, 0, 1e6), l: MV.petLook(p.l) }; }
   const list = l => (Array.isArray(l) ? l.slice(0, MV.maxPut(k)) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -8, 8), num(p[2], -6, 6), int(p[3], 0, 3)]);
   const paper = (v, c) => typeof v === 'string' && v[0] === c && MV.PAPER[v] ? v : c + '0';
-  return { nm: MV.cleanHomeName(h.nm), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, MV.ROOFS.length - 1), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
+  /* st: 집 안을 겉모습과 어울리게(rooms.js). 예전 집에는 적혀 있지 않아서, 아직 아무것도 꾸미지 않은 집에만 켭니다 */
+  return { nm: MV.cleanHomeName(h.nm), st: MV.roomOn(h), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, MV.ROOFS.length - 1), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
 };
 /* 지금까지 쓴 점수: 집값 + 산 소품값 */
 MV.spent = h => h ? MV.paidHome(h) + Object.entries(h.own).reduce((s, [id, n]) => s + (byId.get(id)?.p || 0) * n, 0) : 0;

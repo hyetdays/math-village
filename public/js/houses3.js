@@ -8,6 +8,9 @@ const timber = '#8a5434', timberD = '#6b3f29', timberT = '#a9714b', plaster = '#
 MV.HAN = { 25: { wl: 5, rf: 6, yard: 1 }, 26: { wl: 0, rf: 6, yard: 1 }, 27: { wl: 4, rf: 7, yard: 2 }, 28: { wl: 4, rf: 7, yard: 2 }, 29: { wl: 4, rf: 7, yard: 2 }, 30: { wl: 4, rf: 7, yard: 3 }, 31: { wl: 4, rf: 7, yard: 4 } };
 
 const bx = (w, h, d) => new T.BoxGeometry(w, h, d);   // 얇은 살은 모서리를 둥글리지 않습니다
+/* 더는 짓지 않는 집: 물레방앗간, 팔각정, 누각. 이미 지은 사람의 집은 그대로 보입니다. 번호가 밀리면 안 되므로 목록에서 지우지 않습니다(서버의 GONE과 같음) */
+MV.GONE = [26, 28, 29];
+
 const tube = (p, r, n = 6, m = 5) => new T.TubeGeometry(new T.CatmullRomCurve3(p), n, r, m);
 /* 곡면: fn(u, v) → [x, y, z], u는 -1~1, v는 0~1 */
 const sheet = (fn, nu, nv, flip) => { const p = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.push(...fn(i / nu * 2 - 1, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; ix.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
