@@ -217,9 +217,20 @@ $('b-say').onclick = () => ui.sayPanel(); $('say').onsubmit = e => { e.preventDe
 /* ---------- 캐릭터 만들기 ---------- */
 ui.maker = (look, onChange) => {
   ui.look = { ...look };
-  const mark = () => ['sp', 'fur', 'top', 'sym', 'acc'].forEach(k => [...$('p-' + k).children].forEach((b, i) => b.setAttribute('aria-pressed', i === ui.look[k])));
-  const NAMES = { fur: ['갈색', '크림색', '밤색', '주황색', '하얀색', '하늘빛 회색', '진회색', '노란색', '분홍색'], top: ['산호색', '청록색', '노란색', '파란색', '보라색', '분홍색', '초록색', '남색'] };
-  if (!$('p-sp').children.length) ['sp', 'fur', 'top', 'sym', 'acc'].forEach(k => MV.LOOK[k].forEach((v, i) => { const b = el('button'); b.type = 'button'; if (k === 'fur' || k === 'top') { b.style.setProperty('--c', v); b.setAttribute('aria-label', NAMES[k][i]); } else b.textContent = v; b.onclick = () => { ui.look[k] = i; mark(); onChange(ui.look); }; $('p-' + k).append(b); }));
-  $('dice').onclick = () => { ui.look = MV.randomLook(); mark(); onChange(ui.look); }; mark();
+  const KEYS = ['sp', 'fur', 'top', 'sym', 'acc'], TAB = { sp: '동물', fur: '털 색', top: '옷 색', sym: '기호', acc: '꾸미기' }, SAY = { 5: '엑스 제곱', 12: '각', 13: '세타', 14: '적분', 15: '동그라미', 16: '네모', 17: '하트', 18: '별', 19: '음표' };
+  const NAMES = { fur: ['갈색', '크림색', '밤색', '주황색', '하얀색', '하늘빛 회색', '진회색', '노란색', '분홍색', '연두색', '진한 남색', '적갈색', '황금색', '민트색', '하늘색', '연보라색'], top: ['산호색', '청록색', '노란색', '파란색', '보라색', '분홍색', '초록색', '남색', '하얀색', '빨간색', '하늘색', '갈색'] };
+  const mark = () => KEYS.forEach(k => [...$('p-' + k).children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === ui.look[k])));
+  const tab = k => { KEYS.forEach(q => { $('p-' + q).hidden = q !== k; }); [...$('mk-tabs').children].forEach((b, i) => b.setAttribute('aria-selected', KEYS[i] === k)); };
+  let dyed = false;   // 털 색을 직접 고른 뒤에는 동물을 바꿔도 그 색을 그대로 둡니다
+  if (!$('p-sp').children.length) KEYS.forEach(k => {
+    const t = el('button', '', TAB[k]); t.type = 'button'; t.setAttribute('role', 'tab'); t.onclick = () => tab(k); $('mk-tabs').append(t);
+    (MV.LOOK_ORDER[k] || MV.LOOK[k].map((v, i) => i)).forEach(i => {
+      const v = MV.LOOK[k][i], b = el('button'); b.type = 'button'; b.dataset.i = i;
+      if (NAMES[k]) { b.style.setProperty('--c', v); b.setAttribute('aria-label', NAMES[k][i]); } else if (k === 'sym' && MV.SYM[i]) { b.innerHTML = MV.symSvg(i); b.setAttribute('aria-label', SAY[i] || v); } else b.textContent = v;
+      b.onclick = () => { ui.look[k] = i; if (k === 'fur') dyed = true; if (k === 'sp' && !dyed && MV.FUR_OF[i] !== undefined) ui.look.fur = MV.FUR_OF[i]; mark(); onChange(ui.look); }; $('p-' + k).append(b);
+    });
+  });
+  tab('sp');
+  $('dice').onclick = () => { ui.look = MV.randomLook(); dyed = false; mark(); onChange(ui.look); }; mark();
 };
 })();

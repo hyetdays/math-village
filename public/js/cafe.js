@@ -129,7 +129,7 @@ MV.buildCafeIn = opt => {
   scene.add(k.mesh());
 
   /* ---------- 점장 ---------- */
-  const boss = new MV.Avatar({ sp: 6, fur: 0, top: 1, sym: 7, acc: 0 }); boss.root.position.set(-4.7, .5, -6.25); boss.root.scale.setScalar(1.12); scene.add(boss.root);
+  const boss = new MV.Avatar({ sp: 90, fur: 0, top: 1, sym: 7, acc: 0 }); boss.root.position.set(-4.7, .5, -6.25); boss.root.scale.setScalar(1.12); scene.add(boss.root);
   spots.push({ x: -7.7, z: -3, r: 2.3, label: '메뉴판 보기', act: 'menu' }, { x: -4.55, z: -3, r: 1.5, label: '점장에게 말 걸기', act: 'boss' }, { x: -2, z: -3, r: MV.BREADS ? 1.5 : 2.6, label: '순위 보기', act: 'rank' });
 
   let sig = '', dressed = '', trim = null;

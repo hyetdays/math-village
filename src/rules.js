@@ -15,9 +15,9 @@ export const LUCK = [20, 30];
 export const POTS = 7, THIRST = 6e5;
 /* 계절 가게의 간식(손에 드는 것) */
 export const SNACKS = ['bung', 'goguma', 'cotton', 'mochi', 'melon', 'icec', 'bam', 'hotteok'];
-export const HOUSES = [100, 200, 400, 140, 240, 260, 300, 320, 460, 520, 700, 420, 300, 420, 300, 300, 280, 340, 360, 380, 560, 620, 3000, 5000, 10000];
+export const HOUSES = [100, 200, 400, 140, 240, 260, 300, 320, 460, 520, 700, 420, 300, 420, 300, 300, 280, 340, 360, 380, 560, 620, 3000, 5000, 10000, 160, 320, 380, 480, 680, 2000, 8000];
 /* 2층이 있는 집, 계절에만 새로 지을 수 있는 집: [처음 달, 마지막 달] */
-export const UP = [2, 8, 9, 10, 11, 13, 20, 21, 22, 23, 24], HOUSE_SALE = { 11: [12, 2], 12: [12, 1], 13: [3, 5], 14: [6, 8], 15: [9, 11] };
+export const UP = [2, 8, 9, 10, 11, 13, 20, 21, 22, 23, 24, 29, 30, 31], HOUSE_SALE = { 11: [12, 2], 12: [12, 1], 13: [3, 5], 14: [6, 8], 15: [9, 11] };
 export const PRICES = { chair: 20, table: 30, desk: 50, bed: 80, sofa: 70, lsofa: 100, shelf: 60, closet: 60, fire: 120, cook: 110, pot: 10, plant: 30, lamp: 30, globe: 40, tv: 90, piano: 150, bear: 40, xmas: 70, rugr: 30, rugs: 30, cushion: 20, solids: 50, abacus: 60, board: 50, spiral: 80, mobius: 120, scope: 90, robot: 140, frame: 40, clock: 30, neon: 100, times: 30, flags: 30, wshelf: 40, yoga: 20, roller: 20, jrope: 10, hoop: 20, dumb: 30, kettle: 30, step: 30, bboard: 30, gball: 40, ibike: 100, mill: 150, stretch: 20, 
   wtvb: 240, climbw: 180,
   kotatsu: 130, gyoja: 50, zaisu: 30, futon: 70, stove: 90, tangb: 20, bungp: 20, hopang: 20, mandu: 30, odeng: 30, ramen: 20, cookie: 20, berry: 20, slice: 20, cocoa: 20, yuja: 30, chickn: 40, vase: 20, ncard: 30,
@@ -37,9 +37,9 @@ export const monthOf = t => new Date(t + 324e5).getUTCMonth() + 1;
 export const onSale = (id, m, T = SALE) => { const s = Object.hasOwn(T, id) && T[id]; return !s || (s[0] <= s[1] ? m >= s[0] && m <= s[1] : m >= s[0] || m <= s[1]); };
 export const MAX_PUT = 60;
 /* 초호화 저택: 한 층에 놓을 수 있는 소품이 더 많습니다 */
-export const LUX = [22, 23, 24], LUX_PUT = 100;
+export const LUX = [22, 23, 24, 30, 31], LUX_PUT = 100;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '56';
+export const VERSION = '57';
 /* 섬 하나에 공터 8곳(1~200번), 1번 섬에는 8곳 더(201~208번). 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, ADDED = 8, PLOTS = PER * ISLES + ADDED;
 export const isleOf = p => p > PER * ISLES ? 1 : Math.ceil(p / PER), lotsTo = n => n * PER + ADDED;
@@ -51,7 +51,8 @@ export const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.ma
 const PHONE = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g;   // 전화번호는 가립니다
 export const text = (s, n) => veil(String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '')).replace(PHONE, '(번호 가림)').trim().slice(0, n);   // 욕 가리기는 words.js
 export const nameOf = s => text(s, 10) || '이름 없는 친구';
-export const lookOf = a => [6, 9, 8, 8, 6].map((n, i) => int(Array.isArray(a) ? a[i] : 0, 0, n - 1));
+/* 캐릭터의 [동물, 털 색, 옷 색, 기호, 꾸미기] 개수. avatar.js의 MV.LOOK과 같아야 합니다(test/check.mjs가 견줍니다) */
+export const FACE = [20, 16, 12, 24, 21], lookOf = a => FACE.map((n, i) => int(Array.isArray(a) ? a[i] : 0, 0, n - 1));
 
 /* 집 자료 다듬기. 가지고 있는 것보다 많이 놓을 수 없습니다. */
 export const cleanHome = h => {
@@ -62,7 +63,7 @@ export const cleanHome = h => {
   const list = l => { const put = []; for (const p of Array.isArray(l) ? l.slice(0, LUX.includes(k) ? LUX_PUT : MAX_PUT) : []) if (Array.isArray(p) && !/^[wf]\d+$/.test(p[0]) && left[p[0]] > 0) { left[p[0]]--; put.push([p[0], num(p[1], -8, 8), num(p[2], -6, 6), int(p[3], 0, 3)]); } return put; };
   const put = list(h.put), put2 = UP.includes(k) ? list(h.put2) : [];
   const paper = (v, c) => v === c + '0' || (typeof v === 'string' && v[0] === c && own[v]) ? v : c + '0';
-  return { ...(text(h.nm, 10) ? { nm: text(h.nm, 10) } : {}), plot: int(h.plot, 0, PLOTS), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put, put2, ...(Object.keys(pets).length ? { pets } : {}), ...(typeof h.pal === 'string' && Object.hasOwn(pets, h.pal) && left[h.pal] > 0 ? { pal: h.pal } : {}) };
+  return { ...(text(h.nm, 10) ? { nm: text(h.nm, 10) } : {}), plot: int(h.plot, 0, PLOTS), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 7), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put, put2, ...(Object.keys(pets).length ? { pets } : {}), ...(typeof h.pal === 'string' && Object.hasOwn(pets, h.pal) && left[h.pal] > 0 ? { pal: h.pal } : {}) };
 };
 /* 선물할 수 있는 것은 벽지와 바닥을 뺀 소품입니다. 선물이 아니면 0 */
 export const giftPrice = id => Object.hasOwn(PRICES, id) && !/^[wf]\d+$/.test(id) ? PRICES[id] : 0;

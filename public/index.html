@@ -33,11 +33,14 @@
   <div id="ap-hi" hidden><p>쓰던 캐릭터가 있나요? 이어하기 코드를 넣으면 점수와 집이 그대로 이어져요.</p><button type="button" class="plain">코드 넣기</button></div>
   <label for="nick">이름</label>
   <div class="row"><input id="nick" maxlength="10" placeholder="마을에서 쓸 이름" enterkeyhint="done"><button type="button" id="dice" class="plain">무작위</button></div>
-  <fieldset><legend>동물</legend><div id="p-sp" class="chips"></div></fieldset>
-  <fieldset><legend>털 색</legend><div id="p-fur" class="dots"></div></fieldset>
-  <fieldset><legend>옷 색</legend><div id="p-top" class="dots"></div></fieldset>
-  <fieldset><legend>옷에 새길 기호</legend><div id="p-sym" class="chips"></div></fieldset>
-  <fieldset><legend>꾸미기</legend><div id="p-acc" class="chips"></div></fieldset>
+  <div id="mk-tabs" role="tablist" aria-label="무엇을 고를까요"></div>
+  <div id="mk-pick">
+    <div id="p-sp" class="chips" role="tabpanel" aria-label="동물"></div>
+    <div id="p-fur" class="dots" role="tabpanel" aria-label="털 색" hidden></div>
+    <div id="p-top" class="dots" role="tabpanel" aria-label="옷 색" hidden></div>
+    <div id="p-sym" class="chips signs" role="tabpanel" aria-label="옷에 새길 기호" hidden></div>
+    <div id="p-acc" class="chips" role="tabpanel" aria-label="꾸미기" hidden></div>
+  </div>
   <div class="keep"><span>이어하기 코드 <b id="cd-me"></b></span><button type="button" id="cd-copy" class="plain">복사</button><button type="button" id="cd-open" class="plain">다른 코드로 이어하기</button><p>이 기기에서는 저절로 이어져요. 다른 기기에서 하려면 코드를 적어 두세요. 코드를 아는 사람은 내 캐릭터로 들어올 수 있으니 남에게 보여 주지 마세요.</p></div>
   <button type="button" id="hp-open" class="plain">놀이 방법 보기</button>
   <button type="button" id="b-app" class="plain"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.6"/><path d="M12 7v7M9 11.2l3 3 3-3"/></svg>앱으로 설치하기</button>
@@ -206,11 +209,13 @@
 <script src="/js/hints.js"></script>
 <script src="/js/util.js"></script>
 <script src="/js/season.js"></script>
+<script src="/js/faces.js"></script>
 <script src="/js/avatar.js"></script>
 <script src="/js/items.js"></script>
 <script src="/js/goods.js"></script>
 <script src="/js/isles.js"></script>
 <script src="/js/houses.js"></script><script src="/js/houses2.js"></script>
+<script src="/js/houses3.js"></script>
 <script src="/js/home.js"></script>
 <script src="/js/sea.js"></script>
 <script src="/js/gym.js"></script>

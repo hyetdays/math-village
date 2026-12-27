@@ -32,6 +32,17 @@ fieldset{border:0;margin:0;padding:0}
 .dots button{width:44px;height:44px;border-radius:50%;background:var(--c);border:4px solid var(--paper);box-shadow:0 0 0 1.5px #c9cfba}
 [aria-pressed=true]{box-shadow:0 0 0 3px var(--teal)!important}
 .chips [aria-pressed=true]{background:#cfeae0}
+#mk-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#eaf1e3;border-radius:22px;padding:4px;flex:none}
+#mk-tabs button{min-height:44px;padding:2px;border-radius:18px;font-family:var(--t);font-size:17px;white-space:nowrap;color:var(--soft)}
+#mk-tabs [aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(10,50,66,.16)}
+#mk-pick{min-height:206px;flex:none}
+#mk-pick>[hidden]{display:none}
+#mk-pick .chips{display:grid;grid-template-columns:repeat(4,1fr);margin:0}
+#mk-pick .chips button{padding:4px 2px;letter-spacing:-.02em;white-space:nowrap}
+#mk-pick .signs{grid-template-columns:repeat(6,1fr)}
+#mk-pick .signs button{display:grid;place-items:center;font-size:16px}
+#mk-pick .signs svg{width:26px;height:26px;display:block}
+#mk-pick .dots{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;gap:10px 6px;margin:4px 0 0}
 #enter{position:sticky;bottom:0;margin:4px -22px 0;border-radius:0 0 28px 28px;min-height:64px;font-size:23px;box-shadow:0 -10px 16px var(--paper);flex:none}
 #enter:active{transform:none}
 body.title #hud,body.title #tags{display:none}

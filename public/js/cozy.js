@@ -100,6 +100,17 @@ low('kotatsu', ['f', 'l', 'r', 'b'], 1); low('teatb', ['f', 'l', 'r', 'b']); low
     for (let i = 0; i < 3; i++) { const m = o.grab('z' + i, 'trunk'), u = (o.t * .32 + i / 3) % 1, s = m.userData.s * S(u * PI) * (.6 + u * .6); m.visible = age > 2.8; m.scale.set(Math.max(.01, s), Math.max(.01, s * .55), 1); m.position.set(.3 + S(u * 5 + i) * .1, 1.35 + u * .25, .5 + u); }
   } })); }); }
 
+/* ---------- 불 쬐기 ---------- 불 앞에 앉아 두 손을 내밀어 쬐고, 가끔 손을 비빕니다. seats: [x, z, 몸의 방향, 머리를 더 돌리는 만큼] */
+const heat = (id, seats, say) => { const it = MV.item(id), old = it.more; it.more = put => { old?.(put); put(word('warm', '따끈따끈', '#e0583a', .8, .5)); }; it.ways = seats.map(([x, z, yaw, turn = 0], k) => add({ n: it.n, go: '불 쬐기', stop: '일어나기', side: 1, stay: 1, reach: 1.5, x, z, face: yaw, out: [x - S(yaw) * .3, z - K(yaw) * .3], per: 5, say, did: n => `불을 ${n * 5}초 동안 쬐었어요! 몸이 따끈따끈해요`, run: o => {
+  const a = o.a, t = o.t + k * 1.7, b = S(t * 1.5), v = t % 9, rub = soft(Math.min(1, Math.max(0, v - 5) * 2.5, Math.max(0, 7.4 - v) * 2.5)), w = S(t * 17) * .2 * rub, q = o.grab('warm', 'trunk'), u = clamp((v - 5.3) / 2.4, 0, 1), h = q.userData.s * Math.min(1, u * 5) * (1 - Math.max(0, u - .75) * 3.8);
+  o.put(0, .02, 0, yaw, .1 + .02 * b, .015 * S(t * .8)); const lift = -1.52 + .06 * b + .2 * rub; o.arms(lift + w, .05 - .42 * rub, lift - w, .05 - .42 * rub); a.armL.scale.y = a.armR.scale.y = 1.18; a.head.rotation.x = -.02 + .06 * rub; a.head.rotation.y = turn * o.P + .06 * S(t * .5); if (v > 5.2 && v < 7.6) a.eyes.scale.y = .2;
+  q.visible = u > 0 && u < 1; q.position.set(.1, 2.08 + u * .25, 0); q.scale.set(Math.max(.01, h), Math.max(.01, h * .55), 1);
+} })); };
+heat('stove', [[-1.16, .2, 1.76], [1.16, .2, -1.76], [0, -1.1, 0], [0, 1.18, PI]], '난로에서 가까울수록 따뜻해요. 거리가 2배가 되면 따뜻함은 4분의 1로 줄어요!');
+heat('fire', [[-.86, 1.06, 1.98, .5], [.86, 1.06, -1.98, -.5], [0, 1.5, PI]], '불꽃이 세모난 모양으로 피어올라요. 불에 너무 가까이 가지 않고, 손바닥을 펴서 쬐면 가장 따뜻해요');
+/* 벽난로의 불꽃이 일렁입니다 */
+{ const it = MV.item('fire'), F = [[0, .3, .22, '#ff7a3d'], [-.18, .24, .16, '#ff9d2e'], [.18, .24, .17, '#ff9d2e'], [0, .26, .12, '#ffe066']], old = it.make; it.make = (k, add) => { old(k, add); F.forEach(([x, y, s, c], i) => { const m = new T.Mesh(cone(s, s * 2.6, 12), new T.MeshBasicMaterial({ color: c })); m.geometry.translate(0, s * 1.3, 0); m.position.set(x, y - s * .3, .33 + i * .014); m.scale.z = .35; m.name = 'fl' + i; add(m); }); }; it.live = (q, t) => F.forEach((f, i) => { const m = q('fl' + i), n = S(t * 7.3 + i * 2.1) * .5 + S(t * 12.7 + i * 1.3) * .5; m.scale.set(1 - n * .07, 1 + n * .16, .35); m.rotation.z = S(t * 5.1 + i * 1.9) * .07; }); }
+
 /* ---------- 흔들리는 의자 ---------- 조각 'rock'이 (0, cy, cz)를 가운데로 흔들리고, 앉은 사람도 함께 움직입니다. roll: 바닥을 구르는 다리의 반지름 */
 const swing = (id, { cy, cz, roll = 0, amp, w, n, go = '앉기', say, did, seats, arms, feet, axis }) => { const it = MV.item(id); it.ways = seats.map(([x, z, h]) => add({ n, go, stop: go === '앉기' ? '일어나기' : '내리기', x, z, h, out: [0, it.d / 2 - z + .45], per: TAU / w, reach: 1.4, say, did, run: o => {
   const th = S(o.t * w) * amp * o.P, r = o.q('rock'), s = roll * th, vy = h - cy, vz = z - cz; r.rotation.x = th; r.position.z = cz + s; o.put(0, cy + vy * K(th) - vz * S(th), cz + s + vy * S(th) + vz * K(th) - z, 0, th); const v = K(o.t * w) * o.P; o.arms(...arms(v)); if (feet) o.feet(...feet(v));

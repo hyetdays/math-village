@@ -2,7 +2,7 @@
 (() => {
 const MV = window.MV, { net, ui } = MV, $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const won = n => `${n.toLocaleString('ko-KR')}점`, last = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; }, obj = s => s + (last(s) ? '을' : '를');
-const stock = id => net.me.home ? MV.stock(net.me.home, id) : 0, goods = MV.ITEMS.filter(i => !i.paper), CATS = [['bag', '보관함'], ['s', '계절 상품'], ...MV.TABS.filter(t => t[0] !== 4)];
+const stock = id => net.me.home ? MV.stock(net.me.home, id) : 0, goods = MV.ITEMS.filter(i => !i.paper && !i.pet)   /* 동물 친구는 가족이라 선물 목록에 나오지 않습니다 */, CATS = [['bag', '보관함'], ['s', '계절 상품'], ...MV.TABS.filter(t => t[0] !== 4)];
 let G = null, cat = 's';
 
 /* ---------- 보내기 ---------- */
@@ -13,7 +13,7 @@ const draw = () => {
   if (it) {
     $('gf-pic').src = MV.itemShot(it.id); $('gf-n').textContent = it.n; $('gf-p').textContent = G.bag ? '내 보관함에 있는 것을 꺼내서 보내요. 점수는 들지 않아요.' : `새로 사서 보내요. 지갑에서 ${won(it.p)}이 나가요.`; const go = $('gf-go'), ok = G.bag ? stock(it.id) > 0 : it.p <= cash; go.disabled = !ok || G.wait; go.textContent = G.wait ? '보내는 중이에요' : ok ? '선물 보내기' : `${won(it.p - cash)} 더 모으면 보낼 수 있어요`; return;
   }
-  [...$('gf-tabs').children].forEach((b, i) => { b.setAttribute('aria-pressed', CATS[i][0] === cat); if (CATS[i][0] === 's') b.textContent = `${MV.SEASONS[MV.season()].n} 상품`; }); const L = $('gf-list'), list = cat === 'bag' ? goods.filter(i => stock(i.id) > 0) : cat === 's' ? MV.seasonGoods(i => !i.paper) : goods.filter(i => i.c === cat).sort((a, b) => MV.fresh(b) - MV.fresh(a)); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());
+  [...$('gf-tabs').children].forEach((b, i) => { b.setAttribute('aria-pressed', CATS[i][0] === cat); if (CATS[i][0] === 's') b.textContent = `${MV.SEASONS[MV.season()].n} 상품`; }); const L = $('gf-list'), list = cat === 'bag' ? goods.filter(i => stock(i.id) > 0) : cat === 's' ? MV.seasonGoods(i => !i.paper && !i.pet) : goods.filter(i => i.c === cat).sort((a, b) => MV.fresh(b) - MV.fresh(a)); L.textContent = ''; if (cat === 's') L.append(MV.seasonNote());
   if (!list.length) L.append(el('p', 'none', '보관함이 비어 있어요. 다른 칸에서 새로 사서 보낼 수 있어요'));
   list.forEach(it => { const b = el('button'), pic = el('img'), bag = cat === 'bag'; pic.alt = ''; MV.lazyShot(pic, it.id); b.type = 'button'; b.append(pic, el('b', '', it.n), el('span', bag ? 'have' : it.p > cash ? 'poor' : '', bag ? `${stock(it.id)}개 있어요` : won(it.p))); if (!bag) MV.seasonMark(b, it); b.onclick = () => { if (!bag && !MV.canBuy(it)) { ui.toast(MV.notNow(it), 4500); MV.sfx('no'); return; } G.it = it; G.bag = bag; draw(); $('gift').scrollTop = 0; }; L.append(b); });
 };

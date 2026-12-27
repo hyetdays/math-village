@@ -38,12 +38,19 @@ MV.HOMES = [
   { n: '유리 궁전', p: 3000, w: 8.3, d: 5.4, room: [14, 10], up: [13, 9], h: 7, lux: 1 },
   { n: '시계탑 저택', p: 5000, w: 8.5, d: 5.2, room: [14, 11], up: [14, 10], h: 9, lux: 2 },
   { n: '초호화 대저택', p: 10000, w: 8.9, d: 5.6, room: [16, 11], up: [16, 11], h: 9, lux: 3 },
+  { n: '초가집', p: 160, w: 5.6, d: 4.4, room: [9, 8], h: 5 },
+  { n: '물레방앗간', p: 320, w: 6, d: 4.4, room: [10, 8], h: 5 },
+  { n: '기와 한옥', p: 380, w: 6.2, d: 4.6, room: [11, 8], h: 5.4 },
+  { n: '팔각정', p: 480, w: 5, d: 4.9, room: [10, 9], h: 6 },
+  { n: '누각', p: 680, w: 5.8, d: 4.6, room: [11, 9], up: [11, 9], h: 7.4 },
+  { n: '대감댁', p: 2000, w: 8.4, d: 5.2, room: [14, 10], up: [12, 9], h: 7.4, lux: 4 },
+  { n: '궁궐', p: 8000, w: 8.8, d: 5.6, room: [16, 11], up: [15, 11], h: 8.8, lux: 5 },
 ];
 /* lux: 초호화 저택. 집 안과 마당의 꾸밈새가 다르고(home.js), 한 층에 놓을 수 있는 소품이 많습니다 */
 /* 지금까지 낸 가장 비싼 집값. 그 값 안에서는 다른 모양으로 자유롭게 바꿀 수 있습니다. hs: 지어 본 집의 번호 */
 MV.paidHome = h => h ? Math.max(...(h.hs || []).map(k => MV.HOMES[k].p), MV.HOMES[h.k].p) : 0;
 MV.WALLS = ['#f3d9a8', '#ffb7a3', '#a9d8cd', '#b9cdf2', '#fffaf0', '#d9b48c'];
-MV.ROOFS = ['#d9543f', '#1f7f7c', '#3f66b8', '#8f6ad1', '#e39a2c', '#4b5a66'];
+MV.ROOFS = ['#d9543f', '#1f7f7c', '#3f66b8', '#8f6ad1', '#e39a2c', '#4b5a66', '#dcb566', '#4a5560'];   // 뒤의 둘은 볏짚과 기와
 
 /* ---------- 소품 ---------- */
 /* 소품의 c 번호: 0 가구, 1 장식, 2 수학, 3 벽, 4 벽지와 바닥, 5 계절 상품(goods.js), 6 홈트(fit.js), 7 부엌과 간식, 8 취미와 놀이(shop1.js), 9 동물 친구(shop2.js) */
@@ -57,7 +64,7 @@ MV.ITEMS = [
   { id: 'lsofa', n: '긴 소파', p: 100, c: 0, w: 3.4, d: 1.1, seat: [[-1, .14, 0, .28], [0, .14, 0, .28], [1, .14, 0, .28]], make: k => { k.add(rbox(3.3, .4, .95, .12), teal, { y: .32, z: .02, top: '#46aca3' }); k.add(rbox(3.3, .8, .3, .13), teal, { y: .68, z: -.38, top: '#5dbdb3' }); [-1.54, 1.54].forEach(x => k.add(rbox(.28, .62, .98, .12), teal, { x, y: .5, z: .02, top: '#5dbdb3' })); [-.93, 0, .93].forEach((x, i) => k.add(rbox(.9, .16, .72, .07), i % 2 ? '#fff3dc' : '#ffe3a0', { x, y: .54, z: .1 })); [-1.45, 1.45].forEach(x => [-.32, .36].forEach(z => k.add(cyl(.05, .04, .14, 8), dark, { x, y: .07, z }))); } },
   { id: 'shelf', n: '책장', p: 60, c: 0, w: 1.6, d: .6, make: k => { k.add(rbox(1.56, 2.3, .08, .02), dark, { y: 1.15, z: -.24 }); [-.76, .76].forEach(x => k.add(rbox(.08, 2.3, .54, .02), wood, { x, y: 1.15 })); [.05, .62, 1.19, 1.76, 2.28].forEach((y, i) => { k.add(rbox(1.52, .08, .54, .02), wood, { y }); if (i < 4) books(k, 1.42, y + .04, .02, i % 2 ? 9 : 12); }); k.add(ball(.16, 10, 8), leaf, { x: .5, y: .84, z: .06, top: leafT }); } },
   { id: 'closet', n: '옷장', p: 60, c: 0, w: 1.5, d: .8, make: k => { k.add(rbox(1.46, 2.3, .74, .08), '#a9d8cd', { y: 1.2, top: '#c8ebe2' }); [-.36, .36].forEach(x => { k.add(rbox(.66, 1.96, .06, .03), '#c8ebe2', { x, y: 1.24, z: .37 }); k.add(rbox(.46, .74, .04, .03), '#a9d8cd', { x, y: 1.68, z: .4 }); k.add(rbox(.46, .74, .04, .03), '#a9d8cd', { x, y: .8, z: .4 }); k.add(ball(.05, 8, 6), yel, { x: x * .2, y: 1.2, z: .43 }); }); legs(k, .6, .28, .12, .06, wood); } },
-  { id: 'fire', n: '벽난로', p: 120, c: 0, w: 1.9, d: .8, make: k => { k.add(rbox(1.8, 1.3, .64, .06), '#c9775c', { y: .68, z: -.04 }); for (let i = 0; i < 12; i++) k.add(rbox(.3, .12, .03, .02), i % 3 ? '#d98b6e' : '#b8644a', { x: -.72 + (i % 5) * .36, y: .25 + Math.floor(i / 5) * .42, z: .29 }); k.add(rbox(1.04, .86, .1, .05), '#2b2028', { y: .52, z: .27 }); k.add(rbox(2, .14, .78, .05), honey, { y: 1.38 }); [[0, .34, .22, '#ff7a3d'], [-.18, .28, .16, '#ff9d2e'], [.18, .28, .17, '#ff9d2e'], [0, .3, .12, '#ffe066']].forEach(([x, y, s, c], i) => k.add(cone(s, s * 2.6, 10), c, { x, y: y + s * .5, z: .32 + i * .012 })); [-.14, .14].forEach(x => k.add(caps(.06, .5), dark, { x, y: .18, z: .32, rz: PI / 2 - x })); k.add(cyl(.09, .07, .2, 10), teal, { x: -.7, y: 1.55 }); k.add(ball(.14, 8, 6), '#ff8fab', { x: -.7, y: 1.74 }); k.add(ball(.1, 10, 8), yel, { x: .66, y: 1.55 }); } },
+  { id: 'fire', n: '벽난로', p: 120, c: 0, w: 1.9, d: .8, make: k => { k.add(rbox(1.8, 1.3, .64, .06), '#c9775c', { y: .68, z: -.04 }); for (let i = 0; i < 12; i++) k.add(rbox(.3, .12, .03, .02), i % 3 ? '#d98b6e' : '#b8644a', { x: -.72 + (i % 5) * .36, y: .25 + Math.floor(i / 5) * .42, z: .29 }); k.add(rbox(1.04, .86, .1, .05), '#2b2028', { y: .52, z: .27 }); k.add(rbox(2, .14, .78, .05), honey, { y: 1.38 }); [-.14, .14].forEach(x => k.add(caps(.06, .5), dark, { x, y: .18, z: .32, rz: PI / 2 - x })); k.add(cyl(.09, .07, .2, 10), teal, { x: -.7, y: 1.55 }); k.add(ball(.14, 8, 6), '#ff8fab', { x: -.7, y: 1.74 }); k.add(ball(.1, 10, 8), yel, { x: .66, y: 1.55 }); } },
   { id: 'cook', n: '작은 부엌', p: 110, c: 0, w: 2.2, d: .8, make: k => { k.add(rbox(2.14, .86, .72, .05), cream, { y: .45 }); k.add(rbox(2.2, .1, .8, .04), honey, { y: .93 }); [-.7, 0].forEach(x => { k.add(rbox(.62, .6, .04, .03), teal, { x, y: .46, z: .37 }); k.add(rbox(.2, .04, .04, .015), yel, { x, y: .68, z: .4 }); }); k.add(rbox(.62, .6, .04, .03), ink, { x: .7, y: .46, z: .37 }); k.add(rbox(.5, .34, .05, .03), '#ffb36b', { x: .7, y: .42, z: .38 }); [.52, .88].forEach(x => k.add(torus(.12, .025, 8, 18), ink, { x, y: .99, rx: PI / 2 })); k.add(cyl(.17, .15, .2, 18), coral, { x: .88, y: 1.1 }); k.add(cyl(.18, .18, .03, 18), '#ff9a86', { x: .88, y: 1.21 }); k.add(rbox(.6, .06, .42, .02), '#dfe6e9', { x: -.62, y: .97 }); k.add(torus(.1, .025, 8, 12, PI), '#c9d3da', { x: -.62, y: 1.16, z: -.2 }); } },
 
   { id: 'pot', n: '작은 화분', p: 10, c: 1, w: .6, d: .6, make: k => { k.add(cyl(.2, .15, .3, 14), coral, { y: .15 }); k.add(torus(.2, .03, 8, 18), '#ff9a86', { y: .3, rx: PI / 2 }); for (let i = 0; i < 7; i++) { const a = i * 2.4; k.add(ball(1, 8, 6), leaf, { x: Math.cos(a) * .13, y: .46 + (i % 3) * .07, z: Math.sin(a) * .13, sx: .1, sy: .16, sz: .1, top: leafT }); } k.add(ball(.07, 8, 6), '#ffd34f', { y: .72 }); } },
@@ -148,7 +155,7 @@ MV.cleanHome = h => {
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if (byId.has(id)) own[id] = int(n, 0, 99); const pets = {}; for (const id in own) if (own[id] && MV.PETS?.[id]) { const p = Object(h.pets && typeof h.pets === 'object' ? h.pets[id] : null); pets[id] = { n: MV.cleanPetName(p.n), d: int(p.d, 0, 1e6), l: MV.petLook(p.l) }; }
   const list = l => (Array.isArray(l) ? l.slice(0, MV.maxPut(k)) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -8, 8), num(p[2], -6, 6), int(p[3], 0, 3)]);
   const paper = (v, c) => typeof v === 'string' && v[0] === c && MV.PAPER[v] ? v : c + '0';
-  return { nm: MV.cleanHomeName(h.nm), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, 5), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
+  return { nm: MV.cleanHomeName(h.nm), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, MV.ROOFS.length - 1), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
 };
 /* 지금까지 쓴 점수: 집값 + 산 소품값 */
 MV.spent = h => h ? MV.paidHome(h) + Object.entries(h.own).reduce((s, [id, n]) => s + (byId.get(id)?.p || 0) * n, 0) : 0;
