@@ -96,6 +96,9 @@ kbd{font:400 16px/1 var(--t);background:#fff6d8;border-radius:8px;padding:6px 9p
 .sheet{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));translate:-50% 0;width:min(640px,calc(100vw - 28px));background:var(--paper);border-radius:34px;padding:30px 30px 24px;box-shadow:0 14px 40px rgba(10,50,66,.32);animation:rise .22s ease-out}
 .sheet>b{position:absolute;left:28px;top:-19px;background:var(--coral);color:#fff;font:400 19px/1.2 var(--t);border-radius:20px;padding:8px 20px}
 .sheet p{margin:0;font-size:19px;line-height:1.6}
+/* 말이 길거나 화면이 작아도 위가 잘리지 않게: 글만 밀어 올려 읽고, 단추는 늘 보입니다 */
+#npc:not([hidden]){display:flex;flex-direction:column;max-height:calc(100vh - 84px);max-height:calc(100dvh - 64px)}#npc-t{flex:0 1 auto;min-height:4.8em;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#npc-b{flex:none}
+@media (max-width:480px){#npc p{font-size:18px;line-height:1.55}#npc-b:has(:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;gap:8px}#npc-b:has(:nth-child(4)) button{padding-left:8px;padding-right:8px;font-size:17px;min-height:48px;margin:0}#npc-b:has(:nth-child(4)) .main{grid-column:1/-1}}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
 
 .cover{position:fixed;inset:0;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(12,40,48,.55);overflow-y:auto}
