@@ -112,7 +112,7 @@
 <section id="quiz" class="cover" role="dialog" aria-modal="true" aria-labelledby="q-name" hidden>
   <div class="ticket">
     <header><span id="q-cup"></span><div><h2 id="q-name"></h2><span id="q-grade"></span></div><button class="x" aria-label="닫기">닫기</button></header>
-    <div id="q-body"><div id="q-top"><span id="q-unit"></span><div id="q-btns"><button type="button" id="q-memo" aria-controls="q-pad" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4l3.4 3.4L8.6 18.8z"/><path d="M14.2 6.4l3.4 3.4"/></svg>메모장</button><button type="button" id="q-hint" aria-controls="q-tip" aria-expanded="false">힌트 보기</button></div></div><p id="q-full" hidden><b>오늘은 2,000점을 다 모았어요!</b> 문제는 계속 풀 수 있지만, 점수는 밤 12시가 지나야 다시 올라가요.</p><p id="q-bread" hidden></p><div id="q-work" hidden><span id="qw-t"></span><div class="wbar"><i id="qw-b"></i></div><span id="qw-n"></span></div><div id="q-text"></div><div id="q-fig"></div><div id="q-tip" role="status" hidden></div><div id="q-pad" role="group" aria-label="풀이 메모장" hidden>
+    <div id="q-body"><div id="q-top"><span id="q-unit"></span><div id="q-btns"><button type="button" id="q-memo" aria-controls="q-pad" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4l3.4 3.4L8.6 18.8z"/><path d="M14.2 6.4l3.4 3.4"/></svg>메모장</button><button type="button" id="q-hint" aria-controls="q-tip" aria-expanded="false">힌트 보기</button></div></div><p id="q-full" hidden><b>오늘은 <span data-cap>2,000점</span>을 다 모았어요!</b> 문제는 계속 풀 수 있지만, 점수는 밤 12시가 지나야 다시 올라가요.</p><p id="q-bread" hidden></p><div id="q-work" hidden><span id="qw-t"></span><div class="wbar"><i id="qw-b"></i></div><span id="qw-n"></span></div><div id="q-text"></div><div id="q-fig"></div><div id="q-tip" role="status" hidden></div><div id="q-pad" role="group" aria-label="풀이 메모장" hidden>
       <div id="qp-top"><b>메모장</b><div id="qp-mode" role="group" aria-label="쓰는 방법"><button type="button" id="qp-hand" aria-pressed="true">손글씨</button><button type="button" id="qp-type" aria-pressed="false">타자</button></div><button type="button" id="qp-big">크게</button><button type="button" id="qp-x" aria-label="메모장 접기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div id="qp-in"><canvas id="qp-c" aria-label="손으로 풀이를 쓰는 칸"></canvas><textarea id="qp-t" maxlength="2000" aria-label="풀이 쓰기" placeholder="여기에 풀이를 써 보세요" hidden></textarea></div>
       <div id="qp-tool"><div id="qp-pens" role="group" aria-label="연필과 지우개"></div><button type="button" id="qp-undo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11H9"/></svg></button><button type="button" id="qp-all" aria-label="모두 지우기" title="모두 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></svg></button></div></div><p id="q-note"></p></div>
@@ -206,6 +206,12 @@
   <div id="wr-g" role="tablist" aria-label="종류"></div>
   <div id="wr-now"><button type="button" id="wr-turn" aria-label="돌려 보기"><img id="wr-pic" alt=""><i>돌려 보기</i></button><div><b id="wr-n"></b><span id="wr-d"></span></div><div id="wr-dye" role="group" aria-label="머리 색"></div><button type="button" id="wr-go" class="main" data-first="1"></button><p id="wr-m" role="status"></p></div>
   <ul id="wr-l"></ul><h3 id="wr-oh"></h3><ul id="wr-o"></ul><p class="tip" id="wr-t"></p></div></section>
+<section id="poll" class="cover" role="dialog" aria-modal="true" aria-labelledby="pl-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
+  <div id="pl-pic"><svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="106" rx="44" ry="6" fill="#d9e6d6"/><path d="M42 14h36a4 4 0 0 1 4 4v40H38V18a4 4 0 0 1 4-4z" fill="#fffdf4" stroke="#e3cf96" stroke-width="2.5"/><path d="M49 33l8 8 15-16" fill="none" stroke="#23807b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 50h76l6 14H16z" fill="#ffd873"/><rect x="34" y="53" width="52" height="6" rx="3" fill="#8a5a12"/><path d="M18 64h84v34a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" fill="#ffc94d"/><path d="M18 64h84v7H18z" fill="#eeb233"/><polygon points="60.0,79.0 62.5,84.6 68.6,85.2 64.0,89.3 65.3,95.3 60.0,92.2 54.7,95.3 56.0,89.3 51.4,85.2 57.5,84.6" fill="#fffdf4" stroke="#fffdf4" stroke-width="3" stroke-linejoin="round"/></svg></div><p id="pl-k"></p><h2 id="pl-h"></h2><p id="pl-s"></p>
+  <div id="pl-l"></div>
+  <p id="pl-m" role="status"></p>
+  <div class="btns" id="pl-b"><button type="button" id="pl-go" class="main">투표하기</button><button type="button" id="pl-no" class="plain">나중에 할게요</button></div>
+  <p id="pl-tip" class="tip"></p></div></section>
 <section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><div id="pp-x"><button id="tw-open" type="button" class="plain" hidden>다른 마을 보기</button><button id="cs-open" type="button" class="plain" hidden></button><button id="rg-open" type="button" class="plain" hidden>입장 알림 켜기</button></div><ul id="pp"></ul></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
@@ -260,6 +266,7 @@
 <script src="/js/week-data.js"></script>
 <script src="/js/dare-rule.js"></script>
 <script src="/js/work-rule.js"></script>
+<script src="/js/poll-rule.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/deco.js"></script>
@@ -299,6 +306,7 @@
 <script src="/js/dare.js"></script>
 <script src="/js/work.js"></script>
 <script src="/js/wear-ui.js"></script>
+<script src="/js/poll.js"></script>
 <script src="/js/back.js"></script>
 <script src="/js/gfx.js"></script>
 <script src="/js/ring.js"></script>

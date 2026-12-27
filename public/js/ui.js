@@ -85,7 +85,7 @@ const finish = (ok, i) => {
   if (!quiz || quiz.done) return; quiz.done = true; tips(); const { p, m } = quiz, was = MV.net.myRank();
   if (p.choices) { [...document.querySelectorAll('.opts button')].forEach((b, k) => { b.disabled = true; if (k === p.correct) b.classList.add('good'); else if (k === i) b.classList.add('bad'); }); $('skip').remove(); } else $('q-ans').hidden = true;
   const end = $('q-end'); end.hidden = false; end.classList.toggle('no', !ok); let sol = p.choices ? '' : `정답은 ${num(p.a)}${p.unit || ''}입니다. `;
-  if (ok) { const got = MV.game.reward(m), now = MV.net.myRank(); $('q-res').textContent = `${OK[Math.floor(Math.random() * OK.length)]}${got ? ` +${got}점` : ''}`; fullToday(); sol = `모은 점수는 모두 ${MV.net.me.pt.toLocaleString('ko-KR')}점이에요. ` + (got < m.pt ? '오늘 모을 수 있는 2,000점을 다 채웠어요! 밤 12시가 지나면 점수가 다시 올라가요. ' : '') + (was && now < was ? `${was}위에서 ${now}위로 올라갔어요! ` : ''); confetti(); MV.sfx('ok'); }
+  if (ok) { const got = MV.game.reward(m), now = MV.net.myRank(); $('q-res').textContent = `${OK[Math.floor(Math.random() * OK.length)]}${got ? ` +${got}점` : ''}`; fullToday(); sol = `모은 점수는 모두 ${MV.net.me.pt.toLocaleString('ko-KR')}점이에요. ` + (got < m.pt ? `오늘 모을 수 있는 ${MV.capText()}을 다 채웠어요! 밤 12시가 지나면 점수가 다시 올라가요. ` : '') + (was && now < was ? `${was}위에서 ${now}위로 올라갔어요! ` : ''); confetti(); MV.sfx('ok'); }
   else { $('q-res').textContent = '아쉬워요, 다시 도전해요'; MV.sfx('no'); }
   $('q-sol').innerHTML = ''; if (sol) $('q-sol').append(sol); $('q-sol').insertAdjacentHTML('beforeend', math(p.sol));
   $('q-more').textContent = ok ? '한 잔 더' : '다시 도전'; $('q-more').focus({ preventScroll: true }); end.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

@@ -74,7 +74,7 @@ addEventListener('keydown', e => { if (ui.busy() === 'otter' && Q?.st === 'on' &
 MV.findOn = (how, m) => {
   if (how === 'yours') { if (ui.busy()) { net.solve(m.i, m.k, false); return; } open(m); return; }
   if (how === 'found') {
-    MV.game.capped(); const full = m.p ? '' : ' 오늘 모을 수 있는 2,000점을 다 모아서 점수는 더 오르지 않아요.'; if (m.p) MV.game.plus(`+${m.p}`);
+    MV.game.capped(); const full = m.p ? '' : ` 오늘 모을 수 있는 ${MV.capText()}을 다 모아서 점수는 더 오르지 않아요.`; if (m.p) MV.game.plus(`+${m.p}`);
     if (m.w === 'g') { ui.toast(`${obj(J?.name || '보물')} 주웠어요!${m.p ? ` +${m.p}점` : full}`, 5000); MV.sfx('ok'); MV.game.me.avatar.emote('jump'); lay(); return; }
     if (Q) { Q.st = 'end'; result(`정답이에요!${m.p ? ` +${m.p}점` : ''}`, Q.p.sol + full, true); MV.game.me.avatar.emote('jump'); } return;
   }

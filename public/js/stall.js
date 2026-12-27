@@ -117,7 +117,7 @@ const judge = ok => {
 };
 const end = () => {
   const { f, win } = G, ok = win > 1; G.st = 'end'; $('fr-play').hidden = true; $('fr-end').hidden = false; $('fr-pic').src = MV.shot('snack' + f.id, () => MV.makeSnack(f.id), 150, 150, .3); $('fr-pic').classList.toggle('dim', !ok);
-  if (ok) { const got = net.earn(gain(), 'stall', MV.game.village.town); MV.game.treat(f.id); MV.game.me.avatar.emote('jump'); $('fr-r').textContent = `${obj(f.n)} 받았어요!${got ? ` +${got}점` : ''}`; $('fr-rs').textContent = got ? '이제 손에 들고 다닐 수 있어요' : '오늘 모을 수 있는 2,000점을 다 모아서 점수는 더 오르지 않아요'; MV.sfx('ok'); MV.game.capped(); if (S) S.who.emote('jump'); } else { $('fr-r').textContent = '아쉬워요, 한 번 더 해 볼까요?'; $('fr-rs').textContent = `${win}번 맞혔어요`; MV.sfx('no'); }
+  if (ok) { const got = net.earn(gain(), 'stall', MV.game.village.town); MV.game.treat(f.id); MV.game.me.avatar.emote('jump'); $('fr-r').textContent = `${obj(f.n)} 받았어요!${got ? ` +${got}점` : ''}`; $('fr-rs').textContent = got ? '이제 손에 들고 다닐 수 있어요' : `오늘 모을 수 있는 ${MV.capText()}을 다 모아서 점수는 더 오르지 않아요`; MV.sfx('ok'); MV.game.capped(); if (S) S.who.emote('jump'); } else { $('fr-r').textContent = '아쉬워요, 한 번 더 해 볼까요?'; $('fr-rs').textContent = `${win}번 맞혔어요`; MV.sfx('no'); }
   $('fr-more').focus({ preventScroll: true });
 };
 $('fr-more').onclick = () => play(G.f); $('fr-x').onclick = () => ui.close();
