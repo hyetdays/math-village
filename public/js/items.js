@@ -159,7 +159,7 @@ const protos = new Map();
 /* look: 동물 친구의 모습(looks.js). 없으면 원래 색 */
 MV.makeItem = (id, look) => {
   const it = byId.get(id), key = it.pet && look ? `${id}:${MV.petLookKey(look)}` : id;
-  if (!protos.has(key)) { const g = new T.Group(), k = new Kit(), make = () => { it.make(k, m => g.add(m)); if (k.pos.length) g.add(k.mesh()); }; if (key !== id) { MV.inCoat(id, look, make); MV.sitHats(g, id, look); } else make(); it.live?.(n => g.getObjectByName(n), it.at ?? 2.4, 1e9); protos.set(key, g); }
-  return protos.get(key).clone();
+  if (!protos.has(key)) { const g = new T.Group(), k = new Kit(), make = () => { it.make(k, m => g.add(m)); if (k.pos.length) g.add(k.mesh()); it.more?.(m => g.add(m)); }; if (key !== id) { MV.inCoat(id, look, make); MV.sitHats(g, id, look); } else make(); it.live?.(n => g.getObjectByName(n), it.at ?? 2.4, 1e9); protos.set(key, g); }
+  const c = protos.get(key).clone(); if (it.more) c.children.forEach(o => { if (!o.visible) o.traverse(q => { q.raycast = () => {}; }); }); return c;   // 숨은 조각(cozy.js)은 누를 수 없게
 };
 })();

@@ -43,11 +43,12 @@ $('bd-go').onclick = () => {
 /* ---------- 꾸미기 ---------- */
 let Z = null, cat = 's'; const D = MV.deco = { on: false, hold: null, face: 0 };   // face: 지금 보는 벽(0 정면, 1 왼쪽, 3 오른쪽). 카메라가 읽습니다
 const bag = () => MV.ITEMS.filter(i => !i.paper && !i.pet && MV.stock(home(), i.id) > 0);
-D.open = zone => { Z = zone; D.on = true; cat = 's'; $('deco').hidden = false; document.body.classList.add('decorating'); draw(); bar(); facing(0); $('dc-list').scrollTop = 0; };
+let hint = 0; try { hint = +localStorage.getItem('math-village-deco') || 0; } catch {}
+D.open = zone => { MV.game.decoFit(); if (hint < 2) { hint++; try { localStorage.setItem('math-village-deco', hint); } catch {} setTimeout(() => { if (D.on) ui.toast(MV.touch ? '두 손가락을 벌리면 크게 보여요. 크게 본 다음 끌면 여기저기 둘러볼 수 있어요' : '마우스 휠로 크게 볼 수 있어요. 크게 본 다음 끌면 여기저기 둘러볼 수 있어요', 6500); }, 700); } Z = zone; D.on = true; cat = 's'; $('deco').hidden = false; document.body.classList.add('decorating'); draw(); bar(); facing(0); $('dc-list').scrollTop = 0; };
 D.close = () => { if (!D.on) return; cancel(); D.on = false; $('deco').hidden = true; document.body.classList.remove('decorating'); document.activeElement?.blur?.(); facing(0); MV.game.turnTo(0); };
 /* 옆벽 보기: 옆벽은 정면에서 비스듬히 보여서, 그쪽으로 돌아서 봅니다 */
 const facing = r => { D.face = r; $('dc-view').hidden = !D.on || !!D.hold; $('dc-view').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === r)); };
-$('dc-view').querySelectorAll('button').forEach(b => { b.onclick = () => { facing(+b.dataset.r); MV.sfx('pop'); b.blur(); }; });
+$('dc-view').querySelectorAll('button').forEach(b => { b.onclick = () => { MV.game.decoFit(); facing(+b.dataset.r); MV.sfx('pop'); b.blur(); }; });
 $('b-deco').onclick = () => { if (D.on) D.close(); else D.open(MV.game.me.zone); }; $('dc-x').onclick = D.close;
 /* 칸: 's'는 계절 상품, 숫자는 늘 파는 것, 'bag'은 보관함 */
 const TABS = [['s', '계절 상품'], ...MV.TABS, ['bag', '보관함']];
@@ -75,7 +76,8 @@ MV.goodsNews = () => {
   const m = MV.month(), key = `${new Date(Date.now() + MV.clockGap + 324e5).getUTCFullYear()}-${m}`, l = MV.ITEMS.filter(i => MV.isNew(i, m)); try { if (!l.length || localStorage.getItem('math-village-goods') === key) return; localStorage.setItem('math-village-goods', key); } catch { return; }
   ui.toast(`${m}월 새 상품 ${l.length}가지가 나왔어요! ${home()?.plot ? '집 안에서 꾸미기를 눌러 구경해 보세요' : '집을 지으면 들여놓을 수 있어요'}`, 7000); MV.sfx('ok');
 };
-const free = id => { const [W, H] = Z.size, it = MV.item(id), c = []; if (it.wall) { for (const r of [D.face, ...WALL]) { const p = Z.wallSpot(id, Z.wallMid(r), 0, r); if (p) return [...p, r]; } return [0, 0, 0]; } for (let x = 0; x <= W / 2; x += .5) for (let z = 0; z <= H / 2; z += .5) for (const s of [1, -1]) for (const q of [-1, 1]) c.push([x * s, z * q - .5]); c.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const [x, z] of c) { const [X, Y] = Z.clampTo(id, x, z, 0); if (Z.fits(id, X, Y, 0)) return [X, Y]; } return Z.clampTo(id, 0, 0, 0); };
+const free = id => { const [W, H] = Z.size, it = MV.item(id), c = []; if (it.wall) { for (const r of [D.face, ...WALL]) { const p = Z.wallSpot(id, Z.wallMid(r), 0, r); if (p) return [...p, r]; } return [0, 0, 0]; } for (let x = 0; x <= W / 2; x += .5) for (let z = 0; z <= H / 2; z += .5) for (const s of [1, -1]) for (const q of [-1, 1]) c.push([x * s, z * q - .5]); const v = MV.game.deco, X = v.dz < .97 ? v.look.x + v.pan.x : 0, Y = v.dz < .97 ? v.look.z + v.pan.z : 0; c.sort((a, b) => Math.hypot(a[0] - X, a[1] - Y) - Math.hypot(b[0] - X, b[1] - Y));   // 크게 보고 있으면 보고 있는 곳에서 가까운 자리부터
+   for (const [x, z] of c) { const [X, Y] = Z.clampTo(id, x, z, 0); if (Z.fits(id, X, Y, 0)) return [X, Y]; } return Z.clampTo(id, 0, 0, 0); };
 const take = it => {
   cancel(); const h = home(), have = it.paper ? h.own[it.id] : MV.stock(h, it.id) > 0;
   if (it.paper && h[Z.K[it.paper]] === it.id) { save({ [Z.K[it.paper]]: it.paper === 'wp' ? 'w0' : 'f0' }); ui.toast('처음 모습으로 되돌렸어요'); draw(); return; }
@@ -83,12 +85,14 @@ const take = it => {
   if (!have && it.p > net.cash()) { ui.toast(`${won(it.p - net.cash())} 더 모으면 살 수 있어요`); MV.sfx('no'); return; }
   if (!it.paper && h[Z.K.put].length >= MV.maxPut(h.k)) { ui.toast(`소품은 ${Z.bay ? '한 층에 ' : ''}${MV.maxPut(h.k)}개까지 놓을 수 있어요`); return; }
   if (it.paper) { D.hold = { id: it.id, idx: -1, fresh: !have, paper: Z.K[it.paper] }; Z.set(Z.owner, { ...h, [Z.K[it.paper]]: it.id }); }
-  else { const [x, z, r = 0] = free(it.id); D.hold = { id: it.id, idx: -1, x, z, r, fresh: !have }; } show(); MV.sfx('pop');
+  else { const [x, z, r = 0] = free(it.id); D.hold = { id: it.id, idx: -1, x, z, r, fresh: !have }; } show(); see(); MV.sfx('pop');
 };
 /* 벽을 도는 차례: 뒷벽, 왼쪽 벽, 오른쪽 벽 */
 const WALL = [0, 1, 3];
 /* 이미 놓인 소품 들기 */
 const lift = i => { const [id, x, z, r] = home()[Z.K.put][i]; D.hold = { id, idx: i, x, z, r, fresh: false }; show(); MV.sfx('pop'); };
+/* 크게 보는 중에 들고 있는 소품이 화면 밖이면 그쪽을 봅니다 */
+const see = must => { const q = D.hold; if (!q || q.paper) return; const it = MV.item(q.id), [W, H] = Z.size; if (it.wall) MV.game.decoSee(q.r === 1 ? -W / 2 : q.r === 3 ? W / 2 + Z.bay : q.x, it.y + q.z, q.r === 1 || q.r === 3 ? q.x : -H / 2, must); else MV.game.decoSee(q.x, .5, q.z); };
 const show = () => { const q = D.hold; if (q && !q.paper) { q.ok = Z.fits(q.id, q.x, q.z, q.r, q.idx); Z.ghost(q.id, q.x, q.z, q.r, q.ok, q.idx); } bar(); };
 const bar = () => {
   const q = D.hold, b = $('hold'); b.hidden = !q; facing(!q || q.paper ? D.face : MV.item(q.id).wall ? q.r : 0); document.body.classList.toggle('holding', !!q); if (!q) return; const it = MV.item(q.id); $('h-name').textContent = it.pet ? MV.petName(home(), it.id) : it.n; $('h-store').textContent = it.pet ? '산책 보내기' : '보관함에 넣기'; $('h-tip').textContent = q.paper ? '미리 보는 중이에요' : it.wall ? q.ok ? '위아래로도, 옆벽으로도 끌어 보세요' : { win: '창문을 가려요', stair: '계단과 겹쳐요', on: '다른 장식과 겹쳐요' }[Z.why(q.id, q.x, q.z, q.r, q.idx)] || '여기에는 걸 수 없어요' : q.ok ? '끌어서 옮길 수 있어요' : '여기에는 놓을 수 없어요';
@@ -105,7 +109,7 @@ const store = () => { const q = D.hold; if (!q || q.idx < 0) return; if (MV.item
 const spin = () => {
   const q = D.hold; if (!q || q.paper) return;
   /* 벽 장식은 다음 벽의 같은 높이로. 그 벽에 빈자리가 없으면 그다음 벽을 봅니다. */
-  if (MV.item(q.id).wall) { const k = Math.max(0, WALL.indexOf(q.r)); for (const n of [1, 2]) { const r = WALL[(k + n) % 3], p = Z.wallSpot(q.id, Z.wallMid(r), q.z, r, q.idx); if (p) { [q.x, q.z] = p; q.r = r; show(); return; } } ui.toast('다른 벽에는 걸 자리가 없어요'); return; }
+  if (MV.item(q.id).wall) { const k = Math.max(0, WALL.indexOf(q.r)); for (const n of [1, 2]) { const r = WALL[(k + n) % 3], p = Z.wallSpot(q.id, Z.wallMid(r), q.z, r, q.idx); if (p) { [q.x, q.z] = p; q.r = r; show(); see(true); return; } } ui.toast('다른 벽에는 걸 자리가 없어요'); return; }
   q.r = (q.r + 1) % 4; [q.x, q.z] = Z.clampTo(q.id, q.x, q.z, q.r); show();
 };
 $('h-turn').onclick = spin; $('h-put').onclick = put; $('h-store').onclick = store;
@@ -120,8 +124,8 @@ D.key = e => {
   if (!D.on) return false; if (e.key === 'Escape') { if (D.hold) cancel(); else D.close(); return true; } const q = D.hold; if (!q) return false; const m = { ArrowLeft: [-.25, 0], KeyA: [-.25, 0], ArrowRight: [.25, 0], KeyD: [.25, 0], ArrowUp: [0, -.25], KeyW: [0, -.25], ArrowDown: [0, .25], KeyS: [0, .25] }[e.code];
   if (m && !q.paper && MV.item(q.id).wall) {   // 왼쪽·오른쪽은 벽을 따라(끝에 닿으면 다음 벽으로), 위아래는 높이
     const [W, H] = Z.size, k = WALL.includes(q.r) ? q.r : 0, along = k === 1 ? -m[0] : m[0], [x, z] = Z.clampTo(q.id, q.x + along, q.z - m[1], k), stuck = m[0] && x === q.x;
-    if (stuck && (k === 0 || (k === 1 ? m[0] > 0 : m[0] < 0))) { q.r = k ? 0 : m[0] < 0 ? 1 : 3; [q.x, q.z] = Z.clampTo(q.id, k === 1 ? -W / 2 : k === 3 ? W / 2 : -H / 2, q.z, q.r); } else { q.x = x; q.z = z; q.r = k; } show(); return true;
+    if (stuck && (k === 0 || (k === 1 ? m[0] > 0 : m[0] < 0))) { q.r = k ? 0 : m[0] < 0 ? 1 : 3; [q.x, q.z] = Z.clampTo(q.id, k === 1 ? -W / 2 : k === 3 ? W / 2 : -H / 2, q.z, q.r); } else { q.x = x; q.z = z; q.r = k; } show(); see(); return true;
   }
-  if (m && !q.paper) { [q.x, q.z] = Z.clampTo(q.id, q.x + m[0], q.z + m[1], q.r); show(); return true; } if (e.code === 'KeyR') { spin(); return true; } if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { put(); return true; } return !!m;
+  if (m && !q.paper) { [q.x, q.z] = Z.clampTo(q.id, q.x + m[0], q.z + m[1], q.r); show(); see(); return true; } if (e.code === 'KeyR') { spin(); return true; } if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { put(); return true; } return !!m;
 };
 })();

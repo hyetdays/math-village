@@ -393,6 +393,8 @@ MV.buildVillage = opt => {
     hitCafe: ray => { const q = ray.intersectBox(cafeBox, new T.Vector3()); return q && q.distanceTo(ray.origin) < 60 + MV.over * 400; },
     /* 공터 표지판 앞 */
     sign: id => { const p = D.PLOTS[MV.lotNo(id) - 1]; return { x: p.x + 2.7, z: p.z + p.d / 2 + 1.7, ry: PI }; },
+    /* i번째 구조물(marks.js) 앞에 서는 자리 */
+    more: i => { const q = (MV.MORE[D.id - 1] || [])[i]; return q ? { n: q.n, x: q.at[0], z: q.at[1] + (q.front ?? q.r) + 1.1, ry: PI } : null; },
     /* 이 섬의 시설(halls.js)과 그 앞에 서는 자리. 1번 섬에는 없습니다 */
     get site() { const q = hallBox(); return q && { n: q.n, s: q.s, x: q.x, z: q.z, f: q.f }; }, get siteFront() { const q = hallBox(); return q ? { x: q.x, z: q.f + 1.75, ry: 0 } : null; },
     hitSite: ray => { const q = hallBox(), v = new T.Vector3(); return q && ray.intersectBox(q.hit, v) && v.distanceTo(ray.origin) < 45 + MV.over * 400 ? { x: q.x, z: q.f } : null; },
