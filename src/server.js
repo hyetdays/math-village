@@ -462,13 +462,14 @@ export class Village extends DurableObject {
       const who = []; if (B.share) for (const w of this.ctx.getWebSockets()) { const b = this.at(w); if (!b?.id || b.id === a.id || b.p?.s !== 'c' || who.includes(b.id)) continue; const q = this.row(b.id), k = q && JSON.parse(q.br); if (!q || k[s]) continue; k[s] = { b: id, n: B.c }; q.br = JSON.stringify(k); this.sql.exec('UPDATE players SET br = ? WHERE id = ?', q.br, q.id); who.push(b.id); this.mine(b.id, (w2, c) => { this.me(w2, c, q); this.send(w2, { t: 'shared', b: id, id: a.id, n: r.n }); }); }
       this.mine(a.id, (w, b) => this.me(w, b, r)); this.send(ws, { t: 'bought', b: id, who: who.length }); return;
     }
-    /* 옷가게와 미용실(wear.js). buy: 지금 있는 섬의 가게에서 사고 바로 입기, 아니면 옷장에 있는 것으로 갈아입기(o: [옷, 머리, 머리 색]). 갈아입기는 어디서나 무료 */
+    /* 옷가게와 미용실(wear.js). buy: 지금 있는 섬의 가게에서 사고 바로 입기, 아니면 옷장에 있는 것으로 갈아입기(o: [옷, 머리, 머리 색]). top: 옷 색도 함께 바꾸기(무료). 갈아입기는 어디서나 무료 */
     if (m.t === 'wear') {
       const r = this.row(a.id), no = why => this.send(ws, { t: 'nowear', why }); if (!r || !a.p) return; const c = closet(r.cw), k = m.k === 'hr' ? 'hr' : 'cl'; let l = lookOf(r.a), p = 0;
       if (m.buy === 1) {
         const i = int(m.i, 1, WEAR[k].length - 1), n = int(m.is, 1, ISLES); if (!c[k].includes(i)) { if (![n > 1 ? `v${n}` : 'v', (k === 'cl' ? 'k' : 'm') + n].includes(a.p.s) || n > openIsles(this.plots())) return no('where'); if (!sells(k, i, n)) return no('gone'); p = WEAR[k][i].p; if (r.pt - spent(r.home) - r.gv < p) return no('poor'); c[k].push(i); r.gv += p; r.cw = JSON.stringify(closet(c)); }
         l[k === 'cl' ? 5 : 6] = i; if (k === 'hr' && Number.isInteger(m.hc)) l = lookOf([...l.slice(0, 7), m.hc]);
-      } else l = lookOf([...l.slice(0, 5), ...(Array.isArray(m.o) ? m.o.slice(0, 3) : [])]);
+      } else l = lookOf([...l.slice(0, 5), ...(Array.isArray(m.o) ? m.o.slice(0, 3) : l.slice(5))]);
+      if (k === 'cl' && Number.isInteger(m.top)) l = lookOf([...l.slice(0, 2), m.top, ...l.slice(3)]);
       r.a = worn(l, r.cw); this.sql.exec('UPDATE players SET a = ?, cw = ?, gv = ?, t = ? WHERE id = ?', JSON.stringify(r.a), r.cw, r.gv, now, a.id);
       this.mine(a.id, (w, b) => { if (b.p) { b.p.a = r.a; this.keep(w, b); this.all({ t: 'p', k: b.k, by: a.id, d: { a: r.a } }, w); } this.me(w, b, r); }); this.send(ws, { t: 'worn', k, p, a: r.a }); return;
     }

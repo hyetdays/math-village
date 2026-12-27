@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '66', fresh = v => {
+let due = false; const VER = '67', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -97,7 +97,7 @@ net.wish = (msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; 
 /* 오늘의 빵 사기. 결과는 onBread로 옵니다. */
 net.buyBread = (i, b) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('bread', { t: 'bread', i, b }); };
 /* 옷가게와 미용실: 사서 입기, 옷장에 있는 것으로 갈아입기. 결과는 onWear로 옵니다(wear-ui.js). cw: 내 옷장 { cl: 산 옷, hr: 산 머리 } */
-net.cw = { cl: [], hr: [] }; const dressed = m => { me.look = openLook(m.a); keep(); }; net.buyWear = (is, k, i, hc) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wear', { t: 'wear', buy: 1, k, i, is, hc }); }; net.dress = o => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wear', { t: 'wear', o }); };
+net.cw = { cl: [], hr: [] }; const dressed = m => { me.look = openLook(m.a); keep(); }; net.buyWear = (is, k, i, hc, top) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wear', { t: 'wear', buy: 1, k, i, is, hc, top }); }; net.dress = (o, top) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wear', { t: 'wear', o, top }); };
 /* 섬의 시설에서 놀기(on: 시작, 아니면 한 번 끝냄), 다른 사람 집에 놀러 가기. 결과는 onDaily로 옵니다(daily.js).
  * dy: 오늘 한 것 { f: 섬마다 논 횟수, c: 놀러 간 사람들, g: 방명록을 쓴 사람들 } */
 net.dy = { f: {}, c: [], g: [] }; net.fun = (i, on) => tell({ t: 'fun', i, ...(on ? { on: 1 } : {}) }); net.call = plot => up && ask('call', { t: 'call', plot });
