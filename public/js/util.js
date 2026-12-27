@@ -142,6 +142,12 @@ MV.chalkBg = (g, w, h, seed = 3) => {
  * 상자 {x0,x1,z0,z1} 또는 원 {x,z,r} 밖으로 밀어냅니다. */
 /* 손가락으로 하는 기기인가. 펜이 있는 휴대폰은 마우스가 있다고 답하기도 해서 기기 이름도 봅니다. */
 MV.touch = matchMedia('(hover:none)').matches || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)); document.body?.classList.toggle('touch', MV.touch);
+/* 겹치는 이름을 조금씩 비켜 놓습니다. names: { x, y, w, h 네모, dx, dy 옮긴 만큼, cost 멀어지기 싫은 정도, up 옆으로는 안 움직임 }, stay: 피할 것 { x, y, w, h, soft }, M: 벗어나면 안 되는 네모.
+ * 겹치는 넓이와 옮긴 거리의 합이 가장 작은 곳을 하나씩 고르기를 세 번 되풀이합니다 */
+MV.spread = (names, stay, M, turns = 3) => {
+  const all = [...names, ...stay], over = (a, x, y) => { let s = Math.max(0, M.left + 2 - x, x + a.w - M.right + 2, M.top + 2 - y, y + a.h - M.bottom + 2) * 40; for (const q of all) { if (q === a) continue; const u = Math.min(x + a.w, q.x + (q.dx || 0) + q.w) - Math.max(x, q.x + (q.dx || 0)) + 4, v = Math.min(y + a.h, q.y + (q.dy || 0) + q.h) - Math.max(y, q.y + (q.dy || 0)) + 3; if (u > 0 && v > 0) s += u * v * (q.soft || 1); } return s; };
+  for (let t = 0; t < turns; t++) for (const a of names) { let c = over(a, a.x + a.dx, a.y + a.dy) + Math.hypot(a.dx, a.dy) * a.cost - (a.dx || a.dy ? 12 : 0), X = a.dx, Y = a.dy; if (!X && !Y && !over(a, a.x, a.y)) continue; for (let i = a.up ? 0 : -9; i <= (a.up ? 0 : 9); i++) for (let j = -9; j <= 9; j++) { const dx = i * 5, dy = j * 4, far = Math.hypot(dx, dy) * a.cost; if (far >= c) continue; const q = far + over(a, a.x + dx, a.y + dy); if (q < c) { c = q; X = dx; Y = dy; } } a.dx = X; a.dy = Y; }
+};
 MV.collide = (p, R, solids) => {
   for (const s of solids) {
     if (s.off) continue;

@@ -33,7 +33,7 @@ const NEAR = .65, FAR = 1.45, SKY = 4, ROOM = 2.6, wide = () => me.zone === vill
 const tag = (name, cls) => { const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); d.className = `tag ${cls || ''}`; p.hidden = true; b.textContent = name; d.append(p, b); $('tags').append(d); return { d, b, p, say(t) { p.textContent = t; p.hidden = !t; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } }; };
 const V = new T.Vector3(); const place = (t, x, y, z, on) => {
   if (on) { V.set(x, y, z); if (wide()) V.y -= MV.bendDrop(V, cam); V.project(cam); on = V.z < 1 && Math.abs(V.x) < 1.15 && Math.abs(V.y) < 1.2; }
-  if (t.on !== on) { t.on = on; t.d.style.display = on ? '' : 'none'; } if (on) t.d.style.transform = `translate(${((V.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - V.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+  if (t.on !== on) { t.on = on; t.d.style.display = on ? '' : 'none'; } if (on) { t.px = (V.x + 1) / 2 * innerWidth; t.py = (1 - V.y) / 2 * innerHeight; t.d.style.transform = `translate(${(t.px + (t.ox || 0)).toFixed(1)}px,${(t.py + (t.oy || 0)).toFixed(1)}px) translate(-50%,-100%)`; }
 };
 
 /* ---------- 다른 사람들 ---------- */
@@ -312,19 +312,24 @@ const camera = dt => {
   const k = snap ? 1 : 1 - Math.exp(-dt * 7), ex = eye.x - look.x, ez = eye.z - look.z; if (MV.deco.on && yawT && !me.zone.plot) turnTo(0); yaw = snap ? yawT : lerp(yaw, yawT, 1 - Math.exp(-dt * 9));
   cl.lerp(look, k); cy = mode === 'title' ? (snap ? Math.atan2(ex, ez) : angLerp(cy, Math.atan2(ex, ez), k)) : snap ? yaw : angLerp(cy, yaw, 1 - Math.exp(-dt * 24)); cr = lerp(cr, Math.hypot(ex, ez), k); ch = lerp(ch, eye.y - look.y, k); snap = false;
   cam.position.set(cl.x + Math.sin(cy) * cr, cl.y + ch, cl.z + Math.cos(cy) * cr); cam.lookAt(cl); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
-  MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; { const b = $('b-sky'), plot = inside(me.zone); b.hidden = !(wide() || plot) || MV.deco.on; document.body.classList.toggle('roomy', plot && whole() && !MV.deco.on); const far = whole() ? '1' : '0', l = whole() ? '가까이 보기' : plot ? '방 전체 보기' : '섬 전체 보기'; if (b.dataset.far !== far) b.dataset.far = far; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
+  MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; { const b = $('b-sky'), plot = inside(me.zone); b.hidden = !(wide() || plot) || MV.deco.on; document.body.classList.toggle('roomy', plot && whole() && !MV.deco.on); document.body.classList.toggle('sky', mode === 'play' && me.zone === village && whole() && !MV.deco.on); const far = whole() ? '1' : '0', l = whole() ? '가까이 보기' : plot ? '방 전체 보기' : '섬 전체 보기'; if (b.dataset.far !== far) b.dataset.far = far; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
 };
 $('b-sky').onclick = () => { setZoom(whole() ? 1 : most()); if (whole()) turnTo(Math.round(yawT / (PI * 2)) * PI * 2); MV.sfx('pop'); document.activeElement?.blur?.(); };
-/* 하늘에서 볼 때 집과 장소에 붙는 이름 */
-const marks = [...Array(MV.PER + MV.ADDED).keys(), 'cafe', 'dock', 'big', 'stall', 'gym', 'rest', 'hall'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
-let marksOn = false; const drawMarks = () => {
+/* 하늘에서 볼 때 집과 장소에 붙는 이름. 빈 공터는 ＋만 보이고, 서로 겹치는 이름은 조금씩 비켜 섭니다(0.3초마다 다시 정하고 부드럽게 옮김) */
+const marks = [...Array(MV.PER + MV.ADDED).keys(), 'cafe', 'dock', 'big', 'stall', 'gym', 'rest', 'hall', 'cl', 'hr'].map(k => { const d = document.createElement('div'); d.style.display = 'none'; $('tags').prepend(d); return { k, d, on: false }; });
+let marksOn = false, apart = 0; const asideAll = dt => {
+  if ((apart -= dt) <= 0) { apart = .3; const box = m => { if (m.wt !== m.d.textContent + m.d.className) { m.wt = m.d.textContent + m.d.className; m.w = m.d.offsetWidth; m.h = m.d.offsetHeight; } return { m, x: m.px - m.w / 2, y: m.py - m.h, w: m.w, h: m.h, dx: m.tx || 0, dy: m.ty || 0, up: m.k === 'cafe', cost: /^(cl|hr)$/.test(m.k) || +m.k >= 0 ? 5 : 2.2 }; }, on = marks.filter(m => m.on), lots = on.filter(m => m.lot).map(m => ({ ...box(m), dx: 0, dy: 0, soft: .5 })), names = on.filter(m => !m.lot).map(box), q = [...document.querySelectorAll('#tags .tag')].filter(d => d.style.display !== 'none').slice(0, 24); q.forEach(d => { const r = d.querySelector('b').getBoundingClientRect(); lots.push({ x: r.left, y: r.top, w: r.width, h: r.height, soft: 3 }); });   // 사람과 수달의 이름표
+    MV.spread(names, lots, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, 2); names.forEach(a => { a.m.tx = a.dx; a.m.ty = a.dy; }); }
+  const k = 1 - Math.exp(-dt * 9); marks.forEach(m => { m.ox = m.lot ? 0 : lerp(m.ox || 0, m.tx || 0, k); m.oy = m.lot ? 0 : lerp(m.oy || 0, m.ty || 0, k); });
+};
+const drawMarks = dt => {
   const on = MV.over > .3; if (!on && !marksOn) return; marksOn = on; const D = village.design, big = village.mark, rest = village.rest;
   marks.forEach(m => {
     const st = m.k === 'stall' && MV.stallAt; if (!on || (m.k === 'big' && !big) || (m.k === 'rest' && !rest) || (m.k === 'hall' && !village.site) || (m.k === 'stall' && !st)) { place(m, 0, 0, 0, false); return; } let t, c = 'mark place', x = 0, z = 0;
-    if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; } else if (m.k === 'rest') { t = rest.n; c += ' one'; x = rest.x + 3; z = rest.z - 1.9; } else if (m.k === 'hall') { t = village.site.s; x = village.site.x; z = village.site.z + 5; } else if (st) { t = st.shop; x = st.x; z = st.z + (rest ? 5 : 2.6); } else if (m.k === 'gym') { t = village.gym.name; x = D.gym[0]; z = D.gym[1] + 4.6; }
-    else if (!D.PLOTS[m.k]) { place(m, 0, 0, 0, false); return; } else { const p = D.PLOTS[m.k], id = MV.lotId(village.town, p.id), o = net.homes.get(id); t = o ? o.n : MV.lotName(id); c = `mark ${o ? o.me ? 'mine' : 'home' : 'lot'}`; x = p.x; z = p.z + (o ? p.up ? -4.4 : 3.4 + MV.over * 2.4 : 1.9); }
+    m.lot = false; if (m.k === 'cl' || m.k === 'hr') { const q = (MV.MORE[D.id - 1] || []).find(q => q.wear === m.k); if (!q) { place(m, 0, 0, 0, false); return; } t = q.n; c += ` one ${m.k === 'cl' ? 'cloth' : 'hair'}`; x = q.at[0]; z = q.at[1] + 3.2; } else if (m.k === 'cafe') { t = '수학 카페'; z = 4.6; } else if (m.k === 'dock') { t = '배 타는 곳'; z = 49 + D.dz; } else if (m.k === 'big') { t = big.n; x = big.x; z = big.z + 4.6; } else if (m.k === 'rest') { t = rest.n; c += ' one'; x = rest.x + 3; z = rest.z - 1.9; } else if (m.k === 'hall') { t = village.site.s; x = village.site.x; z = village.site.z + 5; } else if (st) { t = st.shop; x = st.x; z = st.z + (rest ? 5 : 2.6); } else if (m.k === 'gym') { t = village.gym.name; x = D.gym[0]; z = D.gym[1] + 4.6; }
+    else if (!D.PLOTS[m.k]) { place(m, 0, 0, 0, false); return; } else { const p = D.PLOTS[m.k], id = MV.lotId(village.town, p.id), o = net.homes.get(id); t = o ? o.n : '＋'; m.lot = !o; c = `mark ${o ? o.me ? 'mine' : 'home' : 'lot'}`; x = p.x; z = p.z + (o ? p.up ? -4.4 : 3.4 + MV.over * 2.4 : 1.9); }
     if (m.d.textContent !== t) m.d.textContent = t; if (m.d.className !== c) m.d.className = c; place(m, x, 0, z, true);
-  });
+  }); if (on) asideAll(dt);
 };
 
 /* 바다에서 섬 위에 붙는 이름 */
@@ -359,7 +364,7 @@ const step = dt => {
   if (Z === village) { village.ride(dt, beat, riders); if (me.seat?.ride && mode === 'play') { const n = Math.floor((time - me.rideT) / MV.rideOf(me.seat.ride).per); if (n !== me.reps) { me.reps = n; MV.sfx('step'); } } } else if (me.avatar?.ridden && !me.seat?.mesh) MV.runRides([], 0, 0, new Map());
   way.step(dt); camera(dt); Z.update(dt, me, cam, others); const big = (1 + MV.over * 1.7) * (Z.scale || 1), up = (x, z) => Z === village ? 0 : Z.ground(x, z); if (me.avatar) me.avatar.root.scale.setScalar(big); others.forEach(o => o.avatar.root.scale.setScalar(big));
   if (mode === 'play') {
-    const top = a => MV.headTop(a.look); { const q = me.avatar.ridden && me.avatar.root.position; place(me.tag, q ? q.x : me.x, top(me.avatar) * big + (q ? q.y : (me.seat ? me.seat.h : 0) + up(me.x, me.z)), q ? q.z : me.z, !MV.deco.hold); } drawMarks(); drawFlags();
+    const top = a => MV.headTop(a.look); { const q = me.avatar.ridden && me.avatar.root.position; place(me.tag, q ? q.x : me.x, top(me.avatar) * big + (q ? q.y : (me.seat ? me.seat.h : 0) + up(me.x, me.z)), q ? q.z : me.z, !MV.deco.hold); } drawMarks(dt); drawFlags();
     others.forEach(o => { const q = o.avatar.ridden && o.zid === Z.id && o.avatar.root.position; place(o.tag, q ? q.x : o.x, top(o.avatar) * big + (q ? q.y : (o.d.sit || 0) + (o.zid === Z.id ? up(o.x, o.z) : 0)), q ? q.z : o.z, o.zid === Z.id); }); if (cafe) { place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe); hello(dt, Z === cafe); }
     clockT -= dt; if (clockT < 0) { clockT = 5; const d = new Date(), h = d.getHours(); $('clock').textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
   }
@@ -372,6 +377,9 @@ const hello = (dt, on) => {
   if (!met && d < 5.2) { met = true; bye = 4.5; bossTag.d.classList.remove('low'); bossTag.say(`어서 오세요, ${net.me.n || '친구'}님! ${HI[Math.floor(Math.random() * HI.length)]}`); B.emote('wave'); MV.sfx('door'); } else if (met && d > 8) met = false;
 };
 const bossTag = tag('부엉 점장', 'boss'); bossTag.d.style.display = 'none'; bossTag.on = false; me.tag = tag('', 'me');
+
+/* 브라우저가 화면을 확대해 둔 채로 마을에 돌아오면(창 안의 글은 확대해서 볼 수 있음) 원래 크기로 되돌립니다. 확대된 채로는 위쪽 단추가 화면 밖으로 밀려납니다 */
+{ const VV = window.visualViewport, meta = document.querySelector('meta[name=viewport]'); let t = 0; if (VV && meta) { const base = meta.content, fit = () => { clearTimeout(t); if (VV.scale < 1.01 || ui.busy() || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; t = setTimeout(() => { if (VV.scale < 1.01 || ui.busy()) return; meta.content = base.replace('initial-scale=1', 'initial-scale=1.001') + ', minimum-scale=1, maximum-scale=1.001, user-scalable=no';   /* 값이 달라져야 브라우저가 배율을 다시 정합니다 */ setTimeout(() => { meta.content = base; }, 400); }, 350); }; VV.addEventListener('resize', fit); let q = 0; MV.steps.push(dt => { if ((q += dt) > 1.2) { q = 0; if (VV.scale > 1.01) fit(); } }); } }
 
 /* ---------- 시작 ---------- */
 const first = net.me.look || MV.randomLook(); me.avatar = new MV.Avatar(first); village.scene.add(me.avatar.root); $('nick').value = net.me.n;
