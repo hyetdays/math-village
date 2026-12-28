@@ -8,12 +8,12 @@ const cleanName = s => MV.veil(String(s ?? '').normalize('NFC').replace(/[\u0000
 const LK = ['sp', 'fur', 'top', 'sym', 'acc', 'cl', 'hr', 'hc'], packLook = l => LK.map(k => l[k]), openLook = a => { const l = MV.cleanLook(Object.fromEntries(LK.map((k, i) => [k, Array.isArray(a) ? a[i] : 0]))); if (l.sp >= MV.LOOK.sp.length) l.sp = 0; return l; };
 const cleanPeer = p => ({
   n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -80, 80), z: num(p.z, -80, 80), r: num(p.r, -100, 100), m: num(p.m, 0, 14), sit: p.sit ? num(p.sit, 0, 1) : 0,
-  cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1,
+  cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1, fi: Math.floor(num(p.fi, 0, 90)),
   say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: MV.veil(String(p.say.t ?? '').slice(0, 40)), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(p.say.e) ? p.say.e : null } : null,
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '78', fresh = v => {
+let due = false; const VER = '79', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -54,7 +54,8 @@ const setState = s => { if (net.state !== s) { net.state = s; cb.onState?.(s); }
 /* ---------- 순위와 집 ---------- */
 /* 하루에 오를 수 있는 점수는 정해져 있습니다. left: 오늘 더 오를 수 있는 점수 */
 MV.DAY_MAX = 2000; MV.capText = () => `${MV.DAY_MAX.toLocaleString('ko-KR')}점`;   // 하루 상한은 서버가 알려 주는 값으로 바뀝니다(poll)
-net.poll = { on: 0, ok: 0, v: 0, n: 0, c: null }; net.vote = o => tell({ t: 'poll', o }); const quizOf = g => MV.MENU.find(m => m.id === g), gainOf = p => quizOf(p.g)?.pt || (p.g === 'water' ? 1 : p.g === 'stall' ? 5 * MV.twice(p.i) : 0); net.left = () => { const d = net.today(); if (me.dd !== d) { me.dd = d; me.dp = 0; } return Math.max(0, MV.DAY_MAX - me.dp); };
+/* 낚시(fishing.js). fh: { b 미끼, n 잡은 수, m 가장 큰 크기 } */
+net.fh = { b: 0, n: {}, m: {} }; net.fish = (w, x) => up && tell({ t: 'fish', w, ...x }); net.poll = { on: 0, ok: 0, v: 0, n: 0, c: null }; net.vote = o => tell({ t: 'poll', o }); const quizOf = g => MV.MENU.find(m => m.id === g), gainOf = p => quizOf(p.g)?.pt || (p.g === 'water' ? 1 : p.g === 'stall' ? 5 * MV.twice(p.i) : 0); net.left = () => { const d = net.today(); if (me.dd !== d) { me.dd = d; me.dp = 0; } return Math.max(0, MV.DAY_MAX - me.dp); };
 const worth = () => me.pend.reduce((s, p) => { const q = Math.min(gainOf(p), net.left()); me.dp += q; return s + q; }, 0);
 /* 이번 주에 모은 점수. 서버가 마지막으로 점수가 오른 주(wk)와 그 주의 점수(wp)를 보내 줍니다 */
 const weekly = v => (v && v.wk === net.week.w ? v.wp || 0 : 0);
@@ -131,7 +132,7 @@ const hear = {
     const first = !up, was = me.gv; if (first && me.re) { me.re = 0; let q = m.seq; me.pend.forEach(p => { p.seq = ++q; }); me.seq = q; }   // 다른 화면에서 푼 문제와 번호가 겹치지 않게, 아직 못 보낸 것의 번호를 새로 매깁니다
      up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; const adm = !net.admin && !!m.adm; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.dd = net.today(); me.dp = Math.floor(num(m.dp, 0, 1e5)); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.filter(p => quizOf(p.g)).length; net.vi = Math.floor(num(m.vi, 0, 2 ** 31)); net.wet = (Array.isArray(m.wt) ? m.wt : []).map(t => num(t, 0, 1e15)); me.pend.forEach(p => { if (p.g === 'water') net.wet[p.i] = Date.now() + MV.clockGap; }); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (me.lost && !me.look && Array.isArray(m.a) && m.a.some(Boolean)) { me.look = openLook(m.a); me.lost = 0; cb.onProfile?.(me); keep(); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres, again: 1, ...(document.hidden ? { hid: 1 } : {}) }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
-    net.cw = MV.WEAR.closet(m.cw); net.onWear?.('me'); keep(); net.dy = { f: {}, c: [], g: [], ...(m.dy && typeof m.dy === 'object' ? m.dy : {}) }; net.onDaily?.('me'); net.ny = m.ny && typeof m.ny === 'object' ? m.ny : {}; net.onParty?.('me'); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
+    net.cw = MV.WEAR.closet(m.cw); net.onWear?.('me'); { const f = m.fh && typeof m.fh === 'object' ? m.fh : {}; net.fh = { b: Math.floor(num(f.b, 0, 99)), n: { ...f.n }, m: { ...f.m } }; } keep(); net.dy = { f: {}, c: [], g: [], ...(m.dy && typeof m.dy === 'object' ? m.dy : {}) }; net.onDaily?.('me'); net.ny = m.ny && typeof m.ny === 'object' ? m.ny : {}; net.onParty?.('me'); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -147,6 +148,7 @@ const hear = {
   dare: m => net.onDare?.('in', { ...m, n: cleanName(m.n), q: MV.veil(String(m.q ?? '').slice(0, 60)) }), dropped: m => net.onDare?.('dropped', { ...m, n: cleanName(m.n) }), dared: m => net.onDare?.('out', { ...m, n: cleanName(m.n) }), tried: m => net.onDare?.('tried', m), nodare: m => net.onDare?.('refused', { ...m, n: m.n ? cleanName(m.n) : '' }),
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   poll: m => { MV.DAY_MAX = num(m.cap, 10, 1e6, 2000); net.poll = { on: m.on ? 1 : 0, ok: m.ok ? 1 : 0, v: m.v ? 1 : 0, n: Math.floor(num(m.n, 0, 1e6)), c: Array.isArray(m.c) ? m.c.map(x => Math.floor(num(x, 0, 1e6))) : null }; document.querySelectorAll('[data-cap]').forEach(e => { e.textContent = MV.capText(); }); net.onPoll?.(m.did); },
+  fish: m => { net.fh.b = Math.floor(num(m.b, 0, 99)); net.onFish?.(m.w, m); },
   work: m => { toil(m, m.made); }, crew: m => cb.onSafe && net.onCrew?.({ ...m, l: (Array.isArray(m.l) ? m.l : []).map(o => ({ ...o, n: cleanName(o.n), a: openLook(o.a) })) }),
   mute: m => { net.mute = num(m.mu, 0, 1e15); cb.onSafe?.('mute', m); }, told: m => { asks.delete('report'); cb.onSafe?.('told', m); }, cases: m => { net.cases = (Array.isArray(m.l) ? m.l : []).map(c => ({ ...c, n: cleanName(c.n) })); cb.onSafe?.('cases', m); },
   adopted: m => { asks.delete('adopt'); cb.onPet?.('ok', m); }, noadopt: m => { asks.delete('adopt'); cb.onPet?.('no', m); },

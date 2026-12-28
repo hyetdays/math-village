@@ -76,7 +76,7 @@ MV.buildSea = opt => {
   const gulls = Array.from({ length: 4 }, (_, i) => { const g = new T.Group(), bk = new Kit(); bk.add(ball(1, 10, 7), '#ffffff', { sx: .1, sy: .09, sz: .3 }); bk.add(cone(.03, .12, 6), '#ffb52e', { z: .34, rx: PI / 2 }); g.add(bk.mesh(MV.paint(), true, false)); const w = [-1, 1].map(s => { const p = new T.Group(), wk = new Kit(); wk.add(rbox(.5, .02, .17, .01), '#f4f7fa', { x: s * .25 }); wk.add(rbox(.12, .022, .12, .01), '#6b7a86', { x: s * .5 }); p.add(wk.mesh(MV.paint(), true, false)); g.add(p); return p; }); g.scale.setScalar(.8); scene.add(g); return { g, w, a: i * 1.7, r: 3 + i * 1.3, h: 3.2 + i * .5 }; });
 
   const Z = {
-    id: 's', name: '바다', sea: true, scale: SMALL, scene, solids, spots: [], seats: [], spawn: { x: 0, z: 7, ry: 0 }, setHomes, isles, get open() { return open; }, get design() { return MV.seaBox(open); },
+    id: 's', name: '바다', sea: true, splash, scale: SMALL, scene, solids, spots: [], seats: [], spawn: { x: 0, z: 7, ry: 0 }, setHomes, isles, get open() { return open; }, get design() { return MV.seaBox(open); },
     ground: (x, z) => .29 + Math.sin(time * 1.6 + x * .7 + z * .4) * .025, door: () => null, bound: p => { const d = Math.hypot(p.x, p.z), m = Math.min(58.5, Math.max(...[...isles.values()].map(I => Math.hypot(I.x, I.z))) + 13); if (d > m) { p.x *= m / d; p.z *= m / d; } },
     /* 섬의 부두 앞바다 */
     dock: n => { const I = isles.get(n) || isles.get(1); return { x: I.x + .75, z: I.z + I.edge + 1.35, ry: PI / 2 }; },

@@ -14,6 +14,7 @@ import { DARE, same } from './dare.js';
 import { WORK } from './work.js';
 import { WEAR, sells, closet } from './wear.js';
 import { POLL, chosen } from './poll.js';
+import { FISH, BAIT, FULL, BITE, pickFish, sizeOf, baitQuiz } from './fish.js';
 import { POINTS, EXTRA, FUN_DAY, CALL_DAY, PEN_DAY, FUN_MIN, LUCK, DAY_MAX, POTS, THIRST, SNACKS, PLOTS, ISLES, START, isleOf, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, GONE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
 
 const REST = 18e5;   // 나간 지 30분이 안 되어 돌아온 사람은 관리자에게 다시 알리지 않습니다
@@ -24,7 +25,7 @@ const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   
 const worn = (l, cw) => { const c = closet(cw); return l.map((v, i) => (i === 5 && !c.cl.includes(v)) || (i === 6 && !c.hr.includes(v)) ? 0 : v); };
 const FIELD = {
   s: v => goodZone(v) ? v : 'v', x: v => num(v, -80, 80), z: v => num(v, -80, 80), r: v => num(v, -100, 100), m: v => num(v, 0, 14), sit: v => num(v, 0, 1),
-  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0,
+  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
   say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) ? v.e : null } : null,
 };
 const MOVE = new Set(['x', 'z', 'r', 'm']);
@@ -92,6 +93,8 @@ export class Village extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS came (id TEXT PRIMARY KEY, t INTEGER NOT NULL, o INTEGER NOT NULL)');
     /* 친구에게 낸 문제. src·n: 낸 사람, dest: 풀 사람, st: 차례(dare.js), c: 틀린 횟수, u: 이때까지. 끝나면 지웁니다 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS asks (k INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT NOT NULL, n TEXT NOT NULL, dest TEXT NOT NULL, q TEXT NOT NULL, a TEXT NOT NULL, st INTEGER NOT NULL DEFAULT 0, c INTEGER NOT NULL DEFAULT 0, u INTEGER NOT NULL)');
+    /* fh: 낚시(fish.js). { b: 미끼, n: { 물고기: 잡은 수 }, m: { 물고기: 가장 큰 크기 } } */
+    if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'fh')) this.sql.exec("ALTER TABLE players ADD COLUMN fh TEXT NOT NULL DEFAULT '{}'");
     /* cw: 옷장(wear.js). { cl: [산 옷], hr: [산 머리 모양] } */
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'cw')) this.sql.exec("ALTER TABLE players ADD COLUMN cw TEXT NOT NULL DEFAULT '{}'");
     /* 다 함께 짓는 시설(work.js). bricks: 시설마다 누가 벽돌을 몇 장 보탰는지(g: 축하 선물을 받았으면 1), works: 다 지은 시설과 그때 */
@@ -343,7 +346,7 @@ export class Village extends DurableObject {
     if (!r || r.t < Date.UTC(2026, 11, 24, 12, 10) || r.t > Date.UTC(2026, 11, 24, 13, 30) || !Array.isArray(r.a) || r.a.some(Boolean)) return r;
     const q = this.sql.exec("SELECT a FROM notes WHERE src = ? AND a <> '[0,0,0,0,0]' ORDER BY k DESC LIMIT 1", r.id).toArray()[0]; if (!q) return r; try { const l = lookOf(JSON.parse(q.a)); if (l.some(Boolean)) { this.sql.exec('UPDATE players SET a = ? WHERE id = ?', JSON.stringify(l), r.id); r.a = l; } } catch {} return r;
   }
-  me(ws, a, r) { this.send(ws, { t: 'me', now: this.now(), gv: r?.gv || 0, box: this.box(a.id), un: this.unread(a.id), ad: r?.ad || 0, an: r?.an || 0, dp: r && r.dd === this.day(this.now()) ? r.dp : 0, wt: r ? JSON.parse(r.wt) : [], cw: closet(r?.cw), br: this.crumbs(r, this.now()), dy: this.daily(r, this.now()), ny: r ? JSON.parse(r.ny) : {}, vi: r?.vi || 0, ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, v: this.v, mu: r?.mu || 0, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
+  me(ws, a, r) { this.send(ws, { t: 'me', now: this.now(), gv: r?.gv || 0, box: this.box(a.id), un: this.unread(a.id), ad: r?.ad || 0, an: r?.an || 0, dp: r && r.dd === this.day(this.now()) ? r.dp : 0, wt: r ? JSON.parse(r.wt) : [], cw: closet(r?.cw), fh: r ? JSON.parse(r.fh || '{}') : {}, br: this.crumbs(r, this.now()), dy: this.daily(r, this.now()), ny: r ? JSON.parse(r.ny) : {}, vi: r?.vi || 0, ver: VERSION, id: a.id, k: a.k, adm: !!a.adm, v: this.v, mu: r?.mu || 0, pt: r?.pt || 0, sv: r?.sv || 0, seq: r?.seq || 0, n: r?.n || '', a: r?.a || null, home: r?.home || null }); }
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 14000) return;   // 초호화 저택은 소품을 200개까지 놓아서 집 자료가 깁니다
@@ -413,6 +416,17 @@ export class Village extends DurableObject {
     if (m.t === 'call') {
       const r = this.row(a.id), q = int(m.plot, 1, PLOTS); if (!r || !a.p || (a.p.s !== `h${q}` && a.p.s !== `u${q}`)) return; const h = [...this.look().homes.values()].find(x => x.h.plot === q)?.id, o = this.daily(r, now); let p = 0;
       if (h && h !== a.id && !o.c.includes(h) && o.c.length < CALL_DAY) { o.c.push(h); p = this.did(r, o, EXTRA.call, now); this.mine(a.id, (w, b) => this.me(w, b, r)); } this.send(ws, { t: 'called', plot: q, p, n: o.c.length }); return;
+    }
+    /* 낚시: 배 위에서만. quiz 미끼 문제 받기, ans 답하기, cast 던지기(미끼 하나), stop 거두기(물기 전이면 미끼를 돌려받음), pull 당기기. 무엇이 언제 무는지는 던질 때 여기서 정하고, 잡힌 뒤에야 알려 줍니다 */
+    if (m.t === 'fish') {
+      const r = this.row(a.id); if (!r || !a.p || a.p.s !== 's') return; const o = JSON.parse(r.fh || '{}'), save = () => this.sql.exec('UPDATE players SET fh = ? WHERE id = ?', JSON.stringify(o), a.id), say = x => this.send(ws, { t: 'fish', b: o.b, ...x }); o.b = int(o.b, 0, FULL); o.n ||= {}; o.m ||= {};
+      if (m.w === 'quiz') { if (o.b >= FULL) return say({ w: 'full' }); const q = baitQuiz(Math.random); a.bq = q.a; this.keep(ws, a); return say({ w: 'quiz', q: q.q, l: q.l }); }
+      if (m.w === 'ans') { const q = a.bq; if (!q) return; delete a.bq; this.keep(ws, a); const ok = m.v === q ? 1 : 0; if (ok) { o.b = Math.min(FULL, o.b + BAIT); save(); } return say({ w: 'ans', ok, a: q }); }
+      if (m.w === 'cast') { if (a.fi && now < a.fi.u) o.b++; if (o.b < 1) { delete a.fi; this.keep(ws, a); return say({ w: 'none' }); } o.b--; save(); const ms = Math.round(BITE.from + Math.random() * (BITE.to - BITE.from)), s = pickFish(Math.random()); a.fi = { u: now + ms, s, c: sizeOf(s, Math.random()) }; this.keep(ws, a); return say({ w: 'wait', ms }); }
+      const f = a.fi; delete a.fi; this.keep(ws, a);
+      if (m.w === 'stop') { if (f && now < f.u) { o.b = Math.min(FULL, o.b + 1); save(); } return say({ w: 'stop' }); }
+      if (m.w === 'pull') { if (!f || now < f.u - 500 || now > f.u + BITE.open + 3000) return say({ w: 'miss' }); const fresh = !o.n[f.s], best = !fresh && f.c > (o.m[f.s] || 0); o.n[f.s] = (o.n[f.s] || 0) + 1; o.m[f.s] = Math.max(o.m[f.s] || 0, f.c); save(); r.fh = JSON.stringify(o); const p = this.add(r, FISH[f.s].p, now); this.mine(a.id, (w, b) => this.me(w, b, r)); say({ w: 'got', s: f.s, c: f.c, p, fresh: fresh ? 1 : 0, best: best ? 1 : 0 }); }
+      return;
     }
     if (m.t === 'dare') return this.dare(ws, a, m, now);
     /* 함께 지은 사람들 보기, 다 지은 시설에서 축하 선물 받기. 모두의 목표라서 하루 상한을 넘어도 그대로 줍니다 */
@@ -564,7 +578,7 @@ export class Village extends DurableObject {
       const from = String(m.from), to = String(m.to), o = this.row(from), r = this.row(to), no = why => this.send(ws, { t: 'nohand', why }); if (!o || !r || from === to) return no('who'); let on = 0; this.mine(from, () => { on = 1; }); if (on) return no('on'); if (o.home && r.home) return no('home');
       const h = o.home || r.home, late = o.dd > r.dd ? o : r, dp = o.dd === r.dd ? Math.min(this.cap(), o.dp + r.dp) : late.dp; if (h) h.v = now;
       this.sql.exec('UPDATE players SET pt = ?, sv = ?, gv = ?, home = ?, ad = ?, an = ?, bs = ?, mu = ?, dd = ?, dp = ?, vi = ?, t = ? WHERE id = ?', o.pt + r.pt, o.sv + r.sv, o.gv + r.gv, h ? JSON.stringify(h) : null, Math.max(o.ad, r.ad), o.an + r.an, o.home ? o.bs : r.bs, Math.max(o.mu, r.mu), late.dd, dp, o.vi | r.vi, now, to);
-      { const x = closet(o.cw), y = closet(r.cw); this.sql.exec('UPDATE players SET cw = ? WHERE id = ?', JSON.stringify(closet({ cl: [...x.cl, ...y.cl], hr: [...x.hr, ...y.hr] })), to); } if (r.ny === '{}') this.sql.exec('UPDATE players SET ny = ? WHERE id = ?', o.ny, to); if (r.br === '{}') this.sql.exec('UPDATE players SET br = ? WHERE id = ?', o.br, to); this.sql.exec('UPDATE OR IGNORE wishes SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM wishes WHERE id = ?', from); { const k = Math.max(o.wk, r.wk), W = x => x.wk === k ? x : { wp: 0, wz: 0 }; this.sql.exec('UPDATE players SET wk = ?, wp = ?, wz = ? WHERE id = ?', k, W(o).wp + W(r).wp, Math.max(W(o).wz, W(r).wz), to); this.sql.exec('UPDATE champs SET id = ? WHERE id = ?', to, from); this.sql.exec('UPDATE OR IGNORE cheers SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM cheers WHERE id = ?', from); }
+      { const x = closet(o.cw), y = closet(r.cw); this.sql.exec('UPDATE players SET cw = ? WHERE id = ?', JSON.stringify(closet({ cl: [...x.cl, ...y.cl], hr: [...x.hr, ...y.hr] })), to); } if (r.ny === '{}') this.sql.exec('UPDATE players SET ny = ? WHERE id = ?', o.ny, to); if (r.fh === '{}') this.sql.exec('UPDATE players SET fh = ? WHERE id = ?', o.fh, to); if (r.br === '{}') this.sql.exec('UPDATE players SET br = ? WHERE id = ?', o.br, to); this.sql.exec('UPDATE OR IGNORE wishes SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM wishes WHERE id = ?', from); { const k = Math.max(o.wk, r.wk), W = x => x.wk === k ? x : { wp: 0, wz: 0 }; this.sql.exec('UPDATE players SET wk = ?, wp = ?, wz = ? WHERE id = ?', k, W(o).wp + W(r).wp, Math.max(W(o).wz, W(r).wz), to); this.sql.exec('UPDATE champs SET id = ? WHERE id = ?', to, from); this.sql.exec('UPDATE OR IGNORE cheers SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM cheers WHERE id = ?', from); }
       for (const T of ['gifts', 'notes']) for (const c of ['dest', 'src']) this.sql.exec(`UPDATE ${T} SET ${c} = ? WHERE ${c} = ?`, to, from); this.sql.exec('UPDATE OR IGNORE bricks SET id = ? WHERE id = ?', to, from); if (this.v === 1) { this.sql.exec('UPDATE OR IGNORE voted SET id = ? WHERE id = ?', to, from); this.sql.exec('DELETE FROM voted WHERE id = ?', from); } this.sql.exec('DELETE FROM players WHERE id = ?', from); await this.hub().swap(from, to);
       const q = this.row(to); this.all({ t: 'gone', id: from }); if (q.pt) this.all({ t: 'score', id: to, n: q.n, pt: q.pt, sv: q.sv, wk: q.wk, wp: q.wp, wz: q.wz }); if (h) this.all({ t: 'house', id: to, n: q.n, h }); this.mine(to, (w, b) => { this.me(w, b, q); this.send(w, { t: 'back' }); }); this.news(); this.send(ws, { t: 'handed', n: q.n, o: o.n }); return;
     }
