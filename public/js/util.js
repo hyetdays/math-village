@@ -183,6 +183,7 @@ MV.sfx = name => {
   if (name === 'ok') [659, 784, 988, 1319].forEach((f, i) => tone(f, i * .09, .5, .11));
   if (name === 'no') [330, 262].forEach((f, i) => tone(f, i * .16, .35, .1, 'sine'));
   if (name === 'door') [1047, 1319].forEach((f, i) => tone(f, i * .12, .7, .07, 'sine'));
+  if (name === 'gem') [1568, 2093, 2637].forEach((f, i) => tone(f, i * .08, .5, .022, 'sine'));
   if (name === 'pop') tone(720, 0, .09, .06, 'sine');
   if (name === 'buy') [988, 1319].forEach((f, i) => tone(f, i * .07, .3, .09, 'square'));
   if (name === 'page') {
