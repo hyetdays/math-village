@@ -9,7 +9,7 @@ let G = null, stamp = 0, told = false;
 
 const ago = t => { const d = Date.now() + MV.clockGap - t, m = Math.floor(d / 6e4), K = v => new Date(v + 324e5), day = v => Math.floor((v + 324e5) / 864e5), n = day(Date.now() + MV.clockGap) - day(t), q = K(t); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : n < 1 ? `${Math.floor(m / 60)}시간 전` : n < 2 ? '어제' : `${q.getUTCFullYear() !== K(Date.now()).getUTCFullYear() ? `${q.getUTCFullYear()}년 ` : ''}${q.getUTCMonth() + 1}월 ${q.getUTCDate()}일`; };
 /* 쓴 사람의 얼굴 그림. 한 번에 하나씩 그려서 화면이 멈추지 않게 합니다. */
-const faces = []; let faceT = 0; const face = (img, look) => { faces.push([img, look]); if (!faceT) faceT = setTimeout(paint, 60); }, paint = () => { const f = faces.shift(); faceT = 0; if (!f) return; if (f[0].isConnected) f[0].src = MV.shot('face' + JSON.stringify(f[1]), () => new MV.Avatar(f[1]).root, 200, 200, .16); if (faces.length) faceT = setTimeout(paint, 20); };
+const face = (img, look) => MV.face(img, look);
 
 MV.guestbook = (id, n) => { G = { id, n, me: id === net.id, l: null, more: false, all: 0, wait: false }; $('gb-in').value = ''; ui.show('guest'); draw(); if (!net.notes(id)) { G.off = true; draw(); } };
 STAMP.forEach(([n, d, c], i) => { const b = el('button'); b.type = 'button'; b.innerHTML = svg(n, d, c); b.setAttribute('aria-label', `${n} 도장`); b.onclick = () => { stamp = i; draw(true); MV.sfx('pop'); }; $('gb-st').append(b); });
