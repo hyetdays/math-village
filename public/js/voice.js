@@ -5,10 +5,10 @@ const MV = window.MV, key = t => String(t || '').replace(/[\s.,!?~…]/g, ''), l
 /* 글자마다 [높이(반음), 길이(초), 끝에서 미끄러지는 반음, 떨림] */
 const TUNE = {
   '안녕!': [[0, .11], [7, .26, 3]], '반가워!': [[2, .1], [5, .1], [10, .26, 2]], '고마워!': [[5, .12], [9, .12], [7, .3, 0, 1]], '잘 가!': [[9, .14], [4, .36, -2, 1]],
-  '같이 풀자!': [[0, .1], [0, .1], [7, .11], [12, .24, 2]], '정답!': [[7, .1], [16, .34]], '음…': [[-7, .5, 3, 1]], '힌트 줘!': [[2, .11], [2, .11], [6, .28, 6]],
-  '최고야!': [[7, .1], [12, .1], [16, .3, 0, 1]], '축하해!': [[7, .1], [11, .1], [14, .1], [19, .26]], '좋아!': [[5, .1], [12, .22, 2]], '새해 복 많이 받아!': [[0, .11], [4, .11], [7, .16], [4, .1], [5, .1], [9, .12], [14, .3, 0, 1]],
+  '같이 풀자!': [[0, .1], [0, .1], [7, .11], [12, .24, 2]], '정답!': [[5, .1], [12, .34]], '음…': [[-4, .5, 3, 1]], '힌트 줘!': [[2, .11], [2, .11], [6, .28, 6]],
+  '최고야!': [[4, .1], [7, .1], [12, .3, 0, 1]], '축하해!': [[4, .11], [7, .11], [12, .28, 2]], '좋아!': [[5, .1], [12, .22, 2]], '새해 복 많이 받아!': [[0, .11], [4, .11], [7, .16], [4, .1], [5, .1], [9, .12], [12, .3, 0, 1]],
 };
-const at = Object.fromEntries(Object.entries(TUNE).map(([k, v]) => [key(k), v])), BASE = [74, 78, 71, 81, 76, 69, 79], who = look => { const s = Math.max(0, Math.floor(look?.sp || 0)); return { b: BASE[(s * 5 + 1) % BASE.length], w: (s * 3 + Math.floor(s / 5)) % 3 }; };
+const at = Object.fromEntries(Object.entries(TUNE).map(([k, v]) => [key(k), v])), BASE = [68, 72, 66, 74, 70, 64, 73], who = look => { const s = Math.max(0, Math.floor(look?.sp || 0)); return { b: BASE[(s * 5 + 1) % BASE.length], w: (s * 3 + Math.floor(s / 5)) % 3 }; };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 /* 소리결. o: 소리 내는 곳, out: 나가는 곳, t: 시작, d: 길이, f·g: 시작과 끝 높이, w: 동물마다 다른 0~2 */
 const STYLE = {
@@ -35,6 +35,6 @@ MV.chirp = (ac, out, t, text, look, style = 'pop') => { const l = at[key(text)],
 /* text: 말한 글, look: 말한 캐릭터, far: 떨어진 거리(멀수록 작게), id: 같은 사람이 연달아 누를 때 겹치지 않게. 인사말이면 참 */
 MV.voice = (text, look, far = 0, id = 'me') => {
   const ac = MV.audio(); if (!at[key(text)] || !ac || MV.muted() || document.hidden || far > 26) return false; const now = performance.now(); if (now - (last.get(id) || -9e9) < 450 || live > 4 || ac.state !== 'running') return true; if (last.size > 60) last.clear(); last.set(id, now);
-  const g = ac.createGain(), t = ac.currentTime + .02; g.gain.value = .17 * Math.max(.12, 1 - Math.max(0, far - 4) / 24); g.connect(ac.destination); live++; const end = MV.chirp(ac, g, t, text, look); setTimeout(() => { live--; g.disconnect(); }, (end - t) * 1000 + 300); return true;
+  const g = ac.createGain(), t = ac.currentTime + .02; g.gain.value = .2 * Math.max(.12, 1 - Math.max(0, far - 4) / 24); g.connect(ac.destination); live++; const end = MV.chirp(ac, g, t, text, look); setTimeout(() => { live--; g.disconnect(); }, (end - t) * 1000 + 300); return true;
 };
 })();
