@@ -14,7 +14,7 @@ import { DARE, same } from './dare.js';
 import { WORK } from './work.js';
 import { WEAR, sells, closet } from './wear.js';
 import { POLL, chosen } from './poll.js';
-import { FISH, BAIT, FULL, BITE, pickFish, sizeOf, baitQuiz } from './fish.js';
+import { FISH, BAIT, FULL, BITE, pickFish, sizeOf, baitQuiz, HOOK } from './fish.js';
 import { POINTS, EXTRA, FUN_DAY, CALL_DAY, PEN_DAY, FUN_MIN, LUCK, DAY_MAX, POTS, THIRST, SNACKS, PLOTS, ISLES, START, isleOf, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, GONE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
 
 const REST = 18e5;   // 나간 지 30분이 안 되어 돌아온 사람은 관리자에게 다시 알리지 않습니다
@@ -420,12 +420,14 @@ export class Village extends DurableObject {
     /* 낚시: 배 위에서만. quiz 미끼 문제 받기, ans 답하기, cast 던지기(미끼 하나), stop 거두기(물기 전이면 미끼를 돌려받음), pull 당기기. 무엇이 언제 무는지는 던질 때 여기서 정하고, 잡힌 뒤에야 알려 줍니다 */
     if (m.t === 'fish') {
       const r = this.row(a.id); if (!r || !a.p || a.p.s !== 's') return; const o = JSON.parse(r.fh || '{}'), save = () => this.sql.exec('UPDATE players SET fh = ? WHERE id = ?', JSON.stringify(o), a.id), say = x => this.send(ws, { t: 'fish', b: o.b, ...x }); o.b = int(o.b, 0, FULL); o.n ||= {}; o.m ||= {};
-      if (m.w === 'quiz') { if (o.b >= FULL) return say({ w: 'full' }); const q = baitQuiz(Math.random); a.bq = q.a; this.keep(ws, a); return say({ w: 'quiz', q: q.q, l: q.l }); }
-      if (m.w === 'ans') { const q = a.bq; if (!q) return; delete a.bq; this.keep(ws, a); const ok = m.v === q ? 1 : 0; if (ok) { o.b = Math.min(FULL, o.b + BAIT); save(); } return say({ w: 'ans', ok, a: q }); }
-      if (m.w === 'cast') { if (a.fi && now < a.fi.u) o.b++; if (o.b < 1) { delete a.fi; this.keep(ws, a); return say({ w: 'none' }); } o.b--; save(); const ms = Math.round(BITE.from + Math.random() * (BITE.to - BITE.from)), s = pickFish(Math.random()); a.fi = { u: now + ms, s, c: sizeOf(s, Math.random()) }; this.keep(ws, a); return say({ w: 'wait', ms }); }
-      const f = a.fi; delete a.fi; this.keep(ws, a);
-      if (m.w === 'stop') { if (f && now < f.u) { o.b = Math.min(FULL, o.b + 1); save(); } return say({ w: 'stop' }); }
-      if (m.w === 'pull') { if (!f || now < f.u - 500 || now > f.u + BITE.open + 3000) return say({ w: 'miss' }); const fresh = !o.n[f.s], best = !fresh && f.c > (o.m[f.s] || 0); o.n[f.s] = (o.n[f.s] || 0) + 1; o.m[f.s] = Math.max(o.m[f.s] || 0, f.c); save(); r.fh = JSON.stringify(o); const p = this.add(r, FISH[f.s].p, now); this.mine(a.id, (w, b) => this.me(w, b, r)); say({ w: 'got', s: f.s, c: f.c, p, fresh: fresh ? 1 : 0, best: best ? 1 : 0 }); }
+      if (m.w === 'quiz') { if (o.b >= FULL) return say({ w: 'full' }); const lv = int(m.lv, 0, 2), q = baitQuiz(Math.random, lv); a.bq = q.a; a.bl = lv; this.keep(ws, a); return say({ w: 'quiz', q: q.q, l: q.l, lv }); }
+      if (m.w === 'ans') { const q = a.bq, lv = a.bl || 0; if (!q) return; delete a.bq; delete a.bl; this.keep(ws, a); const ok = m.v === q ? 1 : 0; if (ok) { o.b = Math.min(FULL, o.b + BAIT[lv]); save(); } return say({ w: 'ans', ok, a: q, lv }); }
+      if (m.w === 'cast') { const n = HOOK.includes(m.n) ? m.n : 1; if (a.fi && now < a.fi.u) o.b = Math.min(FULL, o.b + (a.fi.n || 1)); if (o.b < n) { delete a.fi; this.keep(ws, a); return say({ w: 'none' }); } o.b -= n; save(); const ms = Math.round(BITE.from + Math.random() * (BITE.to - BITE.from)), s = this.env.TEST_FISH ? +this.env.TEST_FISH : pickFish(Math.random(), n); a.fi = { u: now + ms, s, c: sizeOf(s, Math.random(), n), n }; this.keep(ws, a); return say({ w: 'wait', ms }); }
+      /* 보호 동물은 놓아줄 때 점수를 받습니다 */
+      if (m.w === 'free') { const s = a.fr; if (!s) return; delete a.fr; this.keep(ws, a); const p = this.add(r, FISH[s].p, now); this.mine(a.id, (w, b) => this.me(w, b, r)); return say({ w: 'free', s, p }); }
+      const f = a.fi; delete a.fi; delete a.fr; this.keep(ws, a);
+      if (m.w === 'stop') { if (f && now < f.u) { o.b = Math.min(FULL, o.b + (f.n || 1)); save(); } return say({ w: 'stop' }); }
+      if (m.w === 'pull') { if (!f || now < f.u - 500 || now > f.u + BITE.open + 3000) return say({ w: 'miss' }); const fresh = !o.n[f.s], best = !fresh && f.c > (o.m[f.s] || 0); o.n[f.s] = (o.n[f.s] || 0) + 1; o.m[f.s] = Math.max(o.m[f.s] || 0, f.c); save(); r.fh = JSON.stringify(o); const kind = FISH[f.s].k ? 1 : 0; if (kind) { a.fr = f.s; this.keep(ws, a); } const p = kind ? 0 : this.add(r, FISH[f.s].p, now); this.mine(a.id, (w, b) => this.me(w, b, r)); say({ w: 'got', s: f.s, c: f.c, p, free: kind, fresh: fresh ? 1 : 0, best: best ? 1 : 0 }); }
       return;
     }
     if (m.t === 'dare') return this.dare(ws, a, m, now);
@@ -447,7 +449,7 @@ export class Village extends DurableObject {
       if (o) { h.hs = [...new Set([...(o.hs || [o.k]), h.k])].sort((x, y) => x - y); for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else { h.t = now; h.hs = [h.k]; }
       if (!(o && (o.hs || [o.k]).includes(h.k)) && (GONE.includes(h.k) || !onSale(h.k, this.month(now), HOUSE_SALE))) return no('season');
       /* 동물 친구는 여기서 늘지 않습니다(입양은 adopt). 이름만 바꿀 수 있고, 쉬는 중이거나 이름을 모르는 예전 게임이면 있던 이름을 지킵니다 */
-      for (const id in h.own) if (isPet(id)) { if (!o?.own[id]) { delete h.own[id]; delete h.pets?.[id]; for (const p of ['put', 'put2']) h[p] = h[p].filter(x => x[0] !== id); continue; } h.own[id] = o.own[id]; const was = o.pets?.[id] || { n: '', d: 0 }, name = h.pets?.[id]?.n, l = h.pets?.[id]?.l || was.l; (h.pets ||= {})[id] = { n: r.mu > now || !m.h.pets || !name ? was.n : name, d: was.d, ...(l?.some(Boolean) ? { l } : {}) }; }
+      for (const id in h.own) if (isPet(id)) { if (!o?.own[id]) { delete h.own[id]; delete h.pets?.[id]; for (const p of ['put', 'put2']) h[p] = h[p].filter(x => x[0] !== id); continue; } h.own[id] = o.own[id]; const was = o.pets?.[id] || { n: '', d: 0 }, name = h.pets?.[id]?.n, l = h.pets?.[id]?.l || was.l, w = h.pets?.[id]?.w ?? was.w; (h.pets ||= {})[id] = { n: r.mu > now || !m.h.pets || !name ? was.n : name, d: was.d, ...(l?.some(Boolean) ? { l } : {}), ...(w ? { w } : {}) }; }
       if (h.pets && !Object.keys(h.pets).length) delete h.pets; if (h.pal && (!h.own[h.pal] || stock(h, h.pal) < 1)) delete h.pal;
       /* 계절 상품은 파는 달에만 새로 살 수 있습니다. 이미 가진 것은 그대로 둡니다. */
       for (const id in h.own) if (h.own[id] > (o?.own[id] || 0) && !onSale(id, this.month(now))) return no('season');

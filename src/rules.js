@@ -42,7 +42,7 @@ export const MAX_PUT = 60;
 /* 초호화 저택: 한 층에 놓을 수 있는 소품이 더 많습니다 */
 export const LUX = [22, 23, 24, 30, 31], LUX_PUT = 100;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '80';
+export const VERSION = '81';
 /* 섬 하나에 공터 8곳(1~200번), 1번 섬에는 8곳 더(201~208번). 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, ADDED = 8, PLOTS = PER * ISLES + ADDED;
 export const isleOf = p => p > PER * ISLES ? 1 : Math.ceil(p / PER), lotsTo = n => n * PER + ADDED;
@@ -59,12 +59,14 @@ export const FACE = [20, 16, 12, 24, 21, CLOTH.length, HAIR.length, DYES.length]
 
 /* 집 안을 겉모습과 어울리게(st). 적혀 있지 않은 예전 집은 아직 아무것도 꾸미지 않았을 때만 켭니다. items.js의 MV.roomOn과 같습니다 */
 export const roomOn = h => h.st === undefined || h.st === null ? +!((h.put || []).length || (h.put2 || []).length || (h.wp || 'w0') !== 'w0' || (h.fl || 'f0') !== 'f0' || (h.wp2 || 'w0') !== 'w0' || (h.fl2 || 'f0') !== 'f0') : h.st ? 1 : 0;
+/* 혼자 산책하는 친구의 기록 [섬, 떠난 때(초), x, z]. 자리는 없을 수 있고, 0이면 지웁니다. 걷는 길은 게임(client/outing.js)이 계산합니다 */
+const outing = w => w === 0 ? 0 : Array.isArray(w) && int(w[0], 0, ISLES) ? [int(w[0], 1, ISLES), int(w[1], 0, 1e10), ...(w.length > 3 ? [num(w[2], -70, 70), num(w[3], -70, 70)] : [])] : undefined;
 /* 집 자료 다듬기. 가지고 있는 것보다 많이 놓을 수 없습니다. */
 export const cleanHome = h => {
   if (!h || typeof h !== 'object') return null; const own = {}, left = {}, top = HOUSES.length - 1, k = int(h.k, 0, top), hs = [...new Set([...(Array.isArray(h.hs) ? h.hs.slice(0, 50).map(v => int(v, 0, top)) : []), k])].sort((a, b) => a - b);
   for (const [id, n] of Object.entries(h.own && typeof h.own === 'object' ? h.own : {})) if ((Object.hasOwn(PRICES, id) || isPet(id)) && int(n, 0, 99)) left[id] = own[id] = int(n, 0, 99);
   /* 동물 친구의 이름(n)과 가족이 된 날(d), 모습(l: 털 색, 장식, 장식 색). pal: 지금 데리고 다니는 친구(집에 놓이지 않은 친구 가운데 하나) */
-  const pets = {}; for (const id in own) if (isPet(id)) { const p = Object(h.pets && typeof h.pets === 'object' && Object.hasOwn(h.pets, id) ? h.pets[id] : null); pets[id] = { n: text(p.n, 8), d: int(p.d, 0, 1e6), ...(Array.isArray(p.l) ? { l: petLook(p.l) } : {}) }; }
+  const pets = {}; for (const id in own) if (isPet(id)) { const p = Object(h.pets && typeof h.pets === 'object' && Object.hasOwn(h.pets, id) ? h.pets[id] : null); pets[id] = { n: text(p.n, 8), d: int(p.d, 0, 1e6), ...(Array.isArray(p.l) ? { l: petLook(p.l) } : {}), ...(outing(p.w) !== undefined ? { w: outing(p.w) } : {}) }; }
   const list = l => { const put = []; for (const p of Array.isArray(l) ? l.slice(0, LUX.includes(k) ? LUX_PUT : MAX_PUT) : []) if (Array.isArray(p) && !/^[wf]\d+$/.test(p[0]) && left[p[0]] > 0) { left[p[0]]--; put.push([p[0], num(p[1], -8, 8), num(p[2], -6, 6), int(p[3], 0, 3)]); } return put; };
   const put = list(h.put), put2 = UP.includes(k) ? list(h.put2) : [];
   const paper = (v, c) => v === c + '0' || (typeof v === 'string' && v[0] === c && own[v]) ? v : c + '0';
