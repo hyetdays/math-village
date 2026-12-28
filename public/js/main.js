@@ -48,7 +48,7 @@ const onPeers = list => {
     const s = JSON.stringify(d.look); if (s !== o.lookSig) { o.lookSig = s; o.avatar.set(d.look); }
     if (o.zid !== d.s || Math.hypot(o.x - d.x, o.z - d.z) > 7) { o.x = d.x; o.z = d.z; o.ry = d.r; } if (o.zid !== d.s) { o.zid = d.s; o.avatar.root.removeFromParent(); }
     o.d = d; o.avatar.hold(d.cup); o.avatar.carry(d.bk, d.rd);
-    if (d.say?.id !== o.sayId) { o.sayId = d.say?.id; if (d.say) { o.tag.say(d.say.t); if (d.say.e) o.avatar.emote(d.say.e); clearTimeout(o.sayT); o.sayT = setTimeout(() => o.tag.say(''), 6000); if (d.s === me.zone.id && !MV.voice?.(d.say.t, d.look, Math.hypot(d.x - me.x, d.z - me.z), p.key)) MV.sfx('pop'); } }
+    if (d.say?.id !== o.sayId) { o.sayId = d.say?.id; if (d.say) { o.tag.say(d.say.t); if (d.say.e) o.avatar.emote(d.say.e); clearTimeout(o.sayT); o.sayT = setTimeout(() => o.tag.say(''), 6000); if (d.s === me.zone.id) MV.heard?.(p.by, d.n, d.look, d.say.t); if (d.s === me.zone.id && !MV.voice?.(d.say.t, d.look, Math.hypot(d.x - me.x, d.z - me.z), p.key)) MV.sfx('pop'); } }
   }
   others.forEach((o, k) => { if (!seen.has(k)) { o.avatar.dispose(); o.tag.d.remove(); others.delete(k); } }); ui.people(list);
 };
@@ -248,7 +248,7 @@ const onMoved = () => { popAt = 0; near = undefined; me.avatar.emote('jump'); MV
 const onHomes = m => { village.setHomes(m, popAt); if (me.zone.sea) sea.setHomes(m); ui.isleList?.(); fullHere(); if (me.zone.plot && mode === 'play') { const z = room(me.zone.id); if (!z && me.zone.floor === 2 && net.homes.has(me.zone.plot)) go('h' + me.zone.plot); else if (!z) { go('v'); ui.toast('이 집은 다른 곳으로 이사했어요. 섬 지도에서 찾아보세요', 5000); } else { $('where').textContent = z.name; mineHere(); } } near = undefined; ui.money(); };
 
 /* ---------- 말하기, 보상 ---------- */
-let sayN = 0, sayT; const speak = (t, e) => { if (MV.hush?.()) return; t = MV.veil?.(t.slice(0, 40)) ?? t; me.tag.say(t); MV.voice?.(t, me.avatar.look); if (e) me.avatar.emote(e); net.send({ say: { id: `${Date.now().toString(36)}${sayN++}`, t: t.slice(0, 40), e } }); clearTimeout(sayT); sayT = setTimeout(() => { me.tag.say(''); net.send({ say: null }); }, 6000); };
+let sayN = 0, sayT; const speak = (t, e) => { if (MV.hush?.()) return; t = MV.veil?.(t.slice(0, 40)) ?? t; me.tag.say(t); MV.heard?.(net.id, net.me.n, me.avatar.look, t); MV.voice?.(t, me.avatar.look); if (e) me.avatar.emote(e); net.send({ say: { id: `${Date.now().toString(36)}${sayN++}`, t: t.slice(0, 40), e } }); clearTimeout(sayT); sayT = setTimeout(() => { me.tag.say(''); net.send({ say: null }); }, 6000); };
 /* 손에 간식 들기 */
 const treat = id => { me.avatar.hold(id); me.cup = id; net.send({ cup: id }); };
 /* 머리 위로 떠오르는 점수 */

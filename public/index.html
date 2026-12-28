@@ -212,6 +212,11 @@
   <p id="pl-m" role="status"></p>
   <div class="btns" id="pl-b"><button type="button" id="pl-go" class="main">투표하기</button><button type="button" id="pl-no" class="plain">나중에 할게요</button></div>
   <p id="pl-tip" class="tip"></p></div></section>
+<section id="log" class="cover" role="dialog" aria-modal="true" aria-labelledby="lg-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
+  <h2 id="lg-h">지난 대화</h2><p id="lg-s">내가 들어와 있을 때 같은 곳에서 나눈 말이에요</p>
+  <ol id="lg" tabindex="0" aria-label="지난 대화"></ol>
+  <form id="lg-f"><input id="lg-in" maxlength="40" placeholder="하고 싶은 말" autocomplete="off" enterkeyhint="send" aria-label="하고 싶은 말"><button class="main">말하기</button></form>
+  <p id="lg-tip"><span>이 기기에만 남고, 30일이 지나면 지워져요</span><button type="button" id="lg-del">모두 지우기</button></p></div></section>
 <section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><div id="pp-x"><button id="tw-open" type="button" class="plain" hidden>다른 마을 보기</button><button id="cs-open" type="button" class="plain" hidden></button><button id="rg-open" type="button" class="plain" hidden>입장 알림 켜기</button></div><ul id="pp"></ul></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
@@ -309,6 +314,7 @@
 <script src="/js/wear-ui.js"></script>
 <script src="/js/poll.js"></script>
 <script src="/js/voice.js"></script>
+<script src="/js/log.js"></script>
 <script src="/js/back.js"></script>
 <script src="/js/gfx.js"></script>
 <script src="/js/ring.js"></script>
