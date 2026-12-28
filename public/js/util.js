@@ -189,6 +189,7 @@ MV.sfx = name => {
     const n = ac.sampleRate * .16, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(i / n * Math.PI) ** 2;
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .7; g.gain.value = .16; s.connect(f).connect(g).connect(ac.destination); s.start();
   }
+  if (name === 'dash') { tone(190 + Math.random() * 60, 0, .045, .05, 'sine'); tone(170 + Math.random() * 50, .07, .04, .035, 'sine'); }
   if (name === 'step') tone(150 + Math.random() * 40, 0, .05, .028, 'sine');
 };
 })();

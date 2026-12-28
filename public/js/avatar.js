@@ -163,12 +163,14 @@ class Avatar {
     this.t += dt; if (this.side && !this.isDown) this.pick(); this.isDown = false; if (this.cup) this.cup.visible = !this.can;
     if (this.cup && (this.emo === 'dance' || this.emo === 'drum' || this.emo === 'strum' || this.prop)) this.down();   // 두 손으로 하는 몸짓
     const run = Math.min(1, speed / 3); this.pose = lerp(this.pose, run, 1 - Math.exp(-dt * 12)); this.sitK = lerp(this.sitK, sit ? 1 : 0, 1 - Math.exp(-dt * 10));
-    this.phase += dt * (3.6 + speed * 2.1) * (run > .05 ? 1 : 0);
+    /* 우다다 달리기: 빠르면 몸을 앞으로 숙이고 발을 훨씬 빨리 구릅니다 */
+    const dash = this.dash = lerp(this.dash || 0, sit ? 0 : Math.min(1, Math.max(0, (speed - 7) / 1.8)), 1 - Math.exp(-dt * 10));
+    this.phase += dt * (3.6 + speed * 2.1 + dash * 8) * (run > .05 ? 1 : 0);
     const s = Math.sin(this.phase), k = this.pose, st = this.sitK;
-    this.legL.rotation.x = lerp(s * .95 * k, -1.45, st); this.legR.rotation.x = lerp(-s * .95 * k, -1.45, st);
-    this.armL.rotation.x = -s * .8 * k; this.armR.rotation.x = s * .8 * k;
-    this.armL.rotation.z = -.34 - k * .1; this.armR.rotation.z = .34 + k * .1;
-    let y = Math.abs(Math.cos(this.phase)) * .07 * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = 0, spin = 0, sway = 0, bend = 0, bendR = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
+    { const w = .95 + dash * .4; this.legL.rotation.x = lerp(s * w * k, -1.45, st); this.legR.rotation.x = lerp(-s * w * k, -1.45, st); }
+    this.armL.rotation.x = -s * (.8 + dash * .75) * k; this.armR.rotation.x = s * (.8 + dash * .75) * k;
+    this.armL.rotation.z = -.34 - k * .1 - dash * .22; this.armR.rotation.z = .34 + k * .1 + dash * .22;
+    let y = Math.abs(Math.cos(this.phase)) * (.07 + dash * .06) * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = dash * .24, spin = 0, sway = s * .05 * dash, bend = 0, bendR = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
     if (this.held) { this.armR.rotation.x = -1.25 + s * .08 * k; this.armR.rotation.z = -.12; }
     this.readK = lerp(this.readK, this.reading ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.book) { this.armL.rotation.x = -1.3; this.armL.rotation.z = .42; if (!this.held) { this.armR.rotation.x = -1.3; this.armR.rotation.z = -.42; } }
@@ -200,7 +202,7 @@ class Avatar {
     }
     this.legL.rotation.x -= bend; this.legR.rotation.x -= bendR; this.trunk.rotation.y = spin; this.trunk.rotation.z = sway;
     this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st) + bow; if (this.skirt) this.skirt.scale.set(1 + .04 * st, 1 - .34 * st, 1 + .22 * st);   // 앉으면 치마가 무릎 위로 퍼집니다
-    this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 + this.readK * .2;
+    this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 - dash * .16 + this.readK * .2;
     this.blink -= dt; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3.6;
     this.eyes.scale.y = this.blink < .13 ? .12 : 1;
   }
