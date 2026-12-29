@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '82', fresh = v => {
+let due = false; const VER = '83', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -28,7 +28,7 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { me.n =
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} }; if (!me.code) { me.code = newCode(); keep(); }
 
 let said = '', boss = '', hush = false;   // 관리자 코드는 기기에 저장하지 않고, 연결이 끊겼다 이어질 때만 다시 씁니다
-const net = MV.net = { me, server: true, id: null, state: 'wait', admin: false, town: null, mute: 0, cases: [], wet: [], vi: 0, finds: new Map(), peers: [], rows: [], wrows: [], week: { w: 0, c: null }, won: new Map(), homes: new Map(), why: '' };
+const net = MV.net = { me, ver: VER, server: true, id: null, state: 'wait', admin: false, town: null, mute: 0, cases: [], wet: [], vi: 0, finds: new Map(), peers: [], rows: [], wrows: [], week: { w: 0, c: null }, won: new Map(), homes: new Map(), why: '' };
 let ws = null, up = false, cb = {}, entered = false, tries = 0, pres = {}, out = null, outT = 0, folk = new Map(), scores = new Map(), houses = new Map(), key = null, full = false, twin = '', seenAt = 0;
 const tell = m => { if (ws?.readyState === 1) { ws.send(JSON.stringify(m)); if (m.t !== 'p') check(5000); return true; } return false; };
 /* 전화기가 쉬거나 와이파이가 바뀌면 연결이 소리 없이 끊길 수 있습니다. 물어봐도 답이 없으면 끊긴 것으로 보고 새로 잇습니다. */

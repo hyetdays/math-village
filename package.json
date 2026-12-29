@@ -2,6 +2,6 @@
   "name": "math-village",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node test/check.mjs && node test/words.mjs && node test/problems.mjs" },
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node test/check.mjs && node test/words.mjs && node test/problems.mjs && node test/tales.mjs" },
   "devDependencies": { "wrangler": "^4" }
 }
