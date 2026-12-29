@@ -180,7 +180,7 @@
 <section id="hello" class="cover" role="dialog" aria-modal="true" aria-labelledby="hl-h" aria-describedby="hl-p" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><img id="hl-pic" alt=""><h2 id="hl-h">어서 오세요!</h2>
   <p id="hl-p">수학 마을은 처음이죠?<br>어떻게 노는지 그림으로 먼저 볼까요?</p><div class="btns"><button type="button" id="hl-yes" class="main" data-first="1">놀이 방법 볼래요</button><button type="button" id="hl-no" class="plain">바로 놀래요</button></div>
   <p class="tip">나중에 오른쪽 위 ‘더 보기’의 ‘놀이 방법’에서 언제든 볼 수 있어요.</p></div></section>
-<section id="twin" role="dialog" aria-modal="true" aria-labelledby="tw-h" aria-describedby="tw-p" hidden><div class="ticket"><h2 id="tw-h">다른 화면에서 들어왔어요</h2>
+<section id="twin" role="dialog" aria-modal="true" aria-labelledby="twn-h" aria-describedby="tw-p" hidden><div class="ticket"><h2 id="twn-h">다른 화면에서 들어왔어요</h2>
   <p id="tw-p">같은 캐릭터는 한 번에 한 곳에서만 놀 수 있어요. 그래서 마지막에 들어간 화면만 남겨 두었어요. 점수와 집은 그대로예요.</p><div class="btns"><button type="button" id="tw-go" class="main">여기서 계속하기</button></div></div></section>
 <section id="champ" class="cover" role="dialog" aria-modal="true" aria-labelledby="ch-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
   <div id="ch-top"><p id="ch-k"></p><img id="ch-pic" alt=""><h2 id="ch-h"></h2><p id="ch-w"></p><p id="ch-c"></p></div>
@@ -226,6 +226,10 @@
 <section id="fishes" class="cover" role="dialog" aria-modal="true" aria-labelledby="fh-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><h2 id="fh-h">물고기 도감</h2><p id="fh-s"></p><ul id="fh"></ul></div></section>
 <section id="tales" class="cover" role="dialog" aria-modal="true" aria-labelledby="tl-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><h2 id="tl-h">수학자 이야기</h2><p id="tl-s"></p><ul id="tl"></ul></div></section>
 <section id="tale" class="cover" role="dialog" aria-modal="true" aria-labelledby="ta-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><p id="ta-k"></p><h2 id="ta-h"></h2><div id="ta"></div><div class="btns" id="ta-b"><button type="button" id="ta-next" class="main">다음 이야기</button><button type="button" id="ta-list" class="plain">책장으로</button></div></div></section>
+<section id="plant" class="cover" role="dialog" aria-modal="true" aria-labelledby="gh-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
+  <h2 id="gh-h"></h2><p id="gh-q"></p><div id="gh-pic"></div><p id="gh-t" role="status"></p><div id="gh-b"></div><p id="gh-m"></p></div></section>
+<section id="bloom" class="cover" role="dialog" aria-modal="true" aria-labelledby="bl-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
+  <h2 id="bl-h"></h2><p id="bl-s"></p><div id="bl-bar" role="img"><i></i></div><p id="bl-c"></p><div id="bl-b"></div><h3 id="bl-w"></h3><p id="bl-l"></p></div></section>
 <section id="people" class="cover" role="dialog" aria-modal="true" aria-labelledby="pp-h" hidden><div class="ticket"><header><div><h2 id="pp-h">함께 있는 사람</h2><span id="pp-s"></span></div><button class="x" aria-label="닫기">닫기</button></header><div id="pp-x"><button id="tw-open" type="button" class="plain" hidden>다른 마을 보기</button><button id="cs-open" type="button" class="plain" hidden></button><button id="rg-open" type="button" class="plain" hidden>입장 알림 켜기</button></div><ul id="pp"></ul></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
@@ -265,6 +269,7 @@
 <script src="/js/table.js"></script>
 <script src="/js/cozy.js"></script>
 <script src="/js/workrooms.js"></script>
+<script src="/js/garden.js"></script>
 <script src="/js/pets.js"></script>
 <script src="/js/looks.js"></script>
 <script src="/js/pals.js"></script>
@@ -283,6 +288,7 @@
 <script src="/js/work-rule.js"></script>
 <script src="/js/poll-rule.js"></script>
 <script src="/js/fish-data.js"></script>
+<script src="/js/bloom-data.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/deco.js"></script>
@@ -329,6 +335,8 @@
 <script src="/js/fishing.js"></script>
 <script src="/js/outing.js"></script>
 <script src="/js/tales.js"></script>
+<script src="/js/plants.js"></script>
+<script src="/js/greenhouse.js"></script>
 <script src="/js/back.js"></script>
 <script src="/js/gfx.js"></script>
 <script src="/js/ring.js"></script>

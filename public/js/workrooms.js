@@ -45,12 +45,12 @@ MV.beaver = () => ROOM[1].keeper();
 /* 소품이 모두 방 안에 있고 겹치지 않는지 시험할 때 씁니다(test/workrooms.js) */
 MV.WORKROOM = ROOM;
 MV.buildWork = (n, opt) => {
-  const id = MV.design(n).id, R = ROOM[id], I = MV.WORKS[id], look = { ...R, key: `work${id}` }; ['wall', 'floor'].forEach(p => { MV.PAPER[`room/${p}/work${id}`] = R[p][0] === 'hanF1' ? MV.PAPER.hanF1 : R[p]; });
+  const id = MV.design(n).id, R = ROOM[id], I = MV.WORKS[id], [W, D] = R.size || [16, 11], look = { ...R, key: `work${id}` }; ['wall', 'floor'].forEach(p => { MV.PAPER[`room/${p}/work${id}`] = R[p][0] === 'hanF1' ? MV.PAPER.hanF1 : R[p]; });
   const seat = { x: 2.6, z: D / 2 - 1.0, r: 1.5, label: '함께 지은 사람들 보기', run: () => MV.crewOpen?.(id) };
-  const Z = MV.buildHome(0, opt, 1, { M: { room: [W, D] }, look, solids: [...(R.solids || []), { x0: 2.15, x1: 3.05, z0: D / 2 - .75, z1: D / 2 - .35 }], spots: [...(R.spots || []).map(q => ({ ...q })), seat], make: (k, room) => { R.make?.(k, room);
+  const Z = MV.buildHome(0, opt, 1, { M: { room: [W, D] }, wh: R.wh, look, solids: [...(R.solids || []), { x0: 2.15, x1: 3.05, z0: D / 2 - .75, z1: D / 2 - .35 }], spots: [...(R.spots || []).map(q => ({ ...q })), seat], make: (k, room) => { R.make?.(k, room);
     /* 문 옆의 이름판 */ k.add(cyl(.06, .08, 1.0, 8), wood, { x: 2.6, y: .5, z: D / 2 - .55 }); k.add(rbox(1.0, .66, .08, .04), wood, { x: 2.6, y: 1.12, z: D / 2 - .55, rx: -.35 }); k.add(rbox(.86, .52, .03, .02), gold, { x: 2.6, y: 1.13, z: D / 2 - .5, rx: -.35, top: goldT }); [-.13, 0, .13].forEach(y => k.add(new T.BoxGeometry(.6, .04, .02), wood, { x: 2.6, y: 1.14 + y, z: D / 2 - .475 - y * .36, rx: -.35 })); } });
   if (R.sign) { const m = MV.panel(MV.canvasTex(512, 100, (g, w, h) => { g.fillStyle = '#fff3d3'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `68px ${MV.TITLE}`; g.fillText(R.sign, w / 2, h * .54, w - 30); }), 2.5, .48, { y: 3.42, z: -D / 2 + .262 }); Z.scene.add(m); }
-  if (R.keeper) { const a = R.keeper(); a.root.position.set(0, .16, DESK - .85); Z.scene.add(a.root); Z.host = { avatar: a, x: 0, z: DESK - .85, ry: 0 }; }
+  if (R.keeper) { const a = R.keeper(), h = R.host || { x: 0, y: .16, z: DESK - .85, ry: 0 }; a.root.position.set(h.x, h.y || 0, h.z); Z.scene.add(a.root); Z.host = { ...h, avatar: a }; }
   Z.set({ id: '', n: '' }, { k: 0, wl: 0, rf: 0, st: 1, wp: 'w0', fl: 'f0', wp2: 'w0', fl2: 'f0', own: {}, pets: {}, put: R.put, put2: [] }); Object.assign(Z, { id: 'b' + n, plot: 0, hall: n, work: id, name: I.n, info: { n: I.n, act: '' } }); Z.light(new Date(Date.now() + MV.clockGap).getHours()); return Z;
 };
 })();
