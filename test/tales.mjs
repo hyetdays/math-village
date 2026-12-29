@@ -5,6 +5,8 @@ const { TALES, TALE_BRIDGES: B } = w.MV, bad = [], ok = (n, v) => { if (!v) bad.
 /* 모양 */
 TALES.forEach(q => { ok(`${q.id} 컷 수`, q.cuts.length === 6); ok(`${q.id} 사실 확인`, q.fact.length >= 2 && q.fact.every(([k, t]) => ['ok', 'old', 'no'].includes(k) && t.length > 10) && q.src.length >= 1); q.cuts.forEach((c, i) => { const s = c.a(); ok(`${q.id} ${i + 1}컷 그림`, !/NaN|undefined|null|Infinity/.test(s) && (s.match(/<g[ >]/g) || []).length === (s.match(/<\/g>/g) || []).length); c.b.forEach(([x, y, wd, t]) => ok(`${q.id} ${i + 1}컷 말풍선`, x > 5 && x < 95 && y >= 0 && y < 40 && wd <= 94 && t.length <= 70)); }); });
 ok('이야기 이름이 겹침', new Set(TALES.map(q => q.id)).size === TALES.length);
+/* ‘전해 오는 이야기’라고 적은 편은 그 장면에도 표시가 있는지. 이름의 까닭(why)은 물음과 답이 짝인지 */
+TALES.forEach(q => { ok(`${q.id} 이름의 까닭`, !q.why || (q.why.length === 2 && q.why[0].endsWith('?') && q.why[1].length > 30)); }); { const o = Object.fromEntries(TALES.map(q => [q.id, q.cuts.map((c, i) => c.old ? i : -1).filter(i => i >= 0).join('')])); ok('전해 오는 장면', o.pythagoras === '12' && o.euclid === '234' && o.archimedes === '01234' && o.eratosthenes === '1' && o.descartes === '12' && o.gauss === '0123' && o.germain === '1' && !o.fibonacci && !o.hong && !o.euler); }
 /* 피타고라스: 3, 4, 5 */ ok('9 + 16', 3 ** 2 + 4 ** 2 === 5 ** 2 && 9 + 16 === 25); has('pythagoras', '9 + 16 = 25');
 /* 유클리드: 13권 */ ok('두루마리 13개', 5 + 4 + 3 + 1 === 13); has('euclid', '13권', '>13</text>');
 /* 아르키메데스: 정구십육각형의 둘레로 원주율을 가두기 */ { const n = 96, lo = n * Math.sin(Math.PI / n), hi = n * Math.tan(Math.PI / n); ok('원주율', 3 + 10 / 71 < lo && lo < Math.PI && Math.PI < hi && hi < 3 + 1 / 7 && 6 * 2 ** 4 === 96); has('archimedes', '3과 71분의 10', '3과 7분의 1', '96개'); }

@@ -217,6 +217,9 @@
   <ol id="lg" tabindex="0" aria-label="지난 대화"></ol>
   <form id="lg-f"><input id="lg-in" maxlength="40" placeholder="하고 싶은 말" autocomplete="off" enterkeyhint="send" aria-label="하고 싶은 말"><button class="main">말하기</button></form>
   <p id="lg-tip"><span>이 기기에만 남고, 30일이 지나면 지워져요</span><button type="button" id="lg-del">모두 지우기</button></p></div></section>
+<section id="purse" class="cover" role="dialog" aria-modal="true" aria-labelledby="pu-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
+  <h2 id="pu-h">지갑 내역</h2><p id="pu-s">모은 점수에서 어디에 얼마를 썼는지 보여 줘요</p><dl id="pu"></dl>
+  <details id="pu-d"><summary>산 소품 하나하나 보기</summary><ul id="pu-l"></ul></details></div></section>
 <section id="bait" class="cover" role="dialog" aria-modal="true" aria-labelledby="bt-q" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
   <p id="bt-k">미끼 얻기</p><div id="bt-v" role="group" aria-label="문제 고르기"></div><h2 id="bt-q"></h2><div id="bt-l"></div><p id="bt-m" role="status"></p>
   <div class="btns" id="bt-b" hidden><button type="button" id="bt-go" class="main">낚시하기</button><button type="button" id="bt-re" class="plain">한 문제 더</button></div><p id="bt-n"></p></div></section>
@@ -322,6 +325,7 @@
 <script src="/js/poll.js"></script>
 <script src="/js/voice.js"></script>
 <script src="/js/log.js"></script>
+<script src="/js/purse.js"></script>
 <script src="/js/fishing.js"></script>
 <script src="/js/outing.js"></script>
 <script src="/js/tales.js"></script>
