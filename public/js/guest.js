@@ -8,8 +8,6 @@ const SAY = ['집이 정말 예뻐요!', '놀러 왔다 가요!', '같이 문제
 let G = null, stamp = 0, told = false;
 
 const ago = t => { const d = Date.now() + MV.clockGap - t, m = Math.floor(d / 6e4), K = v => new Date(v + 324e5), day = v => Math.floor((v + 324e5) / 864e5), n = day(Date.now() + MV.clockGap) - day(t), q = K(t); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : n < 1 ? `${Math.floor(m / 60)}시간 전` : n < 2 ? '어제' : `${q.getUTCFullYear() !== K(Date.now()).getUTCFullYear() ? `${q.getUTCFullYear()}년 ` : ''}${q.getUTCMonth() + 1}월 ${q.getUTCDate()}일`; };
-/* 쓴 사람의 얼굴 그림. 한 번에 하나씩 그려서 화면이 멈추지 않게 합니다. */
-const face = (img, look) => MV.face(img, look);
 
 MV.guestbook = (id, n) => { G = { id, n, me: id === net.id, l: null, more: false, all: 0, wait: false }; $('gb-in').value = ''; ui.show('guest'); draw(); if (!net.notes(id)) { G.off = true; draw(); } };
 STAMP.forEach(([n, d, c], i) => { const b = el('button'); b.type = 'button'; b.innerHTML = svg(n, d, c); b.setAttribute('aria-label', `${n} 도장`); b.onclick = () => { stamp = i; draw(true); MV.sfx('pop'); }; $('gb-st').append(b); });
@@ -19,8 +17,8 @@ $('gb-in').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preve
 const draw = form => {
   if (!G || ui.busy() !== 'guest') return; $('gb-h').textContent = G.me ? '내 방명록' : `${G.n}네 방명록`; $('gb-s').textContent = G.off ? '서버와 다시 연결하고 있어요. 잠깐만 기다려 주세요' : !G.l ? '불러오는 중이에요' : G.all ? `글 ${G.all}개` : G.me ? '아직 글이 없어요' : '첫 번째 글을 남겨 보세요!'; $('gb-l').textContent = G.me ? '친구들에게 답글이나 인사를 남겨 보세요' : '하고 싶은 말을 남겨 보세요'; $('gb-say').hidden = G.me;
   [...$('gb-st').children].forEach((b, i) => b.setAttribute('aria-pressed', i === stamp)); $('gb-go').textContent = G.wait ? '남기는 중' : '남기기'; count(); if (form) return;
-  const u = $('gb'), l = G.l || [], seen = l.filter(o => !MV.hidden(o.src)), gone = l.length - seen.length; u.textContent = ''; faces.length = 0; $('gb-hid').hidden = !gone; $('gb-hid').textContent = `숨긴 사람의 글 ${gone}개는 보이지 않아요`; seen.forEach(o => {
-    const li = el('li'), pf = el('span', 'pf'), pic = el('img'), side = el('div', 'side'), t = el('div'), top = el('div', 'who'), s = STAMP[o.st], st = el('i'), host = o.src === G.id; pic.alt = ''; face(pic, o.look); top.append(el('b', '', o.n)); if (host) top.append(el('em', '', '집주인')); top.append(el('time', '', ago(o.t))); t.append(top, el('p', '', o.msg)); st.innerHTML = svg(`${s[0]} 도장`, s[1], s[2]); pf.append(pic); side.append(st); li.append(pf, t, side); if (host) li.className = 'host';
+  const u = $('gb'), l = G.l || [], seen = l.filter(o => !MV.hidden(o.src)), gone = l.length - seen.length; u.textContent = ''; $('gb-hid').hidden = !gone; $('gb-hid').textContent = `숨긴 사람의 글 ${gone}개는 보이지 않아요`; seen.forEach(o => {
+    const li = el('li'), pf = el('span', 'pf'), pic = el('img'), side = el('div', 'side'), t = el('div'), top = el('div', 'who'), s = STAMP[o.st], st = el('i'), host = o.src === G.id; pic.alt = ''; MV.face(pic, o.look); top.append(el('b', '', o.n)); if (host) top.append(el('em', '', '집주인')); top.append(el('time', '', ago(o.t))); t.append(top, el('p', '', o.msg)); st.innerHTML = svg(`${s[0]} 도장`, s[1], s[2]); pf.append(pic); side.append(st); li.append(pf, t, side); if (host) li.className = 'host';
     if (o.src === net.id || G.me || net.admin) { const b = el('button', '', '지우기'); b.type = 'button'; b.setAttribute('aria-label', `${o.n}의 글 지우기`); b.onclick = () => { if (b.dataset.sure) net.erase(o.k); else { b.dataset.sure = 1; b.textContent = '정말 지우기'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '지우기'; } }, 4000); } }; side.append(b); }
     if (o.src !== net.id) { const b = el('button', '', '신고'); b.type = 'button'; b.setAttribute('aria-label', `${o.n}의 글 신고하기`); b.onclick = () => MV.person(o.src, o.n, o); side.append(b); } u.append(li);
   });
