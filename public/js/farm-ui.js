@@ -52,12 +52,17 @@ const DRAW = {
     const k = KIDS.filter(i => CITRUS[i].includes(kin)); if (k.length) { const q = el('div', 'next'); q.append(el('span', '', `${j(n_(kin), '과', '와')} 섞어서 나온 귤`)); k.forEach(i => q.append(btn(n_(i), () => { kin = i; draw(); }))); h.append(q); } box.append(h);
   },
   box(box) {
-    const l = Object.entries(my.b).filter(([k, n]) => CIT[k] && n > 0).sort((a, b) => b[1] - a[1]); box.append(el('p', '', l.length ? `모은 귤이 모두 ${won(sum(my.b))}개예요. 먹거나 친구에게 나눠 줄 수 있어요.` : '아직 모은 귤이 없어요. 밭에서 귤을 따면 여기에 쌓여요.')); const u = el('ul', 'bx');
-    l.forEach(([k, n]) => { const li = el('li'), b = el('b', '', n_(k)); li.innerHTML = pic(k); b.append(el('small', '', `${won(n)}개`)); li.append(b, btn('먹기', () => { if (wait <= 0 && send('eat', { k })) wait = 2; }), btn('선물', () => { gift = { k, n: Math.min(R.fruit, n) }; ui.show('fgive'); giveDraw(); })); u.append(li); }); box.append(u);
+    const l = Object.entries(my.b).filter(([k, n]) => CIT[k] && n > 0).sort((a, b) => b[1] - a[1]); box.append(el('p', '', l.length ? `모은 귤이 모두 ${won(sum(my.b))}개예요. 먹거나, 손에 들고 다니거나, 친구에게 나눠 줄 수 있어요.` : '아직 모은 귤이 없어요. 밭에서 귤을 따면 여기에 쌓여요.')); const u = el('ul', 'bx');
+    l.forEach(([k, n]) => { const li = el('li'), b = el('b', '', n_(k)); li.innerHTML = pic(k); b.append(el('small', '', `${won(n)}개`)); const on = G.me.fr === k; li.append(b, btn('먹기', () => { if (wait <= 0 && send('eat', { k })) wait = 2; }), btn(on ? '놓기' : '들기', () => hold(on ? null : k)), btn('선물', () => { gift = { k, n: Math.min(R.fruit, n) }; ui.show('fgive'); giveDraw(); })); u.append(li); }); box.append(u);
   },
 };
 const draw = () => { if (ui.busy() !== 'fbook') return; $('fb-t').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab)); const b = $('fb'), x = b.querySelector('.mix')?.scrollLeft; b.textContent = ''; DRAW[tab](b); if (x) { const q = b.querySelector('.mix'); if (q) q.scrollLeft = x; } };
 
+/* ---------- 먹기, 들고 다니기 ---------- */
+const TASTE = { star: '입안에서 별이 반짝여요', heart: '마음이 몽글몽글해졌어요', box: '네모난 귤인데 맛은 동글동글해요', donut: '가운데는 누가 먼저 먹었을까요?', rain: '머리 위에 무지개가 떴어요', moon: '달빛처럼 은은하게 달콤해요', snow: '입안에서 눈처럼 사르르 녹아요', pi: '3.14… 끝없이 이어지는 맛이에요' }, NOM = [[320, 0, .03, .05, 'square'], [190, .1, .05, .045, 'square'], [170, .24, .05, .04, 'square']];
+/* 마지막 하나를 먹거나 주면 손도 빕니다 */ const spare = k => { if (G.me.fr === k && !(my.b[k] > 0)) G.carryFruit(null); };
+const eaten = k => { const me = G.me, left = my.b[k] || 0; G.perform('eat-' + k, { x: me.x, z: me.z + 1 }); MV.sfx('pop'); spare(k); const p = me.avatar.prop; [1.72, 2.67, 3.62].forEach(t => setTimeout(() => { if (me.avatar.prop === p) MV.play(NOM); }, t * 1000)); setTimeout(() => { if (me.avatar.prop === p) MV.sfx('ok'); }, 3900); ui.toast(`${j(n_(k), '을', '를')} 냠냠! ${TASTE[k] || '새콤달콤해요'}${left ? ` (${won(left)}개 남았어요)` : ''}`, 5500); };
+const hold = k => { G.carryFruit(k); MV.sfx('pop'); if (!k) { draw(); return; } ui.close(); G.me.avatar.emote('jump'); ui.toast(`${j(n_(k), '을', '를')} ${G.me.cup ? '다른 손에' : '손에'} 들었어요! 이대로 마을을 돌아다녀 보세요`, 4000); };
 /* ---------- 선물하기 ---------- */
 const giveDraw = () => {
   if (ui.busy() !== 'fgive' || !gift) return; const { k } = gift, have = my.b[k] || 0; if (!have) { open('box'); return; } gift.n = Math.min(gift.n, have); $('fg-h').textContent = `${n_(k)} 선물하기`; const N = $('fg-n'); N.textContent = ''; [...new Set([1, R.fruit, R.fruit * 4, have])].filter(n => n <= have).sort((a, b) => a - b).forEach(n => { const b = btn(n === have && n > R.fruit ? `모두(${won(n)}개)` : `${n}개`, () => { gift.n = n; giveDraw(); }); b.setAttribute('aria-pressed', gift.n === n); N.append(b); });
@@ -85,10 +90,10 @@ net.onFarm = m => {
   else if (w === 'note') { all = m.all || {}; draw(); }
   else if (w === 'list') visitDraw(Array.isArray(m.l) ? m.l : []);
   else if (w === 'guess') { wait = 0; if (m.p) { G.plus(`+${m.p}`); MV.sfx('ok'); } else MV.sfx('pop'); draw(); }
-  else if (w === 'gave') { wait = 0; MV.sfx('ok'); ui.toast(`${m.n}님에게 ${n_(m.k)} ${m.c}개를 줬어요!`, 4000); giveDraw(); }
+  else if (w === 'gave') { wait = 0; MV.sfx('ok'); ui.toast(`${m.n}님에게 ${n_(m.k)} ${m.c}개를 줬어요!`, 4000); spare(m.k); giveDraw(); }
   else if (w === 'gift') { const l = (m.l || []).filter(g => CIT[g.k]), r = [...new Set((m.l || []).filter(g => g.w).map(g => MV.cleanName(g.n)))]; if (r.length) gifts.push({ r }); if (l.length) gifts.push(...l); draw(); }
   else if (w === 'wet') { if (at) { at.wet(m.h); if (m.ok) at.watered = 1; else MV.sfx('pop'); } if (m.ok) { if (m.p) G.plus(`+${m.p}`); MV.sfx('ok'); G.me.avatar.emote('jump'); ui.toast(`${MV.cleanName(m.n)}님의 밭이 촉촉해졌어요! ${m.h >= R.most ? '무지개도 떴네요. ' : ''}이제 나무마다 귤이 ${m.h}개씩 더 열려요`, 5000); bar(); } }
-  else if (w === 'eat') { wait = 0; MV.sfx('pop'); G.me.avatar.emote('heart'); ui.toast(`${j(n_(m.k), '을', '를')} 먹었어요! 새콤달콤해요`, 2500); draw(); }
+  else if (w === 'eat') { wait = 0; if (ui.busy() === 'fbook') ui.close(); eaten(m.k); }
   else if (w === 'no') { wait = 0; const t = { poor: '지갑에 점수가 모자라요', full: '밭이 꽉 찼어요! 익은 귤을 먼저 따 주세요', soon: '아직 자라는 중이에요. 조금만 기다려 주세요', less: '귤이 모자라요', few: `${R.ready}그루가 모이면 맞혀 볼 수 있어요`, gone: '그 친구를 찾지 못했어요', wet: '오늘은 이미 물을 줬어요. 내일 또 와요!', tired: `물 주기는 하루에 ${R.day}곳까지 할 수 있어요. 내일 또 도와줘요!` }[m.why]; if (t) ui.toast(t, 3500); }
   if (ui.busy() === 'fplant') plantDraw();
 };
@@ -123,7 +128,7 @@ MV.farmTalk = () => { const Z = here(); if (!Z) return; Z.host.avatar.emote('wav
 
 /* ---------- 밭에서 ---------- */
 let barT = 0, wasRipe = 0; MV.steps.push((dt, Z, mode) => {
-  if (wait > 0) wait -= dt; if (mode === 'play' && gifts.length && !ui.busy()) { const g = gifts.shift(); if (g.r) { const l = g.r; ui.toast(`${l.slice(0, 2).join('님, ')}님${l.length > 2 ? ` 말고도 ${l.length - 2}명이` : '이'} 내 귤밭에 물을 주고 갔어요! 앞으로 따는 나무 ${R.wet}그루는 귤이 더 많이 열려요`, 7000); MV.sfx('ok'); return; } const n = MV.cleanName(g.n); ui.toast(`${n}님이 ${n_(g.k)} ${g.c}개를 선물했어요! 귤 노트의 상자에 넣어 두었어요`, 6000); MV.sfx('ok'); }
+  if (wait > 0) wait -= dt; if (mode === 'play' && gifts.length && !ui.busy()) { const g = gifts.shift(); if (g.r) { const l = g.r; ui.toast(`${l.slice(0, 2).join('님, ')}님${l.length > 2 ? ` 말고도 ${l.length - 2}명이` : '이'} 내 귤밭에 물을 주고 갔어요! 앞으로 따는 나무 ${R.wet}그루는 귤이 더 많이 열려요`, 7000); MV.sfx('ok'); return; } const n = MV.cleanName(g.n); ui.toast(`${n}님이 ${n_(g.k)} ${g.c}개를 선물했어요! 귤 노트의 상자에서 꺼내 먹거나 들고 다닐 수 있어요`, 7000); MV.sfx('ok'); }
   if (pour) pouring(dt, Z); if ((barT -= dt) <= 0) { barT = .2; bar(); } if (!Z.field || net.state !== 'on') { shown = ''; askT = 0; wasRipe = 0; return; } if (shown !== Z.id && (askT -= dt) <= 0) { askT = .45; net.farm('see'); }
   if (Z.owner === net.id) { const n = Z.slots.filter((_, i) => Z.ripe(i)).length; if (n && !wasRipe && shown === Z.id) { MV.sfx('ok'); const f = Z.slots.find((s, i) => s && Z.ripe(i) && !met(s.k)); if (f) { Z.host.avatar.emote('jump'); ui.toast('처음 보는 귤이 열렸어요! 얼른 따 봐요', 3500); } } wasRipe = n; }
 });

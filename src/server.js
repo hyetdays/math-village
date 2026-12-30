@@ -28,8 +28,8 @@ const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   
 const worn = (l, cw) => { const c = closet(cw); return l.map((v, i) => (i === 5 && !c.cl.includes(v)) || (i === 6 && !c.hr.includes(v)) ? 0 : v); };
 const FIELD = {
   s: v => goodZone(v) ? v : 'v', x: v => num(v, -80, 80), z: v => num(v, -80, 80), r: v => num(v, -100, 100), m: v => num(v, 0, 14), sit: v => num(v, 0, 1),
-  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
-  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) ? v.e : null } : null,
+  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, fr: v => isCitrus(v) ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
+  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) || (/^eat-/.test(v.e) && isCitrus(v.e.slice(4))) ? v.e : null } : null,
 };
 const MOVE = new Set(['x', 'z', 'r', 'm']);
 

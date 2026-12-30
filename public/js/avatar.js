@@ -128,7 +128,7 @@ class Avatar {
     };
     this.armL = limb(-.31, .7, true); this.armR = limb(.31, .7, true);
     this.legL = limb(-.15, .29, false); this.legR = limb(.15, .29, false);
-    const id = this.cupId; this.cupId = null; this.cup = null; this.hold(id);
+    const id = this.cupId; this.cupId = null; this.cup = null; this.hold(id); const fr = this.fruitId; this.fruitId = null; this.fruit = null; this.carryFruit(fr);
     const bk = this.bookId; this.bookId = null; this.book = null; this.carry(bk, this.reading);
     return this;
   }
@@ -139,6 +139,8 @@ class Avatar {
     const m = MV.MENU.find(v => v.id === id), s = !m && MV.snack?.(id); if (!m && !s) { this.cupId = null; return; }
     this.cup = m ? MV.makeCup(m) : MV.makeSnack(id); this.cup.scale.setScalar(.82); this.cup.position.set(0, -.36, .1); this.cup.rotation.x = 1.25; this.armR.add(this.cup);
   }
+  /* 왼손에 든 귤(farm.js). 오른손의 커피나 간식과 함께 들 수 있습니다. 책을 안거나 운동하거나 두 손을 쓸 때는 잠깐 넣어 둡니다 */
+  carryFruit(k) { if (!k || !MV.makeFruit || !Object.hasOwn(MV.CIT, k)) k = null; if ((this.fruitId || null) === k) return; this.fruitId = k; if (this.fruit) { this.fruit.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.fruit.removeFromParent(); this.fruit = null; } if (!k) return; this.fruit = MV.makeFruit(k); this.fruit.scale.setScalar(.82); this.fruit.position.set(0, -.36, .1); this.fruit.rotation.x = 1.25; this.armL.add(this.fruit); }
   /* 두 손을 써야 할 때(먹기, 운동, 춤): 들고 있던 것을 곁에 내려놓습니다. 매 프레임 부르는 동안만 내려놓고, 부르지 않으면 다시 듭니다.
    * p: 내려놓을 자리 [x, y, z]. 없으면 오른발 옆. 붕어빵 같은 간식은 바닥에 놓지 않고 잠깐 치워 둡니다 */
   get held() { return !!this.cup && this.cup.visible; }
@@ -158,7 +160,7 @@ class Avatar {
     g.add(k.mesh()); this.trunk.add(g); this.book = g;
   }
   /* stay: 사진을 찍을 때처럼 그 자세로 멈춰 있기 */
-  emote(type, stay = false) { if (this.can) { this.armR.remove(this.can); this.can.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.can = null; if (this.cup) this.cup.visible = true; } if (this.prop) { this.prop.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.prop.removeFromParent(); this.prop = null; this.armL.scale.y = this.armR.scale.y = 1; } this.emo = type; this.emoT = 0; this.stay = stay; if (type?.startsWith?.('candy')) { this.prop = MV.candy(+type.slice(5)); this.prop.visible = false; this.trunk.add(this.prop); } if (type === 'water') { this.can = MV.wateringCan(); this.armR.add(this.can); if (this.cup) this.cup.visible = false; } }
+  emote(type, stay = false) { if (this.can) { this.armR.remove(this.can); this.can.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.can = null; if (this.cup) this.cup.visible = true; } if (this.prop) { this.prop.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.prop.removeFromParent(); this.prop = null; this.armL.scale.y = this.armR.scale.y = 1; this.head.scale.set(1, 1, 1); } this.emo = type; this.emoT = 0; this.stay = stay; if (type?.startsWith?.('candy')) { this.prop = MV.candy(+type.slice(5)); this.prop.visible = false; this.trunk.add(this.prop); } if (MV.isEat?.(type)) { this.prop = MV.citrusSnack(type.slice(4)); this.trunk.add(this.prop); } if (type === 'water') { this.can = MV.wateringCan(); this.armR.add(this.can); if (this.cup) this.cup.visible = false; } }
   update(dt, speed, sit) {
     this.t += dt; if (this.side && !this.isDown) this.pick(); this.isDown = false; if (this.cup) this.cup.visible = !this.can;
     if (this.cup && (this.emo === 'dance' || this.emo === 'drum' || this.emo === 'strum' || this.prop)) this.down();   // 두 손으로 하는 몸짓
@@ -172,12 +174,13 @@ class Avatar {
     this.armL.rotation.z = -.34 - k * .1 - dash * .22; this.armR.rotation.z = .34 + k * .1 + dash * .22;
     let y = Math.abs(Math.cos(this.phase)) * (.07 + dash * .06) * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = dash * .24, spin = 0, sway = s * .05 * dash, bend = 0, bendR = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
     if (this.held) { this.armR.rotation.x = -1.25 + s * .08 * k; this.armR.rotation.z = -.12; }
+    if (this.fruit) { const on = this.fruit.visible = !this.book && !this.ridden && !this.prop && !['dance', 'drum', 'strum'].includes(this.emo); if (on) { this.armL.rotation.x = -1.25 - s * .08 * k; this.armL.rotation.z = .12; } }
     this.readK = lerp(this.readK, this.reading ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.book) { this.armL.rotation.x = -1.3; this.armL.rotation.z = .42; if (!this.held) { this.armR.rotation.x = -1.3; this.armR.rotation.z = -.42; } }
     if (this.emo) {
-      const st2 = this.stay, u = (this.emoT += dt), end = { water: 1.9, dance: 9.6, drum: 2.2, strum: 2.4, toss: .9 }[this.emo] || (this.prop ? 3.4 : 1.7), f = Math.min(1, u * 6, st2 ? 1 : (end - u) * 6);
+      const st2 = this.stay, u = (this.emoT += dt), end = { water: 1.9, dance: 9.6, drum: 2.2, strum: 2.4, toss: .9 }[this.emo] || this.prop?.end || (this.prop ? 3.4 : 1.7), f = Math.min(1, u * 6, st2 ? 1 : (end - u) * 6);
       if ((u > end && !st2) || (this.emo === 'dance' && (run > .3 || sit))) this.emote(null);   // 춤추다가 걷거나 앉으면 멈춥니다
-      else if (this.emo === 'wave') { const a = this.cup ? this.armL : this.armR, d = this.cup ? -1 : 1; a.rotation.x = lerp(a.rotation.x, 0, f); a.rotation.z = lerp(a.rotation.z, d * (2.6 + Math.sin(u * 14) * .32), f); }
+      else if (this.emo === 'wave') { const l = this.cup && !this.fruit, a = l ? this.armL : this.armR, d = l ? -1 : 1; a.rotation.x = lerp(a.rotation.x, 0, f); a.rotation.z = lerp(a.rotation.z, d * (2.6 + Math.sin(u * 14) * .32), f); }
       else if (this.emo === 'jump') { y += (st2 ? 1 : Math.abs(Math.sin(u * 7.4))) * .34 * f; if (!this.cup) this.armR.rotation.z = lerp(.34, 2.5, f); this.armL.rotation.z = lerp(-.34, -2.5, f); }
       else if (this.emo === 'bow') { const e = Math.sin(Math.min(1, u / .5) * Math.PI / 2) * f; bow = 1.12 * e; [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { if (d > 0 && this.cup) return; a.rotation.x = lerp(a.rotation.x, -1.15, f); a.rotation.z = lerp(a.rotation.z, d * -.42, f); }); }
       else if (this.emo === 'think') { tilt = .24 * f; const a = this.cup ? this.armL : this.armR; a.rotation.x = lerp(a.rotation.x, -2.15, f); a.rotation.z = lerp(a.rotation.z, this.cup ? .35 : -.35, f); }
@@ -193,6 +196,7 @@ class Avatar {
       else if (this.emo === 'drum') { const q = Math.sin(u * 22); this.armL.rotation.x = lerp(this.armL.rotation.x, -1.15 + q * .42, f); this.armR.rotation.x = lerp(this.armR.rotation.x, -1.15 - q * .42, f); this.armL.rotation.z = lerp(this.armL.rotation.z, .12, f); this.armR.rotation.z = lerp(this.armR.rotation.z, -.12, f); y += Math.abs(Math.sin(u * 11)) * .035 * f; tilt = Math.sin(u * 11) * .07 * f; }
       else if (this.emo === 'strum') { this.armL.rotation.x = lerp(this.armL.rotation.x, -1.3, f); this.armL.rotation.z = lerp(this.armL.rotation.z, -.55, f); this.armR.rotation.x = lerp(this.armR.rotation.x, -.95 + Math.sin(u * 13) * .3, f); this.armR.rotation.z = lerp(this.armR.rotation.z, -.5, f); tilt = Math.sin(u * 5) * .1 * f; sway = Math.sin(u * 5) * .06 * f; }
       else if (this.emo === 'toss') { const a = this.cup ? this.armL : this.armR, q = Math.min(1, u / .5); a.rotation.x = lerp(a.rotation.x, q < .55 ? .9 * q / .55 : .9 - 3 * (q - .55) / .45, f); }
+      /* 귤 먹기(farm.js) */ else if (this.prop?.tick) tilt = this.prop.tick(this, u);
       /* 뽑은 사탕: 톡 튀어나온 것을 두 손으로 받아서 높이 들어 보입니다 */
       else if (this.prop) {
         const q = Math.max(0, u - .3), up = Math.min(1, Math.max(0, (u - .75) / .35)), e = up * up * (3 - 2 * up) * Math.min(1, Math.max(0, (end - u) * 4)), pop = Math.min(1, q * 5), hop = Math.max(0, Math.sin(Math.min(1, q / .45) * Math.PI)) * .28, Y = lerp(.66, .84, e) + hop, Z = lerp(.5, .64, e), p = this.prop; p.visible = q > 0; p.scale.setScalar(Math.max(.01, pop * lerp(1.1, 1.55, e))); p.position.set(0, Y, Z); p.rotation.set(0, Math.sin(u * 3) * .5 * e, Math.sin(u * 9) * .12); y += Math.abs(Math.sin(u * 7)) * .05 * e;
