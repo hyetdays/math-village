@@ -178,7 +178,7 @@ class Avatar {
     { const w = .95 + dash * .4; this.legL.rotation.x = lerp(s * w * k, -1.45, st); this.legR.rotation.x = lerp(-s * w * k, -1.45, st); }
     this.armL.rotation.x = -s * (.8 + dash * .75) * k; this.armR.rotation.x = s * (.8 + dash * .75) * k;
     this.armL.rotation.z = -.34 - k * .1 - dash * .22; this.armR.rotation.z = .34 + k * .1 + dash * .22;
-    let y = Math.abs(Math.cos(this.phase)) * (.07 + dash * .06) * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = dash * .24, spin = 0, sway = s * .05 * dash, bend = 0, bendR = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
+    let y = Math.abs(Math.cos(this.phase)) * (.07 + dash * .06) * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = dash * .24, spin = 0, sway = s * .05 * dash, bend = 0, bendR = 0, nod = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
     if (this.held) { this.armR.rotation.x = -1.25 + s * .08 * k; this.armR.rotation.z = -.12; }
     if (this.fruit) { const on = this.fruit.visible = !this.book && (!this.ridden || this.handy) && !this.prop && !['dance', 'drum', 'strum'].includes(this.emo); if (on) { this.armL.rotation.x = -1.25 - s * .08 * k; this.armL.rotation.z = .12; } }
     this.readK = lerp(this.readK, this.reading ? 1 : 0, 1 - Math.exp(-dt * 8));
@@ -190,6 +190,8 @@ class Avatar {
       else if (this.emo === 'jump') { y += (st2 ? 1 : Math.abs(Math.sin(u * 7.4))) * .34 * f; if (!this.cup) this.armR.rotation.z = lerp(.34, 2.5, f); this.armL.rotation.z = lerp(-.34, -2.5, f); }
       else if (this.emo === 'bow') { const e = Math.sin(Math.min(1, u / .5) * Math.PI / 2) * f; bow = 1.12 * e; [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { if (d > 0 && this.cup) return; a.rotation.x = lerp(a.rotation.x, -1.15, f); a.rotation.z = lerp(a.rotation.z, d * -.42, f); }); }
       else if (this.emo === 'think') { tilt = .24 * f; const a = this.cup ? this.armL : this.armR; a.rotation.x = lerp(a.rotation.x, -2.15, f); a.rotation.z = lerp(a.rotation.z, this.cup ? .35 : -.35, f); }
+      /* 웃기: 배를 잡고 몸을 들썩이며, 눈은 꼭 감습니다 */
+      else if (this.emo === 'laugh') { const q = Math.abs(Math.sin(u * 12)); y += q * .075 * f; bow = (.08 - .2 * q) * f; nod = -(.16 + .2 * q) * f; tilt = Math.sin(u * 6) * .14 * f; [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { if (d > 0 ? this.held : this.fruit?.visible) return; a.rotation.x = lerp(a.rotation.x, -1.28 + q * .16, f); a.rotation.z = lerp(a.rotation.z, d * -.22, f); }); }
       else if (this.emo === 'heart') { [[this.armL, -1], [this.armR, 1]].forEach(([a, d]) => { a.rotation.x = lerp(a.rotation.x, -.25, f); a.rotation.z = lerp(a.rotation.z, d * 2.55, f); }); tilt = Math.sin(u * 5) * .08 * f; }
       /* 춤: 네 박자씩 동작 네 가지(좌우로 흔들기, 번갈아 하늘 찌르기, 한 바퀴 돌기, 만세 점프)를 이어서 춥니다 */
       else if (this.emo === 'dance') {
@@ -212,9 +214,9 @@ class Avatar {
     }
     this.legL.rotation.x -= bend; this.legR.rotation.x -= bendR; this.trunk.rotation.y = spin; this.trunk.rotation.z = sway;
     this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st) + bow; if (this.skirt) this.skirt.scale.set(1 + .04 * st, 1 - .34 * st, 1 + .22 * st);   // 앉으면 치마가 무릎 위로 퍼집니다
-    this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 - dash * .16 + this.readK * .2;
+    this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 - dash * .16 + this.readK * .2 + nod;
     this.blink -= dt; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3.6;
-    this.eyes.scale.y = this.blink < .13 ? .12 : 1;
+    this.eyes.scale.y = this.blink < .13 || this.emo === 'laugh' ? .12 : 1;
   }
   dispose() { this.pick(); this.clear(); this.root.removeFromParent(); }
 }

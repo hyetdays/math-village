@@ -423,7 +423,7 @@ MV.buildVillage = opt => {
     get workFront() { const q = MV.WORKS?.[D.id]; return q ? { x: q.at[0], z: q.at[1] + MV.workSize(D.id).front + 1.1, ry: 0 } : null; },
     /* 귤 농장에서 나와 서는 자리 */ get farmFront() { const q = (MV.MORE[D.id - 1] || []).find(q => q.farm); return q ? { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + 1.9, ry: 0 } : null; },
     doorAt: { x: 0, z: 2.6 },
-    ground: (x, z) => { const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
+    ground: (x, z) => { const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); for (const id in lots) { const B = lots[id].home?.B, s = B?.step; if (s && Math.abs(x - B.x) < s[0] / 2 && z > B.front - .5 && z < B.front + s[2]) return s[1] * clamp((B.front + s[2] - z) / (s[2] * .85), 0, 1); } return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
     bound: p => { if (Math.abs(p.x) < 1.35 && p.z > 34 + D.dz) { p.z = Math.min(p.z, 47.6 + D.dz); if (p.z > 41 + D.dz) p.x = clamp(p.x, -1.05, 1.05); return; } const th = Math.atan2(p.z, p.x), R = D.R(th) + 2.6, d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } },
     update(dt, focus, cam) {
       time += dt; sky.position.copy(cam.position);

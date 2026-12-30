@@ -9,11 +9,11 @@ const LK = ['sp', 'fur', 'top', 'sym', 'acc', 'cl', 'hr', 'hc'], packLook = l =>
 const cleanPeer = p => ({
   n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -80, 80), z: num(p.z, -80, 80), r: num(p.r, -100, 100), m: num(p.m, 0, 14), sit: p.sit ? num(p.sit, 0, 1) : 0,
   cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, cp: Array.isArray(p.cp) && p.cp.length === 3 ? [num(p.cp[0], -80, 80), num(p.cp[1], 0, 3), num(p.cp[2], -80, 80)] : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1, fi: Math.floor(num(p.fi, 0, 90)), ct: Math.floor(num(p.ct, 0, 99)), rc: Math.floor(num(p.rc, 0, 86400)), fr: MV.CIT && Object.hasOwn(MV.CIT, p.fr ?? '') ? p.fr : null,
-  say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: MV.veil(String(p.say.t ?? '').slice(0, 40)), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(p.say.e) || MV.isEat?.(p.say.e) ? p.say.e : null } : null,
+  say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: MV.veil(String(p.say.t ?? '').slice(0, 40)), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'laugh', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(p.say.e) || MV.isEat?.(p.say.e) ? p.say.e : null } : null,
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '94', fresh = v => {
+let due = false; const VER = '95', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -116,7 +116,7 @@ net.work = { w: 1, c: 0, need: 500, d: [] }; const toil = (m, made) => { if (!m)
 /* 귤 농장(farm-ui.js). fs: 지금까지 모종에 쓴 점수. 결과는 onFarm으로 옵니다 */
 net.fs = 0; net.farm = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'farm', w, ...x }); }; MV.nameOf = id => id === net.id ? me.n : houses.get(id)?.n || scores.get(id)?.n || [...folk.values()].find(f => f.by === id)?.p?.n || '';
 const week = m => { if (!m) return; net.week = { w: m.w, c: m.c ? { ...m.c, n: cleanName(m.c.n), a: openLook(m.c.a) } : null }; net.won = new Map(); (m.won || []).forEach(([w, id]) => net.won.set(id, [...(net.won.get(id) || []), w])); net.onWeek?.(); };
-net.cheer = () => tell({ t: 'cheer' }); net.yield = on => tell({ t: 'yield', on: on ? 1 : 0 });
+net.cheer = () => tell({ t: 'cheer' }); net.yield = () => tell({ t: 'yield', on: 1 });
 const meet = l => { const seen = new Set(); l.forEach(o => { seen.add(o.k); folk.set(o.k, { by: o.by, p: o.d, d: null }); }); [...folk.keys()].forEach(k => { if (!seen.has(k)) folk.delete(k); }); showPeers(); ranks(); wake(); };
 
 /* ---------- 푼 문제 보내기 ---------- 하나씩 차례로 보내고, 서버가 받았다고 할 때까지 이 기기에 간직합니다 */

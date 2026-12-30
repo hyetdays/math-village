@@ -213,7 +213,7 @@ $('il-one').onclick = () => { if (!seeIsle) seeIt(lastIsle); }; $('il-all').oncl
 addEventListener('resize', () => { if (open === 'isles') drawMap(); });
 
 /* ---------- 말하기 ---------- */
-const QUICK = [['안녕!', 'wave'], ['같이 풀자!', 'jump'], ['정답!', 'jump'], ['음…', 'think'], ['힌트 줘!', 'think'], ['최고야!', 'jump'], ['고마워!', 'wave'], ['잘 가!', 'wave'], ['반가워!', 'wave'], ['축하해!', 'jump'], ['좋아!', 'jump'], ['새해 복 많이 받아!', 'bow', 1]];
+const QUICK = [['안녕!', 'wave'], ['같이 풀자!', 'jump'], ['정답!', 'jump'], ['음…', 'think'], ['힌트 줘!', 'think'], ['최고야!', 'jump'], ['고마워!', 'wave'], ['잘 가!', 'wave'], ['반가워!', 'wave'], ['축하해!', 'jump'], ['좋아!', 'jump'], ['ㅋㅋㅋㅋㅋ', 'laugh'], ['하하하!', 'laugh'], ['히히', 'laugh'], ['새해 복 많이 받아!', 'bow', 1]];
 /* 셋째 값이 있으면 새해 잔치 동안(12월 31일 ~ 1월 3일)에만 보입니다 */
 QUICK.forEach(([t, e, ny]) => { const b = el('button', '', t); if (ny) { b.className = 'ny'; b.hidden = true; } b.type = 'button'; b.onclick = () => { MV.game.speak(t, e); ui.sayPanel(false); }; $('quick').append(b); });
 ui.sayPanel = v => { const s = $('say'); s.hidden = v === undefined ? !s.hidden : !v; if (!s.hidden) { MV.wakeAudio(); const t = Date.now() + (MV.clockGap || 0), N = MV.NEWYEAR; $('quick').querySelector('.ny').hidden = !(N && t >= N.NY.tree && t < N.NY.close); } if (!s.hidden && !MV.touch) $('talk').focus(); else if (s.hidden) document.activeElement?.blur?.(); };

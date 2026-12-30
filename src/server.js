@@ -29,7 +29,7 @@ const worn = (l, cw) => { const c = closet(cw); return l.map((v, i) => (i === 5 
 const FIELD = {
   s: v => goodZone(v) ? v : 'v', x: v => num(v, -80, 80), z: v => num(v, -80, 80), r: v => num(v, -100, 100), m: v => num(v, 0, 14), sit: v => num(v, 0, 1),
   cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, fr: v => isCitrus(v) ? v : null, ct: v => Math.floor(num(v, 0, 99)), rc: v => Math.floor(num(v, 0, 86400)), cp: v => Array.isArray(v) && v.length === 3 ? [num(v[0], -80, 80), num(v[1], 0, 3), num(v[2], -80, 80)] : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
-  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) || (/^eat-/.test(v.e) && isCitrus(v.e.slice(4))) ? v.e : null } : null,
+  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'laugh', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) || (/^eat-/.test(v.e) && isCitrus(v.e.slice(4))) ? v.e : null } : null,
 };
 const MOVE = new Set(['x', 'z', 'r', 'm']);
 
@@ -634,9 +634,9 @@ export class Village extends DurableObject {
       const r = this.row(a.id), id = String(m.id), q = this.row(id); if (!r || id === a.id) return; if (!q) { this.send(ws, { t: 'told', id }); return; } const g = m.k ? this.sql.exec('SELECT msg FROM notes WHERE k = ? AND src = ?', int(m.k, 0, 1e15), id).toArray()[0] : null; let msg = g?.msg || ''; if (!g) this.mine(id, (w, b) => { if (b.said) msg = b.said.join(' / '); }); if (!g && q.home?.nm) msg = [msg, `집 이름: ${q.home.nm}`].filter(Boolean).join(' / '); if (!g) { const l = Object.values(q.home?.pets || {}).map(p => p.n).filter(Boolean); if (l.length) msg = [msg, `동물 이름: ${l.join(', ')}`].filter(Boolean).join(' / '); const w = this.sql.exec('SELECT msg FROM wishes WHERE id = ?', id).toArray()[0]; if (w) msg = [msg, `소원: ${w.msg}`].filter(Boolean).join(' / '); }
       if (await this.hub().file({ v: this.v, who: id, n: q.n, src: a.id, sn: r.n, why: int(m.why, 0, 3), kind: g ? 'note' : 'say', msg, ok: r.sv > 0 ? 1 : 0 }) && q.mu < now) this.hush(id, now + 864e5); this.send(ws, { t: 'told', id }); return;
     }
-    /* 지난주 1등: 축하하기(한 주에 한 번, 자기에게는 안 됨), 1등 자리 양보하기(그 1등만. 되돌릴 수 있음) */
+    /* 지난주 1등: 축하하기(한 주에 한 번, 자기에게는 안 됨), 1등 자리 양보하기(그 1등만. 한 번 양보하면 그 주가 끝날 때까지 되돌릴 수 없음) */
     if (m.t === 'cheer' || m.t === 'yield') {
-      const c = this.hall(a.id).c; if (!c || !this.row(a.id)) return; if (m.t === 'yield') { if (c.id !== a.id) return; this.sql.exec('UPDATE champs SET y = ? WHERE w = ?', m.on ? 1 : 0, c.w); } else { if (c.id === a.id || c.d) return; this.sql.exec('INSERT OR IGNORE INTO cheers (w, id) VALUES (?, ?)', c.w, a.id); } this.news(); return;
+      const c = this.hall(a.id).c; if (!c || !this.row(a.id)) return; if (m.t === 'yield') { if (c.id !== a.id || c.y || !m.on) return; this.sql.exec('UPDATE champs SET y = 1 WHERE w = ?', c.w); } else { if (c.id === a.id || c.d) return; this.sql.exec('INSERT OR IGNORE INTO cheers (w, id) VALUES (?, ?)', c.w, a.id); } this.news(); return;
     }
     /* 출석 도장. 들어온 점수는 gv에서 빼서 지갑에만 더합니다. */
     if (m.t === 'stamp') {

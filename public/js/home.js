@@ -46,7 +46,7 @@ const buildOut = h => {
   g.userData.mats = mats; g.userData.glass = gm; g.userData.paper = pm; if (lives.length) { g.userData.live = (t, n) => lives.forEach(q => q(t, n)); g.userData.live(8, 0); } return g;
 };
 MV.buildOut = buildOut;
-MV.homeBox = (p, h) => { const { w, d } = MV.HOMES[h.k], z = p.z - .8; return { x: p.x, z, w, d, front: z + d / 2 }; };
+MV.homeBox = (p, h) => { const { w, d, step } = MV.HOMES[h.k], z = p.z - .8; return { x: p.x, z, w, d, front: z + d / 2, step }; };
 /* 초호화 저택의 색: 몰딩, 쇠붙이, 계단, 바깥 벽 */
 const LX = {
   1: { trim: '#fffdf6', metal: '#e8b13a', metalT: '#ffe9a6', step: ['#f6fbf8', '#e3f1ea'], tread: '#8fd0be', out: '#dceee7' }, 2: { trim: '#6a4a3a', metal: '#d9a03a', metalT: '#ffdf94', step: ['#9a6d50', '#8a5f45'], tread: '#5a3d30', out: '#7a5644' },

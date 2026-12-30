@@ -26,15 +26,15 @@ const shot = c => MV.shot(`champ-${c.w}-${Object.values(c.a).join()}`, () => { c
 
 /* ---------- 명예의 전당 창 ---------- 동상 앞, 순위 창, 월요일 알림에서 엽니다 */
 const left = () => { const ms = WK.weekStart(cur() + 1) - now(), h = Math.ceil(ms / 36e5); return h > 24 ? `${Math.floor(ms / 864e5)}일 ${Math.floor(ms / 36e5) % 24}시간` : h > 1 ? `${h}시간` : `${Math.max(1, Math.ceil(ms / 6e4))}분`; };
-const draw = () => {
+/* sure: 양보는 되돌릴 수 없어서 한 번 더 묻는 중 */ let sure = false; const draw = () => {
   if (ui.busy() !== 'champ') return; const c = champ(), me = mine(); $('ch-k').textContent = c ? '명예의 전당' : '이번 주 1등 자리'; $('ch-pic').src = c ? shot(c) : cup(); $('ch-pic').alt = c ? `${c.n}의 황금 동상` : '황금 컵'; $('ch-h').textContent = c ? c.n : '누가 될까요?'; $('ch-w').textContent = c ? `${label(c)}, ${comma(c.pt)}점` : `${left()} 남았어요`; $('ch-c').textContent = c?.k ? `축하 ${comma(c.k)}번` : '';
   $('ch-t').textContent = !c ? '일요일 밤 12시까지 이번 주 점수가 가장 높은 친구의 동상이 월요일에 섬마다 카페 앞에 세워져요. 트로피도 받아요!' : me ? '지난주에 가장 많은 점수를 모았어요. 정말 축하해요! 섬 8곳의 카페 앞에 동상을 세우고, 트로피는 선물함으로 보냈어요.' : `지난주에 가장 많은 점수를 모은 친구예요. 동상은 이번 주 일요일까지 섬마다 카페 앞에 서 있어요.${c.y ? ` 이번 주에는 1등 자리를 다음 친구에게 양보했어요.` : ''}`;
-  $('ch-ask').hidden = !me; if (me) { $('ch-q').textContent = c.y ? '고마워요! 이번 주 1등 자리는 다음 친구에게 넘어가요. 점수와 지갑은 그대로 쌓여요.' : '동상이 서 있는 일주일 동안은 다른 친구에게 1등 자리를 양보해 주세요. 양보해도 문제는 얼마든지 풀 수 있고, 점수와 지갑도 그대로 쌓여요.'; $('ch-ask').querySelector('b').textContent = c.y ? '양보하고 있어요' : '부탁이 있어요'; $('ch-yes').hidden = !!c.y; $('ch-no').textContent = c.y ? '마음 바꾸기' : '계속 도전할래요'; }
+  $('ch-ask').hidden = !me; if (me) { $('ch-q').textContent = c.y ? '고마워요! 이번 주 일요일까지 1등 자리는 다음 친구에게 넘어가요. 점수와 지갑은 그대로 쌓여요.' : sure ? '한 번 양보하면 이번 주 일요일까지 바꿀 수 없어요. 1등 자리를 다음 친구에게 양보할까요?' : '동상이 서 있는 일주일 동안은 다른 친구에게 1등 자리를 양보해 주세요. 양보해도 문제는 얼마든지 풀 수 있고, 점수와 지갑도 그대로 쌓여요. 한 번 정하면 일요일까지 이어져요.'; $('ch-ask').querySelector('b').textContent = c.y ? '이번 주는 양보하고 있어요' : sure ? '한 번 더 확인할게요' : '부탁이 있어요'; $('ch-yes').hidden = $('ch-no').hidden = !!c.y; $('ch-yes').textContent = sure ? '네, 양보할게요' : '양보할게요'; $('ch-no').textContent = sure ? '다시 생각할래요' : '계속 도전할래요'; }
   const b = $('ch-go'); b.hidden = !c || me; b.disabled = !!c?.d; b.textContent = c?.d ? '축하했어요' : '축하하기';
 };
-MV.champ = () => { ui.show('champ'); draw(); $('champ').scrollTop = 0; };
+MV.champ = () => { sure = false; ui.show('champ'); draw(); $('champ').scrollTop = 0; };
 $('ch-r').onclick = () => ui.rank(); $('ch-go').onclick = () => { const c = champ(); if (!c || c.d || mine()) return; net.cheer(); $('ch-go').disabled = true; $('ch-go').textContent = '축하했어요'; MV.sfx('buy'); if (!G.me.seat) G.me.avatar.emote('jump'); };
-$('ch-yes').onclick = () => { net.yield(true); MV.sfx('ok'); }; $('ch-no').onclick = () => { const c = champ(); if (c?.y) { net.yield(false); MV.sfx('pop'); } else ui.close(); };
+$('ch-yes').onclick = () => { if (!sure) { sure = true; MV.sfx('pop'); draw(); return; } sure = false; net.yield(); MV.sfx('ok'); }; $('ch-no').onclick = () => { if (sure) { sure = false; MV.sfx('pop'); draw(); } else ui.close(); };
 $('champ').querySelector('.x').onclick = ui.close;
 /* 순위 창의 맨 위 */
 MV.rankTop = tab => {
