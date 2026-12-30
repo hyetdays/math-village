@@ -16,7 +16,7 @@ MV.workUse = () => { const n = V.town; if (MV.workNow(n).s === 2) G.go('b' + n);
 
 /* ---------- 현황 창 ---------- */
 let crew = null, want = 0; const people = (u, l, max) => { u.textContent = ''; if (!l.length) u.append(el('li', 'none', '아직 아무도 없어요. 첫 번째 벽돌을 놓아 보세요!')); l.slice(0, max).forEach(o => { const li = el('li', o.id === net.id ? 'mine' : ''); li.append(el('b', '', o.id === net.id ? `${o.n} (나)` : o.n), el('span', '', `${num(o.c)}장`)); u.append(li); }); };
-const goTo = (n, k) => { ui.close(); const i = MV.MORE[MV.design(n).id - 1].findIndex(q => q.work), p = V.more(i); if (V.town === n && G.me.zone === V && p) { ui.toast(`${WORKS[n].n} 쪽으로 가 보세요! 지도에도 나와 있어요`, 4500); } G.sail(n, k || 'q' + i); };
+const goTo = (n, k) => { ui.close(); if (G.me.seat) G.stand(); const i = MV.MORE[MV.design(n).id - 1].findIndex(q => q.work); G.sail(n, k || 'q' + i); };
   MV.goWork = goTo;
 const draw = () => {
   const s = now(), all = s.w > N, id = Math.min(s.w, N), W = WORKS[id], u = all ? 1 : Math.min(1, s.c / s.need); $('wk-s').textContent = all ? '여덟 섬의 시설을 모두 지었어요!' : '문제를 하나 맞히면 벽돌이 한 장 쌓여요';
@@ -28,12 +28,24 @@ const draw = () => {
 const open = () => { want = Math.min(now().w, N); if (crew?.w !== want) crew = null; draw(); if (!crew) people($('wk-top'), [], 0); net.crew(want); ui.show('works'); }; MV.worksOpen = open;
 $('wk-go').onclick = () => { ui.close(); if (G.zoneId() === 'c') ui.menu(); else G.sail(V.town, 'c'); }; $('wk-see').onclick = () => goTo(Math.min(now().w, N));
 
-/* ---------- 함께 지은 사람들 ---------- */
-let seeing = 0; const drawCrew = () => {
-  const W = WORKS[seeing], c = crew?.w === seeing ? crew : null, d = now().d.find(([i]) => i === seeing); $('cw-pic').src = MV.workShot(seeing, { s: 2, u: 1 }); $('cw-h').textContent = W.n; const t = d && new Date(d[1]); $('cw-s').textContent = t ? `${t.getMonth() + 1}월 ${t.getDate()}일에 완성했어요` : ''; $('cw-t').textContent = c ? `벽돌에 이름을 새긴 사람들 ${num(c.n)}명` : '벽돌에 이름을 새긴 사람들';
-  $('cw-p').textContent = !c ? '' : c.c ? `벽돌 ${num(c.c)}장을 보태 주어서 고마워요! 덕분에 ${J(W.n, '이', '가')} 완성됐어요.` : '이 시설에는 벽돌을 보태지 못했지만 누구나 마음껏 쓸 수 있어요. 다음 시설은 함께 지어요!'; const b = $('cw-go'); b.hidden = !c || !c.c || !d; b.disabled = !!c?.g; b.textContent = c?.g ? '축하 선물을 받았어요' : `축하 선물 ${WORK.gift}점 받기`; people($('cw-l'), c?.l || [], 100);
+/* ---------- 새로 지은 건물 ---------- 지은 지 7일 안이고 이 기기에서 아직 가 보지 않은 시설. 화면 왼쪽 안내, 섬 고르기, 지도, 부엉 점장이 함께 씁니다 */
+const SAW = 'math-village-saw', saw = new Set(); try { (JSON.parse(localStorage.getItem(SAW)) || []).forEach(w => saw.add(w)); } catch {}
+const isNew = w => !saw.has(w) && now().d.some(([i, t]) => i === w && Date.now() + MV.clockGap - t < 7 * 864e5), newest = () => now().d.reduce((a, [i, t]) => (isNew(i) && t > a[1] ? [i, t] : a), [0, 0])[0]; MV.isNewWork = isNew; MV.newWork = newest;
+const see = w => { saw.add(w); try { localStorage.setItem(SAW, JSON.stringify([...saw])); } catch {} tell(); };
+const pill = el('button'), pic = el('img'), ps = el('span'), pn = el('b'), pt = el('small', '', '눌러서 보러 가기'); pill.id = 'b-new'; pill.type = 'button'; pill.hidden = true; pic.alt = ''; ps.append(pn, pt); pill.append(pic, ps); $('b-ny').after(pill); let shown = -1;
+const tell = () => { const w = net.id && G.mode !== 'intro' && !G.me.zone.sea && !MV.newcomer?.() ? newest() : 0; if (w === shown) return; shown = w; pill.hidden = !w; if (!w) return; pn.textContent = `${WORKS[w].n} 완성!`; pic.src = MV.workShot(w, { s: 2, u: 1 }); pill.dataset.w = w; pill.classList.remove('hey'); void pill.offsetWidth; pill.classList.add('hey'); };
+pill.onclick = () => { if (shown > 0 && G.mode === 'play') goTo(shown); };
+/* 건물 앞에 잠시 있거나 안으로 들어가면 가 본 것으로 칩니다 */
+let tellT = 0, nearT = 0; MV.steps.push((dt, Z, mode) => { if ((tellT -= dt) <= 0) { tellT = .5; tell(); } if (mode !== 'play' || !net.id) return; const b = MV.workAt(Z.id || ''), w = b ? MV.design(b).id : Z === V ? MV.design(V.town).id : 0; if (!w || !isNew(w)) { nearT = 0; return; } if (b) { see(w); return; } const W = WORKS[w]; if (Math.hypot(G.me.x - W.at[0], G.me.z - W.at[1]) > MV.workSize(w).front + 5 || ui.busy()) { nearT = 0; return; } if ((nearT += dt) < 2) return; nearT = 0; see(w); ui.toast(`${W.n}에 왔어요! 문으로 들어가 보세요. ${W.say}`, 7500); MV.sfx('ok'); });
+{ const more = MV.bossMore; MV.bossMore = () => { const w = newest(); return [...(w ? [[`${WORKS[w].n} 보러 가기`, () => goTo(w)]] : []), ...(more?.() || [])]; }; }
+
+/* ---------- 함께 지은 사람들 ---------- yay: 완성을 처음 알리는 창이면 참 */
+let seeing = 0, yay = false; const bits0 = $('cw-yay'); for (let i = 0; i < 26; i++) { const b = el('i'); b.style.cssText = `left:${(i * 37) % 100}%;background:${['#ff8a65', '#ffd257', '#7fd1a8', '#6cc8f2', '#f29bb8'][i % 5]};animation-delay:${(i * 7 % 26) * .06}s;--r:${(i % 2 ? 1 : -1) * (240 + i * 23)}deg;--x:${((i * 53) % 70) - 35}px`; bits0.append(b); } const drawCrew = () => {
+  const W = WORKS[seeing], c = crew?.w === seeing ? crew : null, d = now().d.find(([i]) => i === seeing); $('cw-pic').src = MV.workShot(seeing, { s: 2, u: 1 }); $('cw-h').textContent = yay ? `${W.n} 완성!` : W.n; const t = d && new Date(d[1]); $('cw-s').textContent = yay ? `모두 함께 해냈어요! ${MV.isle(seeing).n}에 새로 생겼어요` : t ? `${t.getMonth() + 1}월 ${t.getDate()}일에 완성했어요` : ''; $('crew').classList.toggle('yay', yay); { const s = $('cw-see'), here = MV.design(MV.workAt(G.zoneId()) || 1).id === seeing && MV.workAt(G.zoneId()) > 0 || (G.me.zone === V && MV.design(V.town).id === seeing && Math.hypot(G.me.x - W.at[0], G.me.z - W.at[1]) < 14); s.hidden = !d || here; s.textContent = '지금 보러 가기'; $('cw-go').classList.toggle('plain', !s.hidden); $('cw-go').classList.toggle('main', s.hidden); } $('cw-t').textContent = c ? `벽돌에 이름을 새긴 사람들 ${num(c.n)}명` : '벽돌에 이름을 새긴 사람들';
+  $('cw-p').textContent = !c ? '' : c.c ? `벽돌 ${num(c.c)}장을 보태 주어서 고마워요! 덕분에 ${J(W.n, '이', '가')} 완성됐어요.${yay ? ' ' + W.say : ''}` : '이 시설에는 벽돌을 보태지 못했지만 누구나 마음껏 쓸 수 있어요. 다음 시설은 함께 지어요!' + (yay ? ' ' + W.say : ''); const b = $('cw-go'); b.hidden = !c || !c.c || !d; b.disabled = !!c?.g; b.textContent = c?.g ? '축하 선물을 받았어요' : `축하 선물 ${WORK.gift}점 받기`; people($('cw-l'), c?.l || [], 100);
 };
-MV.crewOpen = w => { seeing = w; if (crew?.w !== w) crew = null; drawCrew(); net.crew(w); ui.show('crew'); }; $('cw-go').onclick = () => { if ($('cw-go').disabled) return; $('cw-go').disabled = true; net.thanks(seeing); };
+$('cw-see').onclick = () => goTo(seeing);
+MV.crewOpen = (w, first) => { seeing = w; yay = !!first; if (crew?.w !== w) crew = null; drawCrew(); net.crew(w); ui.show('crew'); }; $('cw-go').onclick = () => { if ($('cw-go').disabled) return; $('cw-go').disabled = true; net.thanks(seeing); };
 net.onCrew = m => { names.set(m.w, m.l); if (site && key && wall?.id === m.w) carve(m.w); const b = ui.busy(); if (b === 'works' ? m.w === want : b === 'crew' ? m.w === seeing : !crew || crew.w === m.w) crew = m; if (m.p) { G.plus(`+${m.p}점`); MV.sfx('ok'); ui.money?.(); ui.toast(`축하 선물 ${m.p}점을 받았어요!`, 4000); } if (ui.busy() === 'works' && m.w === want) draw(); if (ui.busy() === 'crew' && m.w === seeing) drawCrew(); };
 
 /* ---------- 문제를 푸는 동안 ---------- 정답을 맞히면 막대가 한 장만큼 차오릅니다 */
@@ -47,7 +59,7 @@ net.onWork = (made, mine) => {
 line();
 
 /* ---------- 부엉 점장의 소식 ---------- 카페에 들어오면 인사 다음에 지금 짓는 시설을 알려 줍니다. 시설이 바뀔 때마다 기기에서 한 번은 창으로 자세히 말해 줍니다 */
-MV.bossSays = long => { const s = now(); if (s.w > N) return ''; const n = J(WORKS[s.w].n, '을', '를'); return long ? `지금 모두 함께 ${n} 짓고 있어요. 문제를 하나 맞힐 때마다 벽돌이 한 장씩 쌓이고, ${num(left())}장만 더 모으면 완성돼요. ` : `지금 모두 함께 ${n} 짓고 있어요! 벽돌 ${num(s.c)} / ${num(s.need)}장, 문제를 맞히면 한 장씩 쌓여요`; };
+MV.bossSays = long => { const s = now(), f = newest(); if (f) return `${J(WORKS[f].n, '이', '가')} 새로 완성됐어요! ${long ? `${MV.isle(f).n}에 있으니 꼭 구경하러 가 보세요. ` : `${MV.isle(f).n}${MV.isle(f).n.endsWith('섬') ? '으로' : '로'} 구경하러 가 보세요`}`; if (s.w > N) return ''; const n = J(WORKS[s.w].n, '을', '를'); return long ? `지금 모두 함께 ${n} 짓고 있어요. 문제를 하나 맞힐 때마다 벽돌이 한 장씩 쌓이고, ${num(left())}장만 더 모으면 완성돼요. ` : `지금 모두 함께 ${n} 짓고 있어요! 벽돌 ${num(s.c)} / ${num(s.need)}장, 문제를 맞히면 한 장씩 쌓여요`; };
 const OWL = 'math-village-owl'; let heard = 0, near = 0; try { heard = +localStorage.getItem(OWL) || 0; } catch {}
 MV.steps.push((dt, Z, mode) => {
   const w = now().w; if (heard >= w || w > N) return; if (mode !== 'play' || Z.id !== 'c' || net.state !== 'on' || ui.busy() || $('toast').classList.contains('on')) { near = 0; return; } if ((near += dt) < 2.5) return; heard = w; try { localStorage.setItem(OWL, w); } catch {}
@@ -58,6 +70,6 @@ MV.steps.push((dt, Z, mode) => {
 let told = -1; try { const v = localStorage.getItem(KEY); told = v === null ? -1 : +v; } catch {} const keep = n => { told = n; try { localStorage.setItem(KEY, n); } catch {} };
 let calm = 0; MV.steps.push((dt, Z, mode) => {
   if (mode !== 'play' || !net.id || net.state !== 'on') { calm = 0; return; } if (ui.busy() || (now().d.length <= told && $('toast').classList.contains('on'))) { calm = 0; return; } calm += dt; if (calm < 2.2) return; const n = now().d.length;
-  if (n > told && told >= 0) { const w = now().d[n - 1][0]; keep(n); done.length = 0; MV.crewOpen(w); $('cw-s').textContent = '방금 완성됐어요! 모두 함께 해냈어요'; MV.play([[523, 0, .25, .07], [659, .14, .25, .07], [784, .28, .25, .07], [1047, .42, .6, .09]]); if (!G.me.seat) G.me.avatar.emote('jump'); const b = $('cw-go'); if (Z.id !== 'b' + w) { b.hidden = false; b.dataset.w = w; } }
+  if (n > told && told >= 0) { const w = now().d[n - 1][0]; keep(n); done.length = 0; MV.crewOpen(w, true); MV.play([[523, 0, .25, .07], [659, .14, .25, .07], [784, .28, .25, .07], [1047, .42, .6, .09]]); if (!G.me.seat) G.me.avatar.emote('jump'); }
 });
 })();

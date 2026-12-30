@@ -56,7 +56,7 @@ MV.WORKS = WORKS; MV.workSize = id => { const [s] = WORKS[id].s; return { s, box
 MV.workNow = n => { const w = MV.net?.work, id = MV.design(n).id; return !w ? { s: 0, u: 0 } : w.d.some(([i]) => i === id) ? { s: 2, u: 1, t: w.d.find(([i]) => i === id)[1] } : w.w === id ? { s: 1, u: clamp(w.c / w.need, 0, 1) } : { s: 0, u: 0 }; };
 
 /* 지도와 하늘 보기의 이름표: 다 지었으면 이름만, 아니면 짓는 중이나 예정 */
-MV.workTag = (q, n) => q.n + ['예정', '짓는 중', ''][MV.workNow(n).s].replace(/^(?=.)/, ' ');
+MV.workTag = (q, n) => q.n + ['예정', '짓는 중', MV.isNewWork?.(MV.design(n).id) ? '새로 완성!' : ''][MV.workNow(n).s].replace(/^(?=.)/, ' ');
 
 /* ---------- 건물 세우기 ---------- */
 /* y보다 위에 있는 세모를 지우고, 걸친 것은 y에서 잘라 눌러 붙입니다 */
