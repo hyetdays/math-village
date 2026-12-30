@@ -228,7 +228,7 @@ MV.buildHome = (plot, opt, floor = 1, pub = null) => {
   };
   /* 움직이는 소품과 눌러 볼 수 있는 소품. poked: 마지막으로 누른 시각(집을 다시 그려도 이어집니다) */
   /* 여러 장으로 된 설명 창. look: 가까이 비추는 카메라(박물관) */
-  const near = m => { const w = innerWidth > innerHeight; Z.close = { x: m.position.x, y: w ? .3 : .85, z: m.position.z + .2, w: 3.6, h: w ? 5.6 : 3.8, up: .42, low: .17, till: performance.now() + 2600 }; }, tell = (it, m, l, n) => { MV.ui.talk(l[n][0], l[n][1], [n + 1 < l.length ? ['더 알아보기', () => tell(it, m, l, n + 1)] : ['신기해요!', () => MV.ui.close()]]); };
+  const near = m => { const w = innerWidth > innerHeight; Z.peekAt = { x: m.position.x, y: w ? .3 : .85, z: m.position.z + .2, w: 3.6, h: w ? 5.6 : 3.8, up: .42, low: .17, till: performance.now() + 2600 }; }, tell = (it, m, l, n) => { MV.ui.talk(l[n][0], l[n][1], [n + 1 < l.length ? ['더 알아보기', () => tell(it, m, l, n + 1)] : ['신기해요!', () => MV.ui.close()]]); };
   const poked = new Map(), alive = (it, m, x, z, r, i) => {
     const key = [it.id, x, z, r].join(), s = poked.get(key) || { at: 0 }; poked.set(key, s);
     if (it.live) { const parts = new Map(); m.traverse(c => { if (c.name) parts.set(c.name, c); }); lives.push([it, n => parts.get(n), s]); }

@@ -38,6 +38,6 @@ MV.steps.push((dt, Z, mode) => {
   /* 친구가 굴린 공과 친구의 속삭임 */ peers().forEach(p => { const r = p.d.rc || 0; if (rcs.has(p.key) && rcs.get(p.key) !== r && r && RACE.t0 < 0) RACE.t0 = performance.now(); rcs.set(p.key, r); const id = p.d.say?.id; if (id && heard.get(p.key) !== id) { heard.set(p.key, id); const c = p.d.sit ? Q.chairs.findIndex(c => Math.hypot(p.d.x - c.x, p.d.z - c.z) < .1) : -1; if (c >= 0) whisper(c, p.d.say.t, false, clean(p.d.n)); } });
 });
 /* 설명 창이 열린 동안 그 소품을 가까이 비춥니다(home.js의 near). 집에서도 똑같이 */
-MV.steps.push((dt, Z) => { if (!Z.close) return; if (ui.busy() || performance.now() < Z.close.till) Z.view = Z.close; else Z.view = Z.close = null; });
+MV.steps.push((dt, Z) => { if (!Z.peekAt) return; if (ui.busy() || performance.now() < Z.peekAt.till) Z.view = Z.peekAt; else Z.view = Z.peekAt = null; });
 MV.museumUi = { add, race, get ct() { return ct; } };
 })();
