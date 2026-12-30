@@ -43,11 +43,11 @@ export const MAX_PUT = 60;
 /* 초호화 저택: 한 층에 놓을 수 있는 소품이 더 많습니다 */
 export const LUX = [22, 23, 24, 30, 31], LUX_PUT = 100;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '100';
+export const VERSION = '101';
 /* 섬 하나에 공터 8곳(1~200번), 1번 섬에는 8곳 더(201~208번). 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, ADDED = 8, PLOTS = PER * ISLES + ADDED;
 /* 귤 농장이 된 공터: 확률 섬 모양(8번, 15번, 22번)의 마지막 자리. 집을 지을 수 없습니다 */
-export const isleOf = p => p > PER * ISLES ? 1 : Math.ceil(p / PER), isFarmLot = p => p <= PER * ISLES && p % PER === 0 && isleOf(p) % 7 === 1 && isleOf(p) > 1, lotsTo = n => n * PER + ADDED - Math.floor((n - 1) / 7);
+export const isleOf = p => p > PER * ISLES ? 1 : Math.ceil(p / PER), isFarmLot = p => p <= PER * ISLES && p % PER === 0 && [1, 3].includes(isleOf(p) % 7) && isleOf(p) > 1, lotsTo = n => n * PER + ADDED - Math.floor((n - 1) / 7) - Math.floor((n + 4) / 7);
 export const openIsles = plots => { const used = new Set(plots); let n = START; used.forEach(p => { n = Math.max(n, isleOf(p)); }); while (n < ISLES && lotsTo(n) - used.size < 3) n++; return n; };
 /* 장소 이름: 바깥 v, v2~v25 / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 / 섬의 시설 f2~f25 / 함께 지은 시설 b1~b25 / 옷가게 k1~k25, 미용실 m1~m25 / 귤밭 g + 주인의 id */
 export const goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || s === 'v' || /^[vf]([2-9]|1\d|2[0-5])$/.test(s) || /^[bkm]([1-9]|1\d|2[0-5])$/.test(s) || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= PLOTS) || /^g[0-9a-f]{16}$/.test(s));

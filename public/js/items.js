@@ -122,10 +122,10 @@ MV.PAPER = {
  * 공터 번호는 이어집니다: 1번 섬 1~8, 2번 섬 9~16, …, 25번 섬 193~200. 1번 섬에 나중에 더한 공터는 201~208번입니다(지어진 집의 번호가 바뀌지 않게). 화면에는 섬마다 1번부터 보여 줍니다. 바깥의 장소 이름은 v(1번 섬), v2, v3, … 입니다. */
 MV.PER = 8; MV.ISLES = 25; MV.START = 8; MV.ADDED = 8; const BASE = MV.PER * MV.ISLES; MV.LAST = BASE + MV.ADDED;
 MV.isleOf = plot => plot > BASE ? 1 : Math.ceil(plot / MV.PER);
-/* 귤 농장이 된 공터: 확률 섬 모양(8번, 15번, 22번)의 마지막 자리. 서버의 isFarmLot과 같습니다 */
-MV.isFarmLot = p => p <= BASE && p % MV.PER === 0 && MV.isleOf(p) % 7 === 1 && MV.isleOf(p) > 1;
+/* 없앤 공터: 확률 섬 모양(8, 15, 22번)의 마지막 자리는 귤 농장이 되었고, 피타고라스 섬 모양(3, 10, 17, 24번)의 마지막 자리는 수학 박물관에 가려서 비웠습니다. 서버의 isFarmLot과 같습니다 */
+MV.isFarmLot = p => p <= BASE && p % MV.PER === 0 && [1, 3].includes(MV.isleOf(p) % 7) && MV.isleOf(p) > 1;
 /* n번 섬의 j번째 공터 → 공터 번호, 공터 번호 → 그 섬에서 몇 번째, 섬 n까지의 공터 수 */
-MV.lotId = (n, j) => j > MV.PER ? BASE + j - MV.PER : (n - 1) * MV.PER + j; MV.lotNo = plot => plot > BASE ? plot - BASE + MV.PER : (plot - 1) % MV.PER + 1; MV.lotsTo = n => n * MV.PER + MV.ADDED - Math.floor((n - 1) / 7); MV.lotName = plot => `공터 ${MV.lotNo(plot)}`;
+MV.lotId = (n, j) => j > MV.PER ? BASE + j - MV.PER : (n - 1) * MV.PER + j; MV.lotNo = plot => plot > BASE ? plot - BASE + MV.PER : (plot - 1) % MV.PER + 1; MV.lotsTo = n => n * MV.PER + MV.ADDED - Math.floor((n - 1) / 7) - Math.floor((n + 4) / 7); MV.lotName = plot => `공터 ${MV.lotNo(plot)}`;
 MV.openIsles = plots => { const used = new Set(plots); let n = MV.START; used.forEach(p => { n = Math.max(n, MV.isleOf(p)); }); while (n < MV.ISLES && MV.lotsTo(n) - used.size < 3) n++; return n; };
 /* leaf: 나뭇잎의 어두운 색과 밝은 색, land: 땅의 어두운 색과 밝은 색, fall: 늘 흩날리는 것, snow: 늘 쌓여 있는 눈 */
 const ISLE = [

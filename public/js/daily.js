@@ -8,7 +8,7 @@ let seat = null, base = 0, live = false, key = '', pct = -1;
 const show = (t, s) => { const k = t + '|' + s; if (k === key) return; key = k; $('fun').hidden = !t; if (t) { $('fun-t').textContent = t; $('fun-s').textContent = s; } };
 const bar = p => { const q = Math.round(p * 100); if (q !== pct) { pct = q; $('fun-b').style.width = `${q}%`; } };
 const step = (Z, mode) => {
-  const s = mode === 'play' && Z.hall && !Z.work && G.me.seat?.ride ? G.me.seat : null; if (!s) { seat = null; show('', ''); return; } const f = MV.rideOf(s.ride), t = G.rideT;
+  const s = mode === 'play' && Z.hall && !Z.work && G.me.seat?.ride && MV.rideOf(G.me.seat.ride)?.set ? G.me.seat : null; /* 정수기처럼 쉬는 자리에는 set이 없어서 세지 않음 */ if (!s) { seat = null; show('', ''); return; } const f = MV.rideOf(s.ride), t = G.rideT;
   const o = on(); if (s !== seat || (o && !live)) { seat = s; base = t; if (o) net.fun(Z.hall, 1); } live = o;   // 연결이 끊겼다 이어지면 처음부터 다시 셉니다
   const n = did(Z.hall), left = L.fun - n, u = t - base; if (u >= f.set) { base = t; if (left > 0 && o) net.fun(Z.hall); }
   show(f.song === undefined ? f.go : MV.SONGS[f.song].n, left > 0 ? `끝까지 하면 +${L.pt}점 (오늘 ${n}/${L.fun})` : '오늘 점수는 다 받았어요! 더 놀아도 돼요'); bar(Math.min(1, (t - base) / f.set));
