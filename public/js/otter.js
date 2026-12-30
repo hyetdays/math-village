@@ -85,7 +85,7 @@ MV.findOn = (how, m) => {
     if (m.w === 'g') { ui.toast(`${obj(J?.name || '보물')} 주웠어요!${m.p ? ` +${m.p}점` : full}`, 5000); MV.sfx('ok'); MV.game.me.avatar.emote('jump'); lay(); return; }
     if (Q) { Q.st = 'end'; result(`정답이에요!${m.p ? ` +${m.p}점` : ''}`, Q.p.sol + full, true); MV.game.me.avatar.emote('jump'); } return;
   }
-  if (how === 'late') { const n = m.n || '다른 친구'; if (m.w === 'g') { ui.toast(m.why === 'done' ? `${n}님이 먼저 주웠어요` : '보물이 사라졌어요', 4000); lay(); return; } ui.toast({ busy: `지금은 ${n}님이 풀고 있어요. 틀리면 기회가 와요!`, done: `${n}님이 먼저 맞혔어요. 수달은 곧 다시 와요`, miss: '한 번 틀린 퀴즈는 다시 풀 수 없어요. 다음 수달을 기다려 주세요', gone: '수달이 막 떠났어요. 곧 다시 올 거예요', slow: '시간이 지나서 다른 친구에게 기회가 넘어갔어요' }[m.why] || '조금 뒤에 다시 해 주세요', 4500); if (Q?.st === 'sent') { Q.st = 'end'; ui.close(); } return; }
+  if (how === 'late') { const n = m.n || '다른 친구'; if (m.w === 'g') { ui.toast(m.why === 'done' ? `${n}님이 먼저 주웠어요` : '보물이 사라졌어요', 4000); lay(); return; } ui.toast({ busy: `지금은 ${n}님이 풀고 있어요. 틀리면 기회가 와요!`, done: `${n}님이 먼저 맞혔어요. 수달은 조금 있다가 다시 와요`, miss: '한 번 틀린 퀴즈는 다시 풀 수 없어요. 다음 수달을 기다려 주세요', gone: '수달이 막 떠났어요. 곧 다시 올 거예요', slow: '시간이 지나서 다른 친구에게 기회가 넘어갔어요' }[m.why] || '조금 뒤에 다시 해 주세요', 4500); if (Q?.st === 'sent') { Q.st = 'end'; ui.close(); } return; }
   lay();
 };
 MV.wild = { otter: () => O, gem: () => J, quiz: () => Q };
