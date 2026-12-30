@@ -400,6 +400,11 @@ body.title #fun,body.photo #fun{display:none}
 #cw-see{width:100%;margin-top:14px}#cw-see[hidden]{display:none}#cw-see:not([hidden])+#cw-go{margin-top:9px}#crew .ticket{position:relative}#cw-yay{display:none;position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.yay #cw-yay{display:block}#cw-yay i{position:absolute;top:-16px;width:10px;height:15px;border-radius:3px;opacity:0;animation:cwfall 2.7s ease-in both}@keyframes cwfall{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translate(var(--x),620px) rotate(var(--r))}}
 .yay header{display:block;text-align:center;padding:0;margin:0}.yay header>div{padding:0;margin:0;max-width:none;width:auto}.yay #cw-pic{display:block;width:min(270px,70%);margin:0 auto}.yay #cw-p{text-align:center}.yay header .x{position:absolute;top:16px;right:16px;z-index:1}@media(prefers-reduced-motion:reduce){#cw-yay i,#b-new.hey{animation:none}}
 @media(max-height:560px){.yay #cw-pic{width:150px}}
+/* 수학 박물관: 저울에 귤 올리는 단추 */
+#mu-bar{position:absolute;left:50%;bottom:calc(var(--d) + 74px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:30px;background:#fff9ea;box-shadow:0 5px 18px rgba(10,50,66,.28)}#mu-bar[hidden]{display:none}
+#mu-bar button{min-width:52px;min-height:48px;border-radius:24px;background:#ffe2b0;color:#7a3f0a;font:400 20px/1 var(--t);padding:4px 10px}#mu-bar button:hover{background:#ffd48a}#mu-bar b{min-width:88px;text-align:center;font:400 21px/1 var(--t);color:#17424c;white-space:nowrap}
+@media(max-width:860px){#mu-bar{bottom:calc(var(--d) + 142px)}}
+@media(max-width:374px){#mu-bar{gap:3px}#mu-bar button{min-width:46px;padding:4px 6px;font-size:18px}#mu-bar b{min-width:74px;font-size:19px}}
 
 /* 옷가게와 미용실, 옷장 */
 #wear .ticket{width:min(620px,100%)}#wr-tab{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#eaf1e3;border-radius:22px;padding:4px;margin-top:14px}#wr-tab[hidden]{display:none}#wr-tab button{min-height:44px;border-radius:18px;font:400 18px/1 var(--t);color:var(--soft)}#wr-tab [aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(10,50,66,.16)}

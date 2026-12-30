@@ -223,8 +223,8 @@ MV.buildVillage = opt => {
   const openShop = n => { const no = MV.design(n).id; if (no === shopNo) return false; const old = shop, was = cafe; shopNo = no; cafe = MV.buildShop(n); shop = cafe.userData; shop.spot = { x: 1.6, z: -9.3, r: 2.6, ...shop.spot }; swap(solids, old?.solids || [], shop.solids); swap(spots, old ? [old.spot] : [], [shop.spot]); if (was) { scene.remove(was); MV.dropShop(was); } scene.add(cafe); cafeBox.max.y = shop.h; fade = 1; return true; };
 
   /* ---------- 광장 소품 ---------- */
-  const table = (x, z, c) => {
-    k.add(cyl(.62, .62, .08, 24), '#fffaf0', { x, y: .86, z }); k.add(cyl(.06, .06, 2.9, 8), '#8a5a3c', { x, y: 1.45, z }); k.add(cyl(.32, .38, .1, 16), '#8a5a3c', { x, y: .06, z });
+  const tops = [], table = (x, z, c) => {
+    tops.push({ x, z, y: .9, r: .62, in: .26 }); k.add(cyl(.62, .62, .08, 24), '#fffaf0', { x, y: .86, z }); k.add(cyl(.06, .06, 2.9, 8), '#8a5a3c', { x, y: 1.45, z }); k.add(cyl(.32, .38, .1, 16), '#8a5a3c', { x, y: .06, z });
     for (let i = 0; i < 8; i++) k.add(new T.ConeGeometry(1.55, .7, 4, 1, true, i / 8 * PI * 2, PI / 4), i % 2 ? '#fffaf0' : c, { x, y: 2.8, z });
     k.add(ball(.09, 10, 8), '#ffc145', { x, y: 3.18, z }); solids.push({ x, z, r: .6 });
     [[-1.05, 1], [1.05, -1]].forEach(([dx, s]) => { k.add(cyl(.3, .3, .08, 18), c, { x: x + dx, y: .46, z }); k.add(cyl(.05, .05, .44, 8), '#8a5a3c', { x: x + dx, y: .22, z }); k.add(cyl(.2, .22, .05, 14), '#8a5a3c', { x: x + dx, y: .03, z }); seats.push({ x: x + dx, z, h: .22, ry: s * PI / 2, ox: x + dx, oz: z + .95 }); });
@@ -398,7 +398,7 @@ MV.buildVillage = opt => {
   };
   raise(1, r); openShop(1);
   return {
-    easel, get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, get dock() { return { x: 0, z: 38.2 + D.dz, ry: PI }; }, get design() { return D; },
+    easel, tops, get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, get dock() { return { x: 0, z: 38.2 + D.dz, ry: PI }; }, get design() { return D; },
     /* 대표 구조물과 그 옆에 서는 자리 */
     get mark() { return D.look ? { n: D.look.big.n, x: D.mark[0], z: D.mark[1], r: D.mark[2] } : null; }, get markAt() { return D.look ? { x: D.mark[0] + D.mark[2] + .9, z: D.mark[1] + .6, ry: -PI / 2 } : null; }, get gym() { return isle.gym; },
     /* 지도와 하늘에서 이름이 보이는 다른 곳 (지금은 동물 친구 쉼터) */

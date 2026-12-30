@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import * as S from '../src/rules.js';
 /* 여러 파일이 일부러 함께 고쳐 쓰는 값 */
-const SHARED = new Set(['mem', 'dyes', 'fogNear', 'clockGap']);
+const SHARED = new Set(['mem', 'dyes', 'fogNear', 'clockGap', 'bossMore']); /* bossMore: work.js가 newyear.js의 것을 감싸서 이어 씁니다 */
 const js = f => fs.readFileSync(new URL('../public/js/' + f, import.meta.url), 'utf8'), bad = [], eq = (a, b, w) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${w}: 서버 ${JSON.stringify(a)} / 게임 ${JSON.stringify(b)}`); };
 const items = Object.fromEntries([...(js('items.js') + js('goods.js') + js('fit.js') + js('shop1.js') + js('shop2.js') + js('table.js')).matchAll(/\{ id: '(\w+)', n: '[^']+', p: (\d+)/g)].map(m => [m[1], +m[2]])), sort = o => Object.fromEntries(Object.entries(o).sort());
 const pets = Object.keys(items).filter(id => items[id] === 0).sort(); for (const id of pets) delete items[id]; eq(sort(S.PRICES), sort(items), '소품값'); const homes = [...js('items.js').matchAll(/\{ n: '[^']+', p: (\d+), w: [\d.]+, d: [\d.]+, room: \[\d+, \d+\](, up: \[\d+, \d+\])?, h: [\d.]+(?:, s: \[(\d+), (\d+)\])?(, lux: \d)? \}/g)]; eq(S.HOUSES, homes.map(m => +m[1]), '집값'); eq(S.UP, homes.flatMap((m, i) => m[2] ? [i] : []), '이층집'); eq(S.LUX, homes.flatMap((m, i) => m[5] ? [i] : []), '초호화 저택'); eq([S.MAX_PUT, S.LUX_PUT], [/MAX_PUT = (\d+)/, /LUX_PUT = (\d+)/].map(r => +js('items.js').match(r)[1]), '한 층의 소품 수'); eq(S.HOUSE_SALE, Object.fromEntries(homes.flatMap((m, i) => m[3] ? [[i, [+m[3], +m[4]]]] : [])), '계절 집'); eq(S.POINTS, Object.fromEntries([...js('problems.js').matchAll(/\{ id: '(\w+)', name: '[^']+', grade: '[^']+', pt: (\d+)/g)].map(m => [m[1], +m[2]])), '점수');

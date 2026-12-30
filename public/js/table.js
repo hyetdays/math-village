@@ -61,6 +61,8 @@ const area = p => { const t = MV.item(p[0]).deck, [a, b] = turn(t.x || 0, t.z ||
 const inside = (R, x, z, e = .02) => R.r ? Math.hypot(x - R.x, z - R.z) <= R.r + e : Math.abs(x - R.x) <= R.w / 2 + e && Math.abs(z - R.z) <= R.d / 2 + e;
 /* (x, z)에 있는 작은 소품이 올라앉은 상. 없으면 null */
 MV.deckAt = (list, id, x, z, skip = -1) => { if (!MV.item(id)?.mini) return null; for (let i = 0; i < list.length; i++) { if (i === skip || !MV.item(list[i][0]).deck) continue; const R = area(list[i]); if (inside(R, x, z)) return { i, ...R }; } return null; };
+/* 음료를 내려놓을 수 있는 상들(client/cup.js). no: 이미 놓인 것 */
+MV.deckTops = list => list.flatMap((p, i) => { if (!MV.item(p[0])?.deck) return []; const R = area(p); return [{ ...R, no: list.filter((q, j) => j !== i && MV.item(q[0]).mini && inside(R, q[1], q[2])).map(q => { const it = MV.item(q[0]); return { x: q[1], z: q[2], r: Math.min(it.w, it.d) / 2 }; }) }]; });
 /* 상 밖으로 삐져나오지 않나요? */
 MV.deckFits = (R, id, x, z, r) => { const it = MV.item(id), [w, d] = size(it, r); return R.r ? Math.hypot(x - R.x, z - R.z) + Math.max(w, d) / 2 <= R.r + .09 : Math.abs(x - R.x) + w / 2 <= R.w / 2 + .04 && Math.abs(z - R.z) + d / 2 <= R.d / 2 + .04; };
 /* 상 안의 가장 가까운 자리로 */

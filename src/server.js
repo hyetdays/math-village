@@ -28,7 +28,7 @@ const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   
 const worn = (l, cw) => { const c = closet(cw); return l.map((v, i) => (i === 5 && !c.cl.includes(v)) || (i === 6 && !c.hr.includes(v)) ? 0 : v); };
 const FIELD = {
   s: v => goodZone(v) ? v : 'v', x: v => num(v, -80, 80), z: v => num(v, -80, 80), r: v => num(v, -100, 100), m: v => num(v, 0, 14), sit: v => num(v, 0, 1),
-  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, fr: v => isCitrus(v) ? v : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
+  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, fr: v => isCitrus(v) ? v : null, ct: v => Math.floor(num(v, 0, 99)), rc: v => Math.floor(num(v, 0, 86400)), cp: v => Array.isArray(v) && v.length === 3 ? [num(v[0], -80, 80), num(v[1], 0, 3), num(v[2], -80, 80)] : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
   say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) || (/^eat-/.test(v.e) && isCitrus(v.e.slice(4))) ? v.e : null } : null,
 };
 const MOVE = new Set(['x', 'z', 'r', 'm']);
@@ -310,10 +310,10 @@ export class Village extends DurableObject {
   farm(ws, a, m, now) {
     const r = this.row(a.id), w = String(m.w), say = x => this.send(ws, { t: 'farm', id: a.id, ...x }), no = (why, x) => say({ w: 'no', why, ...x }); if (!r || !a.p) return; const at = /^g[0-9a-f]{16}$/.test(a.p.s) ? a.p.s.slice(1) : '';
     /* 밭에 들어갔을 때 */
-    if (w === 'see') { if (!at) return; const q = at === a.id ? r : this.row(at), o = q ? this.farmOf(q) : { tr: [], d: [] }; return this.send(ws, { t: 'farm', w: 'see', id: at, n: q?.n || '', tr: o.tr.map(l => l.slice(0, 3)), d: o.d, h: o.h || 0, wt: at !== a.id && (this.daily(r, now).h || []).includes(at) ? 1 : 0, ...(at === a.id ? { me: this.farmMine(o) } : {}) }); }
+    if (w === 'see') { if (!at) return; const q = at === a.id ? r : this.row(at), o = q ? this.farmOf(q) : { tr: [], d: [] }; return this.send(ws, { t: 'farm', w: 'see', id: at, n: q?.n || '', tr: o.tr.map(l => l.slice(0, 3)), d: o.d, h: o.h || 0, no: o.sp ? 0 : 1, wt: at !== a.id && (this.daily(r, now).h || []).includes(at) ? 1 : 0, ...(at === a.id ? { me: this.farmMine(o) } : {}) }); }
     if (w === 'note') return say({ w: 'note', all: this.farmNote(), me: this.farmMine(this.farmOf(r)) });
     /* 놀러 갈 수 있는 밭: 한 번이라도 심어 본 사람. 지금 들어와 있는 사람부터 */
-    if (w === 'list') { const on = new Set(this.peers().map(p => p.by)), wet = this.daily(r, now).h || [], l = this.sql.exec("SELECT id, n, a, fm, t FROM players WHERE fm <> '{}' AND id <> ? ORDER BY t DESC LIMIT 200", a.id).toArray().map(q => { const o = this.farmOf(q); return { id: q.id, n: q.n, a: JSON.parse(q.a), d: o.d.length, tr: o.tr.length, on: on.has(q.id) ? 1 : 0, wt: wet.includes(q.id) ? 1 : 0 }; }); return say({ w: 'list', l: l.sort((x, y) => y.on - x.on || y.d - x.d).slice(0, 80) }); }
+    if (w === 'list') { const on = new Set(this.peers().map(p => p.by)), wet = this.daily(r, now).h || [], l = this.sql.exec("SELECT id, n, a, fm, t FROM players WHERE fm <> '{}' AND id <> ? ORDER BY t DESC LIMIT 200", a.id).toArray().map(q => { const o = this.farmOf(q); return { id: q.id, n: q.n, a: JSON.parse(q.a), d: o.d.length, tr: o.tr.length, sp: o.sp, on: on.has(q.id) ? 1 : 0, wt: wet.includes(q.id) ? 1 : 0 }; }).filter(q => q.sp).map(({ sp, ...q }) => q); /* 귤을 선물만 받고 아직 심지 않은 사람의 빈 밭은 빼기 */ return say({ w: 'list', l: l.sort((x, y) => y.on - x.on || y.d - x.d).slice(0, 80) }); }
     const o = this.farmOf(r);
     /* 심기: 내 밭에서. 무엇이 열릴지는 여기서 정합니다. 값은 gv에 적어서 순위 점수는 줄지 않습니다 */
     if (w === 'plant') {
@@ -329,7 +329,7 @@ export class Village extends DurableObject {
     }
     /* 친구 밭에 물 주기: 밭마다 하루 한 번. 주인이 앞으로 따는 나무에 귤이 더 열립니다. 무엇이 열릴지는 바뀌지 않습니다 */
     if (w === 'water') {
-      const t = at && at !== a.id && this.row(at), q = t && this.farmOf(t), d = this.daily(r, now); d.h ||= []; if (!q?.sp) return no('gone'); if (d.h.includes(at)) return no('wet'); if (d.h.length >= FARM.day) return no('tired');
+      const t = at && at !== a.id && this.row(at), q = t && this.farmOf(t), d = this.daily(r, now); d.h ||= []; if (!q) return no('gone'); if (!q.sp) return no('bare'); if (d.h.includes(at)) return no('wet'); if (d.h.length >= FARM.day) return no('tired');
       q.h = Math.min(FARM.most, (q.hl > 0 ? q.h : 0) + 1); q.hl = FARM.wet; const on = this.here(at), g = { n: r.n, w: 1 }; if (!on) q.g = [...(q.g || []), g].slice(-20); this.farmKeep(t, q); d.h.push(at); const p = this.did(r, d, FARM.water, now); this.mine(a.id, (w2, b) => this.me(w2, b, r));
       if (on) this.mine(at, w2 => this.send(w2, { t: 'farm', id: at, w: 'gift', l: [g], me: this.farmMine(q) })); this.inFarm(at, { w: 'wet', h: q.h }, ws); return this.send(ws, { t: 'farm', id: at, w: 'wet', h: q.h, p, n: t.n, ok: 1 });
     }
@@ -496,14 +496,14 @@ export class Village extends DurableObject {
     }
     if (m.t === 'dare') return this.dare(ws, a, m, now); if (m.t === 'farm') return this.farm(ws, a, m, now);
     /* 함께 지은 사람들 보기, 다 지은 시설에서 축하 선물 받기. 모두의 목표라서 하루 상한을 넘어도 그대로 줍니다 */
-    /* 식물원에 들어왔을 때(w 없음)와 물을 줄 때(w: 1). 꽃이 핀 선물은 다음에 식물원에 왔을 때 받습니다 */
+    /* 식물원에 들어왔을 때(w 없음)와 물을 줄 때(w: 1). 꽃이 핀 선물은 다음에 식물원에 왔을 때 받습니다. 모두의 목표라서 물 주기와 선물 모두 하루 상한을 넘어도 그대로 줍니다 */
     if (m.t === 'garden') {
       const r = this.row(a.id); if (!r || !isGarden(String(a.p?.s))) return; let p = 0, gift = 0, made = 0; const f = this.bloom(now), day = this.day(now);
       if (m.w && !f.t && !this.sql.exec('SELECT 1 AS o FROM drops WHERE id = ? AND d = ?', a.id, day).toArray().length) {
-        const c = f.c + 1; made = c >= f.need ? 1 : 0; this.sql.exec('UPDATE flowers SET c = ?, t = ? WHERE g = ?', c, made ? now : 0, f.g); this.sql.exec('INSERT INTO drops (g, id, c, d) VALUES (?, ?, 1, ?) ON CONFLICT (g, id) DO UPDATE SET c = c + 1, d = excluded.d', f.g, a.id, day); p = this.add(r, BLOOM.water, now);
+        const c = f.c + 1; made = c >= f.need ? 1 : 0; this.sql.exec('UPDATE flowers SET c = ?, t = ? WHERE g = ?', c, made ? now : 0, f.g); this.sql.exec('INSERT INTO drops (g, id, c, d) VALUES (?, ?, 1, ?) ON CONFLICT (g, id) DO UPDATE SET c = c + 1, d = excluded.d', f.g, a.id, day); p = this.add(r, BLOOM.water, now, 1);
         for (const w of this.ctx.getWebSockets()) { const o = this.at(w); if (o?.id && o.id !== a.id) this.send(w, { ...this.garden(o.id, now), by: r.n, made }); }
       }
-      const due = this.sql.exec('SELECT d.g FROM drops d JOIN flowers f ON f.g = d.g WHERE d.id = ? AND d.got = 0 AND f.t > 0', a.id).toArray().map(o => o.g); if (due.length) { this.sql.exec('UPDATE drops SET got = 1 WHERE id = ? AND got = 0 AND g IN (SELECT g FROM flowers WHERE t > 0)', a.id); gift = this.treat(r, BLOOM.gift * due.length, now); }
+      const due = this.sql.exec('SELECT d.g FROM drops d JOIN flowers f ON f.g = d.g WHERE d.id = ? AND d.got = 0 AND f.t > 0', a.id).toArray().map(o => o.g); if (due.length) { this.sql.exec('UPDATE drops SET got = 1 WHERE id = ? AND got = 0 AND g IN (SELECT g FROM flowers WHERE t > 0)', a.id); gift = this.add(r, BLOOM.gift * due.length, now, 1); }
       if (p || gift) this.mine(a.id, (w2, q) => this.me(w2, q, this.row(a.id))); this.send(ws, { ...this.garden(a.id, now), p, gift, made, ask: m.w ? 1 : 0 }); return;
     }
     if (m.t === 'crew') return this.send(ws, this.crew(int(m.w, 1, WORK.goal.length), a.id));

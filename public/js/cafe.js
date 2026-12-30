@@ -103,7 +103,7 @@ MV.buildCafeIn = opt => {
   /* ---------- 탁자와 의자 ---------- */
   const chair = (x, z, ry, c) => { k.at(x, 0, z, ry, 1, k => { k.add(cyl(.34, .32, .1, 18), c, { y: .47 }); [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]].forEach(([a, b]) => k.add(cyl(.035, .03, .44, 7), wood, { x: a, y: .22, z: b })); k.add(MV.rbox(.6, .42, .08, .04), c, { y: .92, z: -.31 }); [-.2, .2].forEach(a => k.add(cyl(.03, .03, .5, 7), wood, { x: a, y: .68, z: -.31 })); }); };
   const seat = (x, z, ry, back = .95) => { const s = Math.sin(ry), c = Math.cos(ry); seats.push({ x: x + s * .04, z: z + c * .04, h: .23, ry, ox: x + c * .8 - s * .1, oz: z - s * .8 - c * .1 }); solids.push({ x: x - s * .1, z: z - c * .1, r: .3 }); };
-  const round = (x, z, c, angs) => { k.add(cyl(.85, .85, .1, 30), '#f3d3a2', { x, y: .88, z }); k.add(torus(.84, .05, 8, 34), honey, { x, y: .88, z, rx: PI / 2 }); k.add(cyl(.08, .1, .84, 10), wood, { x, y: .44, z }); k.add(cyl(.42, .48, .08, 20), wood, { x, y: .05, z }); solids.push({ x, z, r: .84 }); k.add(cyl(.07, .05, .16, 10), '#9be0d6', { x, y: 1.01, z }); k.add(ball(.09, 8, 6), coral, { x, y: 1.16, z }); k.add(ball(.07, 8, 6), yel, { x: x + .08, y: 1.13, z: z + .05 }); angs.forEach(a => { const px = x + Math.sin(a) * 1.32, pz = z + Math.cos(a) * 1.32; chair(px, pz, a + PI, c); seat(px, pz, a + PI); }); };
+  const tops = [], round = (x, z, c, angs) => { tops.push({ x, z, y: .932, r: .85, in: .36 }); k.add(cyl(.85, .85, .1, 30), '#f3d3a2', { x, y: .88, z }); k.add(torus(.84, .05, 8, 34), honey, { x, y: .88, z, rx: PI / 2 }); k.add(cyl(.08, .1, .84, 10), wood, { x, y: .44, z }); k.add(cyl(.42, .48, .08, 20), wood, { x, y: .05, z }); solids.push({ x, z, r: .84 }); k.add(cyl(.07, .05, .16, 10), '#9be0d6', { x, y: 1.01, z }); k.add(ball(.09, 8, 6), coral, { x, y: 1.16, z }); k.add(ball(.07, 8, 6), yel, { x: x + .08, y: 1.13, z: z + .05 }); angs.forEach(a => { const px = x + Math.sin(a) * 1.32, pz = z + Math.cos(a) * 1.32; chair(px, pz, a + PI, c); seat(px, pz, a + PI); }); };
   round(-10.6, .9, coral, [-PI / 2, PI / 2]); round(-8.6, 5.7, teal, [-PI * .6, PI * .6, PI]); round(1.6, 1.1, yel, [-PI * .62, PI * .62, PI]); round(4.4, 5.6, coral, [-PI / 2, PI / 2]); round(9.4, 5.9, teal, [-PI / 2, PI / 2]); round(14.8, 5.4, yel, [-PI * .62, PI * .62]);
   round(5.4, -3.8, teal, [-PI / 2, PI / 2]);
 
@@ -117,7 +117,7 @@ MV.buildCafeIn = opt => {
   part(RX, (Z0 + RZ) / 2, RZ - Z0, PI / 2); part((RX + d0) / 2, RZ, d0 - RX, 0); part((d1 + X1) / 2, RZ, X1 - d1, 0);
   [d0, d1].forEach(x => { k.add(box(.2, 2.35, .34), wood, { x, y: 1.17, z: RZ }); k.add(ball(.15, 12, 9), yel, { x, y: 2.45, z: RZ }); }); k.add(MV.rbox(2.5, .72, .2, .1), wood, { x: 10, y: 2.62, z: RZ + .04 });
   scene.add(MV.panel(MV.canvasTex(640, 160, (g, w, h) => { g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c4b33'; g.font = `104px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('스터디룸', w / 2, h / 2 + 5); }), 2.28, .55, { x: 10, y: 2.62, z: RZ + .15 }));
-  k.add(MV.rbox(4.9, .14, 1.9, .06), '#f3d3a2', { x: rcx, y: .9, z: -2.7 }); [[-2.1, -.65], [2.1, -.65], [-2.1, .65], [2.1, .65]].forEach(([a, b]) => k.add(cyl(.09, .07, .85, 10), wood, { x: rcx + a, y: .43, z: -2.7 + b })); solids.push({ x0: rcx - 2.45, x1: rcx + 2.45, z0: -3.65, z1: -1.75 });
+  k.add(MV.rbox(4.9, .14, 1.9, .06), '#f3d3a2', { x: rcx, y: .9, z: -2.7 }); [[-2.1, -.65], [2.1, -.65], [-2.1, .65], [2.1, .65]].forEach(([a, b]) => k.add(cyl(.09, .07, .85, 10), wood, { x: rcx + a, y: .43, z: -2.7 + b })); solids.push({ x0: rcx - 2.45, x1: rcx + 2.45, z0: -3.65, z1: -1.75 }); tops.push({ x: rcx, z: -2.7, y: .97, w: 4.9, d: 1.9, no: [[-1.5, -.4, .4], [.2, .3, .4], [1.5, -.2, .4], [.75, .4, .16]].map(([a, b, r]) => ({ x: rcx + a, z: -2.7 + b, r })) });
   [-1.6, 0, 1.6].forEach((a, i) => { chair(rcx + a, -4.25, 0, [coral, yel, coral][i]); seat(rcx + a, -4.25, 0); chair(rcx + a, -1.15, PI, [yel, coral, yel][i]); seat(rcx + a, -1.15, PI); });
   [[-1.5, -.4, .2, '#4f86e8'], [.2, .3, -.3, coral], [1.5, -.2, .5, teal]].forEach(([a, b, q, c]) => { k.add(new T.BoxGeometry(.5, .05, .64), c, { x: rcx + a, y: 1, z: -2.7 + b, ry: q }); k.add(new T.BoxGeometry(.46, .05, .6), '#fff', { x: rcx + a, y: 1.03, z: -2.7 + b, ry: q }); }); k.add(caps(.03, .34), yel, { x: rcx + .75, y: 1.01, z: -2.3, rz: PI / 2, ry: .6 });
   k.add(MV.rbox(5.4, 2.95, .14, .06), '#dfe6e9', { x: rcx, y: 3.4, z: Z0 + .14 }); const wb = MV.panel(MV.canvasTex(1024, 540, drawWhite), 5.1, 2.69, { x: rcx, y: 3.4, z: Z0 + .23 }); scene.add(wb);
@@ -134,7 +134,7 @@ MV.buildCafeIn = opt => {
 
   let sig = '', dressed = '', trim = null;
   return {
-    id: 'c', name: '수학 카페', scene, solids, spots, seats, clicks, boss, pots, boards: { menu: mb, rank: rb },
+    id: 'c', name: '수학 카페', scene, solids, spots, seats, tops, clicks, boss, pots, boards: { menu: mb, rank: rb },
     spawn: { x: DX, z: 5.6, ry: PI }, out: { x: DX, z: 5.6, ry: PI },
     door: p => Math.abs(p.x - DX) < 1.3 && p.z > 7.95 ? 'v' : null, doorAt: { x: DX, z: 8.1 },
     ground: () => 0, bound: p => { p.z = Math.min(p.z, 8.4); },

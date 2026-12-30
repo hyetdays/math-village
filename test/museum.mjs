@@ -1,0 +1,18 @@
+/* 수학 박물관 검사: 전시품이 말하는 수학이 실제 움직임과 맞는지 */
+import fs from 'node:fs';
+const bad = [], ok = (n, v) => { if (!v) bad.push(n); }, js = f => fs.readFileSync(new URL('../public/js/' + f, import.meta.url), 'utf8'), src = js('museum.js'), ui = js('museum-ui.js');
+const line = s => src.split('\n').find(l => l.startsWith(s)) || (bad.push('못 찾음: ' + s), ''), part = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)) + b.length);
+const rnd = new Function('MV', js('util.js').match(/^MV\.seeded = .*$/m)[0] + ';return MV.seeded;')({});
+const M = new Function('MV', `const PI=Math.PI,S=Math.sin,K=Math.cos,lerp=(a,b,t)=>a+(b-a)*t,lim=u=>Math.max(0,Math.min(1,u)),soft=u=>{const v=lim(u);return v*v*(3-2*v)},coral='',yel='';
+${line('const A = .34')}\n${line('const roll')}\n${line('const trip')}\n${part('const RX = ', '}; });')}\n${line('const GX')}\n${line('const comb')}\n${line('const deal')}\n${part('const ballAt', '\n};')}\n${line('const HEAVY').split('MV.weigh')[0]}
+return {A,L,AX,RUN,roll,trip,WAY,ROW,BALLS,CYC,comb,deal,ballAt,HEAVY};`)({ seeded: rnd });
+/* 네모 바퀴: 어디에 있든 바퀴의 가장 낮은 곳이 길에 꼭 닿고, 길을 파고들지 않습니다 */
+{ const { A, L, AX, RUN, roll } = M, road = x => { const u = x - Math.round(x / L) * L; return AX - A * Math.cosh(u / A); }; let worst = 0, touch = 0; for (let s = 0; s <= RUN; s += .01) { const a = -roll(s); let g = 1; for (let i = 0; i < 4; i++) for (let j = 0; j <= 40; j++) { const p = [-A + 2 * A * j / 40, -A], q = a + i * Math.PI / 2, x = s + p[0] * Math.cos(q) - p[1] * Math.sin(q), y = AX + p[0] * Math.sin(q) + p[1] * Math.cos(q); g = Math.min(g, y - road(x)); } worst = Math.min(worst, g); touch = Math.max(touch, g); } ok(`네모 바퀴가 길에 닿음 (${worst.toFixed(3)}, ${touch.toFixed(3)})`, worst > -.012 && touch < .012); ok('반 바퀴마다 이어짐', Math.abs(M.roll(L / 2 - 1e-9) - M.roll(L / 2 + 1e-9)) < 1e-6); }
+/* 미끄럼틀 경주: 셋 다 같은 곳에서 떠나 같은 곳에 닿고, 곧은 길이 가장 짧고, 둥근 길이 가장 빠릅니다 */
+{ const len = w => w.P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w.P[i][0], p[1] - w.P[i][1]), 0), [a, b, c] = M.WAY; ok('같은 결승선', M.WAY.every(w => Math.abs(w.P.at(-1)[0] - 3.3) < .01 && Math.abs(w.P.at(-1)[1] + 2.1) < .01)); ok('곧은 길이 가장 짧음', len(a) < len(b) && len(a) < len(c)); ok('둥근 길이 가장 빠름', b.end < a.end - .1 && b.end < c.end - .1); ok('차례가 서로 다름', Math.abs(a.end - c.end) > .1); }
+/* 구슬 폭포: 창에 적은 수, 고른 만큼 쌓이는지, 바깥 칸이 가운데보다 적은지 */
+{ const { ROW, BALLS, comb, deal, ballAt } = M, all = Array(ROW + 1).fill(0); ok('모두 1,024가지, 가운데 252가지', 2 ** ROW === 1024 && comb(5) === 252 && comb(0) === 1 && /1,024가지/.test(ui) && /252가지/.test(ui)); for (let c = 0; c < 400; c++) deal(c).forEach(q => { all[q.b]++; ok('칸은 오른쪽으로 간 횟수', q.m.toString(2).split('1').length - 1 === q.b); }); const n = 400 * BALLS; all.forEach((v, b) => ok(`${b}번째 칸 ${(v / n).toFixed(3)}`, Math.abs(v / n - comb(b) / 1024) < .012)); deal(7).forEach((q, i) => { const p = ballAt(q, i, 21), x = (q.b - ROW / 2) * .4; ok('제 칸에 떨어짐', Math.abs(p[0] - x) < .1); }); }
+/* 양팔저울: 고를 수 있는 동물마다 무게가 있고, 혼자서도 귤 단추(0~99)로 맞출 수 있습니다 */
+{ const kinds = js('avatar.js').match(/^  sp: \[(.*?)\]/m)[1].split(',').length; ok('무게', M.HEAVY.every(v => v > 0 && v < 99 && Number.isInteger(v))); ok(`동물 ${kinds}, 무게 ${M.HEAVY.length}`, M.HEAVY.length === kinds); }
+/* 서버와 브라우저가 같은 자리 소식을 주고받는지 */ { const sv = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8'), net = js('net.js'); for (const f of ['ct', 'rc']) ok(`자리 소식 ${f}`, new RegExp(`\\b${f}:`).test(sv) && new RegExp(`\\b${f}:`).test(net)); }
+if (bad.length) { console.error('✗ 수학 박물관\n' + [...new Set(bad)].join('\n')); process.exit(1); } console.log(`수학 박물관 확인 완료: 네모 바퀴의 높이가 그대로, 둥근 길 ${M.WAY[1].end.toFixed(2)}초로 1등, 구슬 ${400 * M.BALLS}개가 파스칼 삼각형대로`);
