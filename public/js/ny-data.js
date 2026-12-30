@@ -6,7 +6,7 @@
  *   1월 1일 ~ 3일             복주머니, 2027 퀴즈, 세배 */
 const H = 36e5, D = 24 * H;
 const NEWYEAR = Date.UTC(2026, 11, 31, 15);
-const NY = { open: NEWYEAR, close: NEWYEAR + 3 * D, tree: NEWYEAR - D, treeEnd: NEWYEAR + 15 * D, shows: [NEWYEAR, NEWYEAR + 20 * H], long: 3e5, count: 6e5, bag: 10, bow: 20, quiz: [10, 20, 30], gift: 'luck27', wish: 40 };
+const NY = { open: NEWYEAR, close: NEWYEAR + 3 * D, tree: NEWYEAR - D, treeEnd: NEWYEAR + 15 * D, shows: [NEWYEAR, NEWYEAR + 20 * H], long: 3e5, count: 6e5, bag: 10, bow: 20, quiz: [10, 20, 30], gift: 'luck27', wish: 40, wishes: 5, shapes: 7 };
 const partyOn = t => t >= NY.open && t < NY.close, treeOn = t => t >= NY.tree && t < NY.treeEnd, soonOn = t => t < NY.open;
 /* 새해까지 남은 날(오늘이 12월 31일이면 1) */
 const daysLeft = t => Math.floor((NEWYEAR + 9 * H) / D) - Math.floor((t + 9 * H) / D);

@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '97', fresh = v => {
+let due = false; const VER = '98', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -95,7 +95,7 @@ net.homeOf = id => id === net.id ? me.home : houses.get(id)?.h || null;
 net.adopt = (id, n, l) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('adopt', { t: 'adopt', id, n, l }); };
 /* 새해 잔치: w는 bag(섬 x의 복주머니), bow(세배), quiz(단계 x). 소원 나무: 걸기, 떼기, 읽기. 결과는 onParty로 옵니다. */
 net.ny = {}; net.wishN = 0; net.party = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('ny', { t: 'ny', w, ...(w === 'bag' ? { i: x } : w === 'quiz' ? { l: x } : {}) }); };
-net.wish = (msg, st) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wish', { t: 'wish', msg, st }); }; net.unwish = id => up && ask('wish', { t: 'wish', off: id }); net.wishes = () => up && ask('wish', { t: 'wish' });
+net.wish = (msg, st, sh, k) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wish', { t: 'wish', msg, st, sh, ...(k ? { k } : {}) }); }; net.unwish = k => up && ask('wish', { t: 'wish', off: k }); net.wishes = () => up && ask('wish', { t: 'wish' });
 /* 오늘의 빵 사기. 결과는 onBread로 옵니다. */
 net.buyBread = (i, b) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('bread', { t: 'bread', i, b }); };
 /* 옷가게와 미용실: 사서 입기, 옷장에 있는 것으로 갈아입기. 결과는 onWear로 옵니다(wear-ui.js). cw: 내 옷장 { cl: 산 옷, hr: 산 머리 } */
@@ -162,7 +162,7 @@ const hear = {
    * 이 화면을 안 보고 있었거나, 다시 보기 전에 일어난 일이면 돌아왔을 때 바로 이어집니다(back). */
   twin: m => { const s = ws; twin = document.hidden || m.at < seenAt ? 'auto' : 'ask'; me.re = 1; keep(); lost(s); try { s.close(); } catch {} if (twin === 'ask') net.onTwin?.(true); else if (!document.hidden) net.resume(); },
   go: () => { net.town = null; tries = 0; },   // 여기 사는 사람이 아니거나 이사했으면 어느 마을인지 다시 물어봅니다
-  ny: m => { asks.delete('ny'); net.onParty?.('ok', m); }, nony: m => { asks.delete('ny'); net.onParty?.('no', m); }, wishes: m => { asks.delete('wish'); net.wishN = m.all; net.onParty?.('wishes', { ...m, l: m.l.map(o => ({ ...noteOf({ ...o, k: 1, src: o.id }), id: String(o.id) })) }); }, nowish: m => { asks.delete('wish'); net.onParty?.('nowish', m); }, wished: m => { net.wishN = m.all; net.onParty?.('tree'); },
+  ny: m => { asks.delete('ny'); net.onParty?.('ok', m); }, nony: m => { asks.delete('ny'); net.onParty?.('no', m); }, wishes: m => { asks.delete('wish'); net.wishN = m.all; net.onParty?.('wishes', { ...m, l: m.l.map(o => ({ ...noteOf({ ...o, src: o.id }), id: String(o.id), sh: Math.floor(num(o.sh, 0, 6)) })) }); }, nowish: m => { asks.delete('wish'); net.onParty?.('nowish', m); }, wished: m => { net.wishN = m.all; net.onParty?.('tree'); },
   worn: m => { asks.delete('wear'); dressed(m); net.onWear?.('ok', m); }, nowear: m => { asks.delete('wear'); net.onWear?.('no', m); },
   week: m => { week(m); ranks(); },
   fun: m => { net.onDaily?.('fun', m); }, called: m => { asks.delete('call'); net.onDaily?.('call', m); },

@@ -16,9 +16,9 @@ const PIC = {
   count: box('#1c2658', burst(52, 12, 9, '#ff8fab', '#ffd34f', 10) + `<text x="32" y="47" ${F} font-size="40" fill="#ffe08a">10</text>`),
   quiz: box('#eef4f7', [['2', 17, 18, -6], ['0', 46, 19, 5], ['2', 18, 46, 4], ['7', 47, 46, -5]].map(([n, x, y, r]) => `<g transform="rotate(${r} ${x} ${y})"><rect x="${x - 12}" y="${y - 13}" width="24" height="26" rx="6" fill="#fff" stroke="#c8d6dc" stroke-width="1.5"/><text x="${x}" y="${y + 8}" ${F} font-size="22" fill="#c22836">${n}</text></g>`).join('')),
 };
-const pouch = () => { const g = new T.Group(), k = new Kit(); MV.pouch(k); g.add(k.mesh()); return g; }, INK = ['#ffe28a', '#ffc2cf', '#bfe6ff', '#cdeebc', '#e2d0ff', '#ffd3ad'];
+const pouch = () => { const g = new T.Group(), k = new Kit(); MV.pouch(k); g.add(k.mesh()); return g; }, INK = MV.INK = ['#ffe99a', '#ffc6cd', '#c2e3f8', '#d2ecb8', '#dccdf6', '#ffd6ac'];
 /* 나무에 거는 쪽지들. n장을 원뿔을 따라 돌려 겁니다 */
-const slips = (k, n, s = 1) => { for (let i = 0; i < n; i++) { const u = (i + .5) / Math.max(n, 26) % 1, a = i * 2.39996 + .6, y = 1.32 + u * 2.5, r = (1.46 * (1 - u) + .3) * s, c = Math.cos(a), z = Math.sin(a); k.at(c * r, y, z * r, PI / 2 - a, 1, q => { q.add(cyl(.009, .009, .22, 4), '#c22836', { y: -.02 }); q.add(rbox(.21, .4, .012, .004, 1), INK[i % 6], { y: -.32, rz: (i % 3 - 1) * .09 }); [0, 1, 2].forEach(j => q.add(rbox(.12 - (j === 2 ? .04 : 0), .014, .005, .001, 1), '#8a7a52', { x: j === 2 ? -.02 : 0, y: -.22 - j * .075, z: .009, rz: (i % 3 - 1) * .09 })); }); } };
+const slips = MV.slips = (k, n, s = 1) => { for (let i = 0; i < n; i++) { const u = (i + .5) / Math.max(n, 26) % 1, a = i * 2.39996 + .6, y = 1.2 + u * 2.55, r = (1.5 * (1 - u) + .3) * s, tw = ((i * 7) % 5 - 2) * .07; k.at(Math.cos(a) * r, y, Math.sin(a) * r, PI / 2 - a, 1, q => { q.add(rbox(.34, .34, .014, .004, 1), INK[i % 6], { rx: -.4, rz: tw }); [0, 1].forEach(j => q.add(rbox(j ? .13 : .21, .018, .006, .001, 1), '#8d8468', { x: j ? -.04 : 0, y: .04 - j * .085, z: .012 - (.04 - j * .085) * .42, rx: -.4, rz: tw })); }); } };
 const treePic = () => MV.shot('ny-tree', () => { const g = new T.Group(), k = new Kit(); k.add(cyl(.62, .5, .6, 18), '#ff6f59', { y: .3 }); k.add(cyl(.17, .2, .8, 9), '#8a5434', { y: .9 }); [[1.45, 1.6, 1.75], [1.18, 1.45, 2.6], [.88, 1.3, 3.4], [.55, 1.05, 4.1]].forEach(([r, h, y]) => k.add(cone(r, h, 18), '#2f8a5c', { y, top: '#5cc088' })); k.add(ball(.24, 12, 9), '#ffe06a', { y: 4.75 }); slips(k, 26); g.add(k.mesh()); return g; }, 160, 160, .2), bagPic = () => MV.shot('ny-bag', pouch, 220, 220, .3), bossPic = () => MV.shot('ny-boss', () => new MV.Avatar({ sp: 6, fur: 0, top: 1, sym: 7, acc: 0 }).root, 160, 160, .12);
 $('pa-sky').innerHTML = `<svg viewBox="0 0 620 200" preserveAspectRatio="xMaxYMin slice">${burst(520, 58, 54, '#ffd34f', '#ff8a5c', 18)}<g class="wide">${burst(392, 40, 34, '#6fe3ff', '#b9a6ff', 16)}</g>${burst(596, 138, 32, '#ff8fab', '#ffe08a', 14)}${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 97) % 620}" cy="${(i * 53) % 170}" r="${1 + i % 3 * .5}" fill="#fff" opacity="${.25 + i % 4 * .15}"/>`).join('')}</svg>`;
 
@@ -36,7 +36,7 @@ const rows = t => {
     l.push({ img: bagPic, w: `${b.length} / ${ALL}`, t: '복주머니 찾기', s: b.length < ALL ? `하나에 ${NY.bag}점, 다 찾으면 ‘2027 복주머니’ 소품을 받아요. 섬을 누르면 바로 가요` : '모두 찾았어요! ‘2027 복주머니’는 선물함으로 보냈어요', did: b.length >= ALL && '다 찾았어요', isles: b.length < ALL });
     l.push({ img: bossPic, w: '한 번', t: '부엉 점장에게 세배', s: `세뱃돈 ${NY.bow}점과 새해 덕담을 받아요`, did: net.ny.bow && '세배했어요', go: inn ? ['세배하기', () => bow()] : ['카페로 가기', () => { ui.close(); G.sail(V.town, 'c'); }] });
   }
-  if (E.treeOn(t)) l.push({ img: treePic, w: '1월 15일까지', t: '소원 나무', s: net.wishN ? `광장의 나무에 쪽지 ${net.wishN}장이 걸려 있어요` : '광장의 나무에 첫 번째 다짐을 걸어 보세요', go: ['소원 보기', () => MV.wishes()] });
+  if (E.treeOn(t)) l.push({ img: treePic, w: '1월 15일까지', t: '소원 나무', s: net.wishN ? `광장의 나무에 소원 ${net.wishN}장이 걸려 있어요` : '광장의 나무에 첫 번째 소원을 걸어 보세요', go: ['소원 보기', () => MV.wishes()] });
   if (on && next) { const s = showing(t); l[s ? 'unshift' : 'push']({ pic: PIC.fire, w: s ? '지금 하고 있어요!' : `${dayNo() === 1 ? '오늘' : '1월 1일'} 저녁 8시`, t: '불꽃놀이', s: s ? '밖으로 나가 하늘을 보세요' : '한 번 더 해요. 어느 섬에서든 5분 동안 보여요', now: !!s, go: s && ['보러 가기', () => { ui.close(); watch = true; if (G.me.zone !== V) G.sail(V.town); }] }); }
   return l;
 };
@@ -133,30 +133,10 @@ $('yq-go').onclick = () => {
 };
 addEventListener('keydown', e => { if (ui.busy() !== 'nyquiz' || !Q?.l || Q.wait || solved().includes(Q.l) || e.ctrlKey || e.metaKey || e.altKey) return; const k = { '*': '×', x: '×', '/': '÷', '-': '−', '+': '+', '(': '(', ')': ')' }[e.key]; if (k && (k !== '÷' || Q.l === 2)) { e.preventDefault(); put(k); } else if (/^[027]$/.test(e.key)) { const u = used(), i = [2, 0, 2, 7].findIndex((v, i) => v === +e.key && !u.includes(i)); if (i >= 0) put(i); } else if (e.key === 'Backspace') { e.preventDefault(); $('yq-back').click(); } });
 
-/* ---------- 소원 나무 ---------- 광장의 겨울 나무에 쪽지를 겁니다 */
-let W = null, ink = 0, tree = null, treeK = ''; const plant = () => {
-  const on = E.treeOn(now()) && MV.season() === 'winter', n = on ? Math.min(72, 10 + net.wishN) : 0, spot = V.spots.find(s => s.label === '겨울 나무 보기' || s.wish), k = `${n}`; if (spot) { if (on && !spot.wish) { spot.wish = [spot.label, spot.say]; spot.label = '소원 나무에 쪽지 걸기'; spot.run = () => MV.wishes(); } else if (!on && spot.wish) { [spot.label, spot.say] = spot.wish; delete spot.wish; delete spot.run; } }
-  if (k === treeK) return; treeK = k; if (tree) { tree.removeFromParent(); tree.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } } }); tree = null; } if (!n) return; tree = new T.Group(); const q = new Kit(); slips(q, n); [-.62, .62].forEach(x => q.add(cyl(.05, .06, .8, 7), '#8a5434', { x: x + .2, y: .4, z: 1.6 })); q.add(rbox(1.7, .56, .09, .05), '#b9783f', { x: .2, y: .84, z: 1.6, top: '#d79a5c' }); tree.add(q.mesh());
-  tree.add(MV.panel(MV.canvasTex(384, 120, (g, w, h) => { g.fillStyle = '#fff6e2'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 26); g.fill(); g.fillStyle = '#c22836'; g.font = `74px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('소원 나무', w / 2, h / 2 + 4); }), 1.56, .488, { x: .2, y: .84, z: 1.652, clear: 1 })); tree.position.set(-4.9, 0, 11.5); V.scene.add(tree);
-};
-INK.forEach((c, i) => { const b = el('button'); b.type = 'button'; b.style.setProperty('--c', c); b.setAttribute('aria-label', `${['노랑', '분홍', '하늘', '연두', '보라', '살구'][i]} 쪽지`); b.onclick = () => { ink = i; pen(); MV.sfx('pop'); }; $('ws-st').append(b); });
-const mine = () => W?.l?.find(o => o.id === net.id), pen = () => { [...$('ws-st').children].forEach((b, i) => b.setAttribute('aria-pressed', i === ink)); $('ws-card').style.setProperty('--c', INK[ink]); const v = $('ws-in').value, m = mine(); $('ws-c').textContent = `${v.length}/${NY.wish}`; $('ws-go').disabled = !W?.l || W.wait || !v.trim() || (m && m.msg === v.trim() && m.st === ink); $('ws-go').textContent = W?.wait ? '거는 중' : m ? '고쳐 걸기' : '걸기'; $('ws-off').hidden = !m; };
-const drawW = () => {
-  if (ui.busy() !== 'wish' || !W) return; const l = W.l || [], seen = l.filter(o => !MV.hidden(o.id)), gone = l.length - seen.length; $('ws-s').textContent = !W.l ? '쪽지를 불러오는 중이에요' : W.all ? `쪽지 ${W.all}장이 걸려 있어요` : '아직 아무도 걸지 않았어요'; $('ws-l').textContent = mine() ? '내 쪽지예요. 언제든 고칠 수 있어요' : '새해 다짐이나 소원을 써서 나무에 걸어 보세요'; pen(); $('ws-hid').hidden = !gone; $('ws-hid').textContent = `숨긴 사람의 쪽지 ${gone}장은 보이지 않아요`;
-  const u = $('ws'); u.textContent = ''; if (W.l && !seen.length) u.append(el('li', 'none', '첫 번째 쪽지를 걸어 보세요!')); seen.forEach(o => { const li = el('li', o.id === net.id ? 'mine' : ''), d = el('div'); li.style.setProperty('--c', INK[o.st] || INK[0]); d.append(el('b', '', o.id === net.id ? `${o.n} (나)` : o.n)); if (net.admin && o.id !== net.id) { const b = el('button', 'rm', '떼기'); b.type = 'button'; b.setAttribute('aria-label', `${o.n}의 쪽지 떼기`); b.onclick = () => sure(b, () => net.unwish(o.id)); d.append(b); } MV.moreBtn(d, o.id, o.n); li.append(el('q', '', o.msg), d); u.append(li); });
-};
-const sure = (b, f) => { if (b.dataset.sure) { delete b.dataset.sure; f(); return; } b.dataset.sure = 1; const t = b.textContent; b.textContent = '정말 떼기'; setTimeout(() => { if (b.isConnected && b.dataset.sure) { delete b.dataset.sure; b.textContent = t; } }, 4000); };
-MV.wishes = () => { if (!E.treeOn(now())) { ui.toast(now() < NY.tree ? '소원 나무는 12월 31일에 열려요' : '소원 나무는 1월 15일까지였어요', 4500); return; } W = { l: null, all: net.wishN, fill: true }; $('ws-in').value = ''; ink = Math.floor(Math.random() * 6); ui.show('wish'); drawW(); $('wish').scrollTop = 0; if (!net.wishes()) $('ws-s').textContent = OFF; };
-MV.wishAgain = back => { if (!W) return false; if (back) ui.show('wish'); drawW(); return true; };
-$('ws-in').oninput = pen; $('ws-in').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('ws-go').disabled) $('ws-form').requestSubmit(); } };
-$('ws-off').onclick = () => sure($('ws-off'), () => { if (W) { W.off = true; net.unwish(net.id); } });
-$('ws-form').onsubmit = e => { e.preventDefault(); const v = $('ws-in').value.replace(/\s+/g, ' ').trim(); if (!W || W.wait || !v || MV.hush?.()) return; if (!net.wish(v, ink) && net.why) { ui.toast(net.why, 5000); return; } const me = W; W.wait = true; pen(); setTimeout(() => { if (me.wait) { me.wait = false; net.forget('wish'); if (W === me) { pen(); ui.toast('연결이 느려서 걸지 못했어요. 다시 눌러 주세요', 5000); } } }, 15000); };
-
 /* ---------- 서버의 답 ---------- */
 net.onParty = (how, m) => {
-  if (how === 'me') { draw(); drawQ(); lab = ''; layBag(); return; } if (how === 'tree') { plant(); return; }
-  if (how === 'wishes') { plant(); if (!W) return; const ok = m.ok, was = W.wait; W.l = m.l; W.all = m.all; W.wait = false; const o = mine(); if (W.fill || W.off || (ok && was)) { W.fill = false; if (o) { $('ws-in').value = o.msg; ink = o.st; } else if (W.off) $('ws-in').value = ''; } if (ok && was) { ui.toast('나무에 쪽지를 걸었어요. 꼭 이루어지길 바라요!', 4500); MV.sfx('buy'); $('ws-in').blur(); if (!G.me.seat) G.me.avatar.emote('jump'); } else if (ok && W.off) ui.toast('쪽지를 뗐어요', 3000); W.off = false; drawW(); return; }
-  if (how === 'nowish') { if (W) { W.wait = false; pen(); } ui.toast({ time: '소원 나무는 1월 15일까지 볼 수 있어요', mute: '신고가 들어와서 지금은 글쓰기를 쉬고 있어요', empty: '하고 싶은 말을 적어 주세요', soon: '조금 천천히 바꿔 주세요. 20초쯤 뒤에 다시 할 수 있어요' }[m.why] || '걸지 못했어요. 다시 해 주세요', 5000); MV.sfx('no'); return; }
+  if (how === 'me') { draw(); drawQ(); lab = ''; layBag(); return; } 
+  if (MV.wishGot?.(how, m)) return;
   if (how === 'no') { if (Q) Q.wait = false; drawQ(); if (m.why === 'had') { layBag(); return; } ui.toast(m.why === 'time' ? '새해 잔치는 1월 1일부터 3일까지예요' : '지금은 받을 수 없어요. 조금 뒤에 다시 해 주세요', 5000); return; }
   if (m.w === 'bag') { G.plus?.(`+${m.p}`); MV.sfx(m.all ? 'buy' : 'ok'); if (!G.me.seat) G.me.avatar.emote('jump'); if (m.all) ui.talk('복주머니', `${ALL}개를 모두 찾았어요! 새해에만 받을 수 있는 소품 ‘2027 복주머니’를 선물함으로 보냈어요.`, [['선물함 열기', () => { ui.close(); $('b-gift').click(); }]]); else ui.toast(`복주머니에서 ${m.p}점이 나왔어요! ${m.n} / ${ALL}`, 5000); layBag(); return; }
   if (m.w === 'bow') { G.plus?.(`+${m.p}`); MV.sfx('buy'); ui.talk('부엉 점장', `${WORD[Math.floor(Math.random() * WORD.length)]}. 자, 세뱃돈 ${m.p}점이에요!`, [['고맙습니다', ui.close]]); return; }
@@ -165,7 +145,7 @@ net.onParty = (how, m) => {
 
 /* ---------- 매 프레임 ---------- */
 let wait = 0, stay = 0, at = '', asked = new Set(); MV.steps.push((dt, Z, mode) => {
-  if (mode !== 'play' || !net.id) { pill.hidden = true; quiet = 0; if (bigK) flash(''); return; } show(dt, Z); daily(dt); if ((wait -= dt) <= 0) { wait = .25; label(); layBag(); plant(); if (ui.busy() === 'party' && showing(now()) !== was && was) draw(); }
+  if (mode !== 'play' || !net.id) { pill.hidden = true; quiet = 0; if (bigK) flash(''); return; } show(dt, Z); daily(dt); if ((wait -= dt) <= 0) { wait = .25; label(); layBag(); MV.plantWish?.(); if (ui.busy() === 'party' && showing(now()) !== was && was) draw(); }
   const t = performance.now() / 1000; if (P) { P.body.position.y = .34 + Math.sin(t * 2.1) * .09; P.body.rotation.y = Math.sin(t * .8) * .5; P.ring.scale.setScalar(1 + Math.sin(t * 3) * .09); P.glint.rotation.y = t * .9; }
   if (at !== `${Z.id}${V.town}`) { at = `${Z.id}${V.town}`; stay = 0; } if (P && Z === V && !ui.busy() && (stay += dt) > 9 && !asked.has(P.n) && !showing(now()) && !$('toast').classList.contains('on')) { asked.add(P.n); ui.toast(`이 섬에도 복주머니가 숨어 있어요. 힌트: ${hint(P.n)}`, 6000); }
 });
