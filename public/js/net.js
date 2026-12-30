@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '96', fresh = v => {
+let due = false; const VER = '97', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -114,7 +114,7 @@ let peerT = 0; const showPeers = () => { if (peerT) return; peerT = setTimeout((
 /* 다 함께 짓는 시설. w: 짓고 있는 시설, c: 쌓인 벽돌, need: 다 지을 때까지 드는 벽돌, d: [[다 지은 시설, 그때]] */
 net.work = { w: 1, c: 0, need: 500, d: [] }; const toil = (m, made) => { if (!m) return; net.work = { w: num(m.w, 1, 99, 1), c: num(m.c, 0, 1e6), need: num(m.need, 1, 1e6, 500), d: Array.isArray(m.d) ? m.d : [] }; net.onWork?.(made || 0, m.by === net.id); }; net.crew = w => tell({ t: 'crew', w }); net.plot = null; net.garden = w => tell(w ? { t: 'garden', w: 1 } : { t: 'garden' }); net.thanks = w => tell({ t: 'thanks', w });
 /* 귤 농장(farm-ui.js). fs: 지금까지 모종에 쓴 점수. 결과는 onFarm으로 옵니다 */
-net.fs = 0; net.farm = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'farm', w, ...x }); }; MV.nameOf = id => id === net.id ? me.n : houses.get(id)?.n || scores.get(id)?.n || [...folk.values()].find(f => f.by === id)?.p?.n || '';
+net.flake = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'flake', w, ...x }); }; net.fs = 0; net.farm = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'farm', w, ...x }); }; MV.nameOf = id => id === net.id ? me.n : houses.get(id)?.n || scores.get(id)?.n || [...folk.values()].find(f => f.by === id)?.p?.n || '';
 const week = m => { if (!m) return; net.week = { w: m.w, c: m.c ? { ...m.c, n: cleanName(m.c.n), a: openLook(m.c.a) } : null }; net.won = new Map(); (m.won || []).forEach(([w, id]) => net.won.set(id, [...(net.won.get(id) || []), w])); net.onWeek?.(); };
 net.cheer = () => tell({ t: 'cheer' }); net.yield = () => tell({ t: 'yield', on: 1 });
 const meet = l => { const seen = new Set(); l.forEach(o => { seen.add(o.k); folk.set(o.k, { by: o.by, p: o.d, d: null }); }); [...folk.keys()].forEach(k => { if (!seen.has(k)) folk.delete(k); }); showPeers(); ranks(); wake(); };
@@ -151,7 +151,7 @@ const hear = {
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   poll: m => { MV.DAY_MAX = num(m.cap, 10, 1e6, 2000); net.poll = { on: m.on ? 1 : 0, ok: m.ok ? 1 : 0, v: m.v ? 1 : 0, n: Math.floor(num(m.n, 0, 1e6)), c: Array.isArray(m.c) ? m.c.map(x => Math.floor(num(x, 0, 1e6))) : null }; document.querySelectorAll('[data-cap]').forEach(e => { e.textContent = MV.capText(); }); net.onPoll?.(m.did); },
   fish: m => { net.fh.b = Math.floor(num(m.b, 0, 99)); net.onFish?.(m.w, m); },
-  farm: m => net.onFarm?.(m),
+  farm: m => net.onFarm?.(m), flake: m => net.onFlake?.(m),
   garden: m => { net.plot = { g: num(m.g, 1, 1e5, 1), c: num(m.c, 0, 1e5), need: num(m.need, 1, 1e5, 8), t: num(m.at, 0, 1e15), wet: !!m.wet, mine: num(m.mine, 0, 1e5), l: (Array.isArray(m.l) ? m.l : []).map(cleanName) }; net.onGarden?.(m); },
   work: m => { toil(m, m.made); }, crew: m => cb.onSafe && net.onCrew?.({ ...m, l: (Array.isArray(m.l) ? m.l : []).map(o => ({ ...o, n: cleanName(o.n), a: openLook(o.a) })) }),
   mute: m => { net.mute = num(m.mu, 0, 1e15); cb.onSafe?.('mute', m); }, told: m => { asks.delete('report'); cb.onSafe?.('told', m); }, cases: m => { net.cases = (Array.isArray(m.l) ? m.l : []).map(c => ({ ...c, n: cleanName(c.n) })); cb.onSafe?.('cases', m); },

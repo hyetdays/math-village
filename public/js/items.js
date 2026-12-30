@@ -161,7 +161,7 @@ MV.cleanHome = h => {
   const list = l => (Array.isArray(l) ? l.slice(0, MV.maxPut(k)) : []).filter(p => Array.isArray(p) && byId.has(p[0]) && !byId.get(p[0]).paper).map(p => [p[0], num(p[1], -8, 8), num(p[2], -6, 6), int(p[3], 0, 3)]);
   const paper = (v, c) => typeof v === 'string' && v[0] === c && MV.PAPER[v] ? v : c + '0';
   /* st: 집 안을 겉모습과 어울리게(rooms.js). 예전 집에는 적혀 있지 않아서, 아직 아무것도 꾸미지 않은 집에만 켭니다 */
-  return { nm: MV.cleanHomeName(h.nm), st: MV.roomOn(h), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, MV.ROOFS.length - 1), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
+  return { nm: MV.cleanHomeName(h.nm), st: MV.roomOn(h), plot: int(h.plot, 0, MV.LAST), t: num(h.t, 0, 1e14), v: num(h.v, 0, 1e14), k, hs, wl: int(h.wl, 0, 5), rf: int(h.rf, 0, MV.ROOFS.length - 1), wp: paper(h.wp, 'w'), fl: paper(h.fl, 'f'), wp2: paper(h.wp2, 'w'), fl2: paper(h.fl2, 'f'), own, put: list(h.put), put2: MV.HOMES[k].up ? list(h.put2) : [], ...(Array.isArray(h.sn) && MV.goodFlake && h.sn.some(MV.goodFlake) ? { sn: h.sn.filter(MV.goodFlake).slice(0, MV.FLAKE.hang) } : {}), pets, pal: typeof h.pal === 'string' && pets[h.pal] && own[h.pal] > [h.put, h.put2].flat().filter(p => p?.[0] === h.pal).length ? h.pal : '' };
 };
 /* 지금까지 쓴 점수: 집값 + 산 소품값 */
 MV.spent = h => h ? MV.paidHome(h) + Object.entries(h.own).reduce((s, [id, n]) => s + (byId.get(id)?.p || 0) * n, 0) : 0;

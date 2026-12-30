@@ -398,7 +398,7 @@ MV.buildVillage = opt => {
   };
   raise(1, r); openShop(1);
   return {
-    easel, tops, get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, get dock() { return { x: 0, z: 38.2 + D.dz, ry: PI }; }, get design() { return D; },
+    easel, tops, /* 섬에 새 구조물이 생겼을 때 다시 짓기 */ redo: () => { const n = town; town = 0; setTown(n); }, get id() { return MV.isleZone(town); }, get name() { return MV.isle(town).n; }, get town() { return town; }, setTown, get dock() { return { x: 0, z: 38.2 + D.dz, ry: PI }; }, get design() { return D; },
     /* 대표 구조물과 그 옆에 서는 자리 */
     get mark() { return D.look ? { n: D.look.big.n, x: D.mark[0], z: D.mark[1], r: D.mark[2] } : null; }, get markAt() { return D.look ? { x: D.mark[0] + D.mark[2] + .9, z: D.mark[1] + .6, ry: -PI / 2 } : null; }, get gym() { return isle.gym; },
     /* 지도와 하늘에서 이름이 보이는 다른 곳 (지금은 동물 친구 쉼터) */

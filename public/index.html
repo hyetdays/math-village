@@ -230,6 +230,15 @@
   <h2 id="gh-h"></h2><p id="gh-q"></p><div id="gh-pic"></div><p id="gh-t" role="status"></p><div id="gh-b"></div><p id="gh-m"></p></div></section>
 <section id="bloom" class="cover" role="dialog" aria-modal="true" aria-labelledby="bl-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
   <h2 id="bl-h"></h2><p id="bl-s"></p><div id="bl-bar" role="img"><i></i></div><p id="bl-c"></p><div id="bl-b"></div><h3 id="bl-w"></h3><p id="bl-l"></p></div></section>
+<section id="snowcut" class="cover" role="dialog" aria-modal="true" aria-labelledby="sc-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><h2 id="sc-h">눈송이 오리기</h2><p id="sc-s"></p>
+  <div id="sc-stage"><canvas id="sc-c" aria-label="접은 종이"></canvas><i class="l">접은 곳</i><i class="r">접은 곳</i></div>
+  <div id="sc-make"><div id="sc-tools" role="group" aria-label="오리는 도구"></div><div id="sc-row"><div id="sc-paper" role="group" aria-label="종이 색"></div><button type="button" id="sc-size"></button></div>
+    <div class="btns"><button type="button" id="sc-undo" class="plain">되돌리기</button><button type="button" id="sc-peek" class="plain">살짝 보기</button><button type="button" id="sc-open" class="main">펼치기</button></div></div>
+  <div id="sc-done" class="btns" hidden></div></div></section>
+<section id="snowquiz" class="cover" role="dialog" aria-modal="true" aria-labelledby="sq-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><h2 id="sq-h">펼치면 어떤 모양일까요?</h2><p id="sq-s"></p><div id="sq-q"></div><div id="sq-a" role="group" aria-label="보기"></div><p id="sq-m" role="status"></p><p id="sq-n"></p><button type="button" id="sq-go" class="main" hidden>다음 문제</button></div></section>
+<section id="snowbook" class="cover" role="dialog" aria-modal="true" aria-labelledby="sb-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><h2 id="sb-h">내 눈송이</h2><p id="sb-s"></p><ul id="sb-l"></ul><div id="sb-one" hidden><img id="sb-p" alt=""><b id="sb-n"></b><div class="btns"><button type="button" id="sb-tree" class="main">눈송이 나무에 걸기</button><button type="button" id="sb-home" class="plain">집 창에 걸기</button><button type="button" id="sb-give" class="plain">선물하기</button><button type="button" id="sb-edit" class="plain">이어서 오리기</button><button type="button" id="sb-drop" class="plain">버리기</button></div></div><button type="button" id="sb-new" class="main">새 눈송이 오리기</button></div></section>
+<section id="snowgive" class="cover" role="dialog" aria-modal="true" aria-labelledby="sg-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><h2 id="sg-h">누구에게 줄까요?</h2><p id="sg-s">똑같은 눈송이를 한 장 더 오려서 보내요. 내 것은 그대로 있어요.</p><ul id="sg-l"></ul></div></section>
+<section id="snowtree" class="cover" role="dialog" aria-modal="true" aria-labelledby="st-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button><h2 id="st-h">눈송이 나무</h2><p id="st-s"></p><ul id="st-l"></ul></div></section>
 <section id="fplant" class="cover" role="dialog" aria-modal="true" aria-labelledby="fp-h" hidden><div class="ticket"><button class="x" aria-label="닫기">닫기</button>
   <h2 id="fp-h">모종 두 개를 섞어요</h2><p id="fp-s"></p><div id="fp-pair"></div><p id="fp-may"></p><div class="btns" id="fp-go"><button type="button" id="fp-ten" class="main"></button><button type="button" id="fp-one" class="plain"></button></div><p id="fp-m" role="status"></p>
   <ul id="fp-l"></ul></div></section>
@@ -290,6 +299,8 @@
 <script src="/js/farm-rule.js"></script>
 <script src="/js/citrus.js"></script>
 <script src="/js/farm.js"></script>
+<script src="/js/flake-rule.js"></script>
+<script src="/js/snowflake.js"></script>
 <script src="/js/village.js"></script>
 <script src="/js/cafe.js"></script>
 <script src="/js/words.js"></script>
@@ -351,6 +362,7 @@
 <script src="/js/greenhouse.js"></script>
 <script src="/js/museum-ui.js"></script>
 <script src="/js/cup.js"></script>
+<script src="/js/snow-ui.js"></script>
 <script src="/js/farm-ui.js"></script>
 <script src="/js/back.js"></script>
 <script src="/js/gfx.js"></script>
