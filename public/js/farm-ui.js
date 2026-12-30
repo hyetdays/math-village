@@ -53,7 +53,7 @@ const DRAW = {
   },
   box(box) {
     const l = Object.entries(my.b).filter(([k, n]) => CIT[k] && n > 0).sort((a, b) => b[1] - a[1]); box.append(el('p', '', l.length ? `모은 귤이 모두 ${won(sum(my.b))}개예요. 먹거나, 손에 들고 다니거나, 친구에게 나눠 줄 수 있어요.` : '아직 모은 귤이 없어요. 밭에서 귤을 따면 여기에 쌓여요.')); const u = el('ul', 'bx');
-    l.forEach(([k, n]) => { const li = el('li'), b = el('b', '', n_(k)); li.innerHTML = pic(k); b.append(el('small', '', `${won(n)}개`)); const on = G.me.fr === k; li.append(b, btn('먹기', () => { if (wait <= 0 && send('eat', { k })) wait = 2; }), btn(on ? '놓기' : '들기', () => hold(on ? null : k)), btn('선물', () => { gift = { k, n: Math.min(R.fruit, n) }; ui.show('fgive'); giveDraw(); })); u.append(li); }); box.append(u);
+    l.forEach(([k, n]) => { const li = el('li'), b = el('b', '', n_(k)); li.innerHTML = pic(k); b.append(el('small', '', `${won(n)}개`)); const on = G.me.fr === k; li.append(b, btn('먹기', () => { if (wait <= 0 && send('eat', { k })) wait = 2; }), btn(on ? '넣기' : '들기', () => hold(on ? null : k)), btn('선물', () => { gift = { k, n: Math.min(R.fruit, n) }; ui.show('fgive'); giveDraw(); })); u.append(li); }); box.append(u);
   },
 };
 const draw = () => { if (ui.busy() !== 'fbook') return; $('fb-t').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab)); const b = $('fb'), x = b.querySelector('.mix')?.scrollLeft; b.textContent = ''; DRAW[tab](b); if (x) { const q = b.querySelector('.mix'); if (q) q.scrollLeft = x; } };
@@ -62,7 +62,15 @@ const draw = () => { if (ui.busy() !== 'fbook') return; $('fb-t').querySelectorA
 const TASTE = { star: '입안에서 별이 반짝여요', heart: '마음이 몽글몽글해졌어요', box: '네모난 귤인데 맛은 동글동글해요', donut: '가운데는 누가 먼저 먹었을까요?', rain: '머리 위에 무지개가 떴어요', moon: '달빛처럼 은은하게 달콤해요', snow: '입안에서 눈처럼 사르르 녹아요', pi: '3.14… 끝없이 이어지는 맛이에요' }, NOM = [[320, 0, .03, .05, 'square'], [190, .1, .05, .045, 'square'], [170, .24, .05, .04, 'square']];
 /* 마지막 하나를 먹거나 주면 손도 빕니다 */ const spare = k => { if (G.me.fr === k && !(my.b[k] > 0)) G.carryFruit(null); };
 const eaten = k => { const me = G.me, left = my.b[k] || 0; G.perform('eat-' + k, { x: me.x, z: me.z + 1 }); MV.sfx('pop'); spare(k); const p = me.avatar.prop; [1.72, 2.67, 3.62].forEach(t => setTimeout(() => { if (me.avatar.prop === p) MV.play(NOM); }, t * 1000)); setTimeout(() => { if (me.avatar.prop === p) MV.sfx('ok'); }, 3900); ui.toast(`${j(n_(k), '을', '를')} 냠냠! ${TASTE[k] || '새콤달콤해요'}${left ? ` (${won(left)}개 남았어요)` : ''}`, 5500); };
-const hold = k => { G.carryFruit(k); MV.sfx('pop'); if (!k) { draw(); return; } ui.close(); G.me.avatar.emote('jump'); ui.toast(`${j(n_(k), '을', '를')} ${G.me.cup ? '다른 손에' : '손에'} 들었어요! 이대로 마을을 돌아다녀 보세요`, 4000); };
+const hold = k => { G.carryFruit(k); MV.sfx('pop'); if (!k) { if (ui.busy() === 'npc') ui.close(); draw(); return; } ui.close(); G.me.avatar.emote('jump'); ui.toast(`${j(n_(k), '을', '를')} ${G.me.cup ? '다른 손에' : '손에'} 들었어요! 내 캐릭터를 누르면 먹거나 다시 넣을 수 있어요`, 5000); };
+/* 무언가를 든 내 캐릭터를 누르면: 먹기, 넣기, 내려놓기 */
+const mineV = new T.Vector3(), heldTalk = () => {
+  const me = G.me, k = me.fr, c = me.cup && (MV.MENU.find(m => m.id === me.cup) || MV.snack?.(me.cup)), l = [...(k ? [n_(k)] : []), ...(c ? [c.n] : [])]; if (!l.length) return; const all = l.length > 1 ? `${j(l[0], '과', '와')} ${l[1]}` : l[0]; MV.sfx('pop');
+  ui.talk(net.me.n || '나', `${j(all, '을', '를')} 들고 있어요.`, [...(k ? [[`${n_(k)} 먹기`, () => { if (wait <= 0 && send('eat', { k })) { wait = 2; ui.close(); } }], ['상자에 다시 넣기', () => { hold(null); ui.toast(`${j(n_(k), '을', '를')} 귤 노트의 상자에 넣었어요`, 3000); }, 'plain']] : []), ...(c ? [[`${c.n} 내려놓기`, () => { G.treat(null); MV.sfx('pop'); ui.close(); }, 'plain']] : [])]);
+};
+MV.taps.push(ray => {
+  const me = G.me; if (!(me.fr || me.cup) || MV.deco.on || me.zone.sea || G.mode !== 'play' || ui.busy() || MV.over > .3) return false; const s = me.avatar.root.scale.x; mineV.copy(me.avatar.root.position); mineV.y += .85 * s; if (ray.ray.distanceToPoint(mineV) > .5 * s) return false; heldTalk(); return true;
+});
 /* ---------- 선물하기 ---------- */
 const giveDraw = () => {
   if (ui.busy() !== 'fgive' || !gift) return; const { k } = gift, have = my.b[k] || 0; if (!have) { open('box'); return; } gift.n = Math.min(gift.n, have); $('fg-h').textContent = `${n_(k)} 선물하기`; const N = $('fg-n'); N.textContent = ''; [...new Set([1, R.fruit, R.fruit * 4, have])].filter(n => n <= have).sort((a, b) => a - b).forEach(n => { const b = btn(n === have && n > R.fruit ? `모두(${won(n)}개)` : `${n}개`, () => { gift.n = n; giveDraw(); }); b.setAttribute('aria-pressed', gift.n === n); N.append(b); });
