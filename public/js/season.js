@@ -21,6 +21,7 @@ const { Kit, ball, cone, cyl, caps, torus, rbox } = MV;
 
 /* ---------- 풍경 색 ----------
  * A·B: 나뭇잎의 두 가지 색(어두운 쪽, 밝은 쪽). 나무마다 섞이는 정도가 다릅니다. land: 땅, snow: 쌓인 눈
+ * 섬의 warm: 겨울에도 따뜻한 섬(확률 섬), snow: 늘 눈이 있는 섬(프랙탈 섬)
  * all: 분홍·노란 나무도 물들이기, blend: 다른 섬의 색에 계절 색을 섞는 정도 [잎, 땅] */
 const PAL = {
   spring: { leaf: 1, all: 0, snow: 0, A: ['#e58fb0', '#ffdbe7'], B: ['#62b04c', '#c0e97f'], land: ['#7fc957', '#a3df74'], blend: [.35, .2], fall: 'petal' },
@@ -30,7 +31,8 @@ const PAL = {
 };
 const c1 = new T.Color(), mixC = (a, b, t) => '#' + c1.set(a).lerp(new T.Color(b), t).getHexString();
 MV.scape = (n, se = MV.season()) => {
-  const P = PAL[se], I = MV.isle(n), leaf = I.leaf; if (!leaf) return { ...P, on: P.leaf, pine: 0, landOn: 1 };
+  const I = MV.isle(n), leaf = I.leaf, P = I.warm && se === 'winter' ? { ...PAL.summer, fall: 'petal' } : PAL[se];   // warm: 귤 농장이 있는 확률 섬은 겨울에도 눈이 오지 않습니다
+  if (!leaf) return { ...P, on: P.leaf, pine: 0, landOn: 1 };
   const w = (q, k) => q.map((c, i) => mixC(leaf[i], c, k)), soft = q => q.map((c, i) => mixC(c, '#ffffff', i ? .35 : .22)); return { on: 1, pine: 1, all: P.all && se === 'winter' ? 1 : 0, snow: Math.max(P.snow, I.snow || 0), A: leaf, B: se === 'spring' ? soft(leaf) : w(se === 'winter' ? P.A : P.B, P.blend[0]), land: I.land.map((c, i) => mixC(c, P.land[i], P.blend[1])), landOn: 1, fall: P.snow ? 'snow' : I.fall || P.fall };
 };
 
@@ -115,26 +117,29 @@ let hooks = [];
 const droop = put => { let i = 0; hooks.slice(1).forEach((b, n) => { const a = hooks[n], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(2, Math.round(L / .372)); for (let j = 0; j < m; j++) { const at = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - .19 * L * Math.sin(u * PI), a[2] + (b[2] - a[2]) * u]; put(...at((j + .5) / m), i++, at(j / m), at((j + 1) / m)); } }); };
 const cord = (k, c) => droop((x, y, z, i, a, b) => MV.isleKit.rod(k, [a[0], a[1] + .06, a[2]], [b[0], b[1] + .06, b[2]], .022, c));
 const DECOR = {
-  winter: (k, lit, lamps) => {
+  winter: (k, lit, lamps, warm) => {
     k.at(-4.9, 0, 11.5, 0, 1, k => {   // 겨울 나무
       k.add(cyl(.62, .5, .6, 18), coral, { y: .3 }); k.add(torus(.61, .06, 8, 22), cream, { y: .58, rx: PI / 2 }); k.add(cyl(.17, .2, .8, 9), wood, { y: .9 });
       [[1.45, 1.6, 1.75], [1.18, 1.45, 2.6], [.88, 1.3, 3.4], [.55, 1.05, 4.1]].forEach(([r, h, y]) => k.add(cone(r, h, 18), green, { y, top: '#5cc088' }));
       for (let i = 0; i < 40; i++) { const u = i / 39, a = i * 2.39996, y = 1.15 + u * 3.05, r = 1.38 * (1 - u) + .2; lit.add(ball(.075, 8, 6), ['#ff6b5a', '#ffd34f', '#6fd7ff', '#ff9ad0', '#fffbe0'][i % 5], { x: -4.9 + Math.cos(a) * r, y, z: 11.5 + Math.sin(a) * r }); }
       star(lit, .42, .14, '#ffe06a', { x: -4.9, y: 4.98, z: 11.5 });
     });
-    k.at(4.9, 0, 11.6, -.25, 1, k => {   // 눈사람
-      k.add(ball(.78, 22, 16), '#f4f9ff', { y: .66 }); k.add(ball(.55, 20, 14), '#f9fcff', { y: 1.62 }); k.add(ball(.4, 20, 14), '#fff', { y: 2.34 }); k.add(cone(.07, .38, 9), '#ff8a3c', { y: 2.32, z: .54, rx: PI / 2 });
+    k.at(4.9, 0, 11.6, -.25, 1, k => {   // 눈사람(따뜻한 섬에서는 모래사람)
+      const [a, b, c] = warm ? ['#e3c48a', '#ead09c', '#f2deb2'] : ['#f4f9ff', '#f9fcff', '#fff']; k.add(ball(.78, 22, 16), a, { y: .66 }); k.add(ball(.55, 20, 14), b, { y: 1.62 }); k.add(ball(.4, 20, 14), c, { y: 2.34 }); k.add(cone(.07, .38, 9), '#ff8a3c', { y: 2.32, z: .54, rx: PI / 2 });
       [-.14, .14].forEach(x => k.add(ball(.05, 8, 6), ink, { x, y: 2.46, z: .36 })); [1.86, 1.62, 1.38].forEach(y => k.add(ball(.055, 8, 6), ink, { y, z: .52 })); k.add(torus(.36, .1, 9, 24), coral, { y: 2.0, rx: PI / 2 }); k.add(rbox(.2, .6, .1, .04), coral, { x: .24, y: 1.72, z: .5, rz: -.12 });
       k.add(cyl(.5, .5, .07, 22), teal, { y: 2.66 }); k.add(cyl(.33, .36, .46, 20), teal, { y: 2.9 }); k.add(cyl(.37, .375, .1, 20), yel, { y: 2.75 }); [-1, 1].forEach(s => { k.add(cyl(.03, .045, .9, 6), wood, { x: s * .86, y: 1.86, rz: -s * 1.0 }); k.add(cyl(.02, .03, .26, 5), wood, { x: s * 1.12, y: 2.13, rz: s * .1 }); });
     });
-    k.at(-5, 0, 28.6, .5, 1, k => { k.add(new T.SphereGeometry(1.35, 24, 10, 0, PI * 2, 0, PI / 2), '#e9f3fb', { top: '#ffffff' }); for (let i = 0; i < 4; i++) k.add(torus(1.36 * Math.cos(i * .33), .025, 5, 40), '#c3d8e8', { y: .02 + 1.36 * Math.sin(i * .33), rx: PI / 2 }); k.add(cyl(.62, .62, .9, 18), '#f4f9ff', { y: .3, z: 1.3, rx: PI / 2 }); k.add(cyl(.42, .42, .93, 18), '#3d5a78', { y: .27, z: 1.31, rx: PI / 2 }); });
+    if (warm) k.at(-5, 0, 28.6, .5, 1, k => {   // 모래성
+      const a = '#dcb978', b = '#f0d8a4', top = (x, z, r, h) => { k.add(cyl(r * .92, r, h, 16), a, { x, y: h / 2, z, top: b }); for (let i = 0; i < 6; i++) { const q = i / 6 * PI * 2; k.add(rbox(r * .42, r * .42, r * .42, .03), b, { x: x + Math.cos(q) * r * .74, y: h + r * .14, z: z + Math.sin(q) * r * .74, ry: -q }); } }; k.add(cyl(1.3, 1.45, .22, 26), a, { y: .1, top: b }); top(0, 0, .66, 1.75); [[-.85, .62], [.85, .62], [-.8, -.7], [.8, -.7]].forEach(([x, z]) => top(x, z, .36, 1.05)); k.add(rbox(1.5, .6, .24, .05), a, { y: .42, z: .66, top: b }); k.add(cyl(.26, .26, .3, 18), '#8a6238', { y: .42, z: .68, rx: PI / 2 });
+      k.add(cyl(.025, .025, .8, 6), wood, { y: 2.3 }); k.add(cone(.2, .5, 4), coral, { x: .24, y: 2.52, rz: -PI / 2, sz: .2 }); [[-.5, 1.32], [.55, 1.28], [1.3, .1]].forEach(([x, z], i) => k.add(ball(1, 9, 6), ['#ffb3a0', '#fff3dc', '#8fd3e8'][i], { x, y: .12, z, sx: .13, sy: .07, sz: .11 }));
+    }); else k.at(-5, 0, 28.6, .5, 1, k => { k.add(new T.SphereGeometry(1.35, 24, 10, 0, PI * 2, 0, PI / 2), '#e9f3fb', { top: '#ffffff' }); for (let i = 0; i < 4; i++) k.add(torus(1.36 * Math.cos(i * .33), .025, 5, 40), '#c3d8e8', { y: .02 + 1.36 * Math.sin(i * .33), rx: PI / 2 }); k.add(cyl(.62, .62, .9, 18), '#f4f9ff', { y: .3, z: 1.3, rx: PI / 2 }); k.add(cyl(.42, .42, .93, 18), '#3d5a78', { y: .27, z: 1.31, rx: PI / 2 }); });
     gift(k, 4.6, 0, 28.4, .95, coral, cream, .3); gift(k, 5.7, 0, 28.9, .75, teal, yel, -.4); gift(k, 4.75, .95, 28.45, .58, '#8f6ad1', yel, .9); gift(k, 5.15, 0, 27.6, .5, yel, coral, .1);
     cord(k, '#2f6b52'); droop((x, y, z, i) => lit.add(ball(.1, 9, 7), ['#ff6b5a', '#ffd34f', '#6fd7ff', '#8be08a'][i % 4], { x, y: y - .06, z }));
     k.at(0, 3.02, 2.72, 0, 1, k => { for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; k.add(ball(.13, 8, 6), i % 2 ? '#2f8a5c' : '#43a870', { x: Math.cos(a) * .36, y: Math.sin(a) * .36 }); if (i % 3 === 0) k.add(ball(.05, 7, 5), coral, { x: Math.cos(a) * .36, y: Math.sin(a) * .36, z: .12 }); } [-1, 1].forEach(q => k.add(ball(1, 8, 6), coral, { x: q * .13, y: -.36, z: .12, sx: .14, sy: .08, sz: .05, rz: q * .4 })); });
     lamps.forEach(([x, z]) => k.at(x, 2.5, z, 0, 1, k => { for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; k.add(ball(.09, 7, 5), i % 2 ? '#2f8a5c' : '#43a870', { x: Math.cos(a) * .24, y: Math.sin(a) * .24, z: .08 }); } k.add(ball(1, 7, 5), coral, { y: -.24, z: .16, sx: .15, sy: .08, sz: .05 }); }));
     return { solids: [{ x: -4.9, z: 11.5, r: .85 }, { x: 4.9, z: 11.6, r: .85 }, { x: -5, z: 28.6, r: 1.45 }, { x: 5, z: 28.4, r: 1.1 }], spots: [
       { x: -4.9, z: 13.1, r: 1.5, label: '겨울 나무 보기', say: ['겨울 나무', '꼭대기의 별은 정오각형의 대각선 5개를 이은 모양이에요. 대각선의 길이는 한 변의 약 1.618배, 바로 황금비랍니다.'] },
-      { x: 4.9, z: 13.2, r: 1.5, label: '눈사람 보기', say: ['눈사람', '키를 2배로 키우려면 눈이 몇 배 필요할까요? 길이가 2배면 부피는 2 × 2 × 2 = 8배! 그래서 큰 눈사람은 만들기 힘들어요.'] }] };
+      warm ? { x: 4.9, z: 13.2, r: 1.5, label: '모래사람 보기', say: ['모래사람', '여기는 겨울에도 따뜻해서 눈 대신 모래로 만들었어요. 키를 2배로 키우려면 모래가 2 × 2 × 2 = 8배나 필요해요!'] } : { x: 4.9, z: 13.2, r: 1.5, label: '눈사람 보기', say: ['눈사람', '키를 2배로 키우려면 눈이 몇 배 필요할까요? 길이가 2배면 부피는 2 × 2 × 2 = 8배! 그래서 큰 눈사람은 만들기 힘들어요.'] }] };
   },
   spring: (k, lit, lamps) => {
     k.at(-4.9, 0, 11.5, .4, 1, k => {   // 벚나무
@@ -195,8 +200,8 @@ MV.dressCafe = se => {
   g.add(k.mesh()); if (win) g.add(put.mesh(new T.MeshBasicMaterial({ vertexColors: true }), false, false));
   [MV.BREADS ? [-1.12, 2.27, -4.6, .6] : [-.1, 2.27, -4.6, .8], [-9.85, 1.24, -4.6, .62], [1.86, 1.24, -4.6, .62]].forEach(([x, y, z, s], i) => { const m = MV.makeItem(ids[i]); m.position.set(x, y, z); m.scale.setScalar(s); g.add(m); }); return g;
 };
-MV.buildDecor = (se, lamps, mat, eaves) => {
+MV.buildDecor = (se, lamps, mat, eaves, warm) => {
   hooks = eaves;
-  const k = new Kit(), lit = new Kit(), q = DECOR[se](k, lit, lamps), g = new T.Group(); g.add(k.mesh(mat)); if (lit.pos.length) g.add(lit.mesh(new T.MeshBasicMaterial({ vertexColors: true }), false, false)); return { group: g, ...q };
+  const k = new Kit(), lit = new Kit(), q = DECOR[se](k, lit, lamps, warm), g = new T.Group(); g.add(k.mesh(mat)); if (lit.pos.length) g.add(lit.mesh(new T.MeshBasicMaterial({ vertexColors: true }), false, false)); return { group: g, ...q };
 };
 })();

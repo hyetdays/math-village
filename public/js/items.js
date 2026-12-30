@@ -121,8 +121,10 @@ MV.PAPER = {
  * 공터 번호는 이어집니다: 1번 섬 1~8, 2번 섬 9~16, …, 25번 섬 193~200. 1번 섬에 나중에 더한 공터는 201~208번입니다(지어진 집의 번호가 바뀌지 않게). 화면에는 섬마다 1번부터 보여 줍니다. 바깥의 장소 이름은 v(1번 섬), v2, v3, … 입니다. */
 MV.PER = 8; MV.ISLES = 25; MV.START = 8; MV.ADDED = 8; const BASE = MV.PER * MV.ISLES; MV.LAST = BASE + MV.ADDED;
 MV.isleOf = plot => plot > BASE ? 1 : Math.ceil(plot / MV.PER);
+/* 귤 농장이 된 공터: 확률 섬 모양(8번, 15번, 22번)의 마지막 자리. 서버의 isFarmLot과 같습니다 */
+MV.isFarmLot = p => p <= BASE && p % MV.PER === 0 && MV.isleOf(p) % 7 === 1 && MV.isleOf(p) > 1;
 /* n번 섬의 j번째 공터 → 공터 번호, 공터 번호 → 그 섬에서 몇 번째, 섬 n까지의 공터 수 */
-MV.lotId = (n, j) => j > MV.PER ? BASE + j - MV.PER : (n - 1) * MV.PER + j; MV.lotNo = plot => plot > BASE ? plot - BASE + MV.PER : (plot - 1) % MV.PER + 1; MV.lotsTo = n => n * MV.PER + MV.ADDED; MV.lotName = plot => `공터 ${MV.lotNo(plot)}`;
+MV.lotId = (n, j) => j > MV.PER ? BASE + j - MV.PER : (n - 1) * MV.PER + j; MV.lotNo = plot => plot > BASE ? plot - BASE + MV.PER : (plot - 1) % MV.PER + 1; MV.lotsTo = n => n * MV.PER + MV.ADDED - Math.floor((n - 1) / 7); MV.lotName = plot => `공터 ${MV.lotNo(plot)}`;
 MV.openIsles = plots => { const used = new Set(plots); let n = MV.START; used.forEach(p => { n = Math.max(n, MV.isleOf(p)); }); while (n < MV.ISLES && MV.lotsTo(n) - used.size < 3) n++; return n; };
 /* leaf: 나뭇잎의 어두운 색과 밝은 색, land: 땅의 어두운 색과 밝은 색, fall: 늘 흩날리는 것, snow: 늘 쌓여 있는 눈 */
 const ISLE = [
@@ -133,15 +135,16 @@ const ISLE = [
   { n: '무한대 섬', c: '#b79cf0', leaf: ['#7a5fc0', '#cbb7f4'], land: ['#94c07c', '#abd091'] },
   { n: '벌집 섬', c: '#ffe04d', leaf: ['#c7a91f', '#fff07c'], land: ['#a6d05a', '#c2e172'] },
   { n: '파이 섬', c: '#6fe0c6', leaf: ['#1c958d', '#93ead6'], land: ['#7ccca4', '#9bdeb9'] },
-  { n: '확률 섬', c: '#ff7a86', leaf: ['#c4374c', '#ffa0a2'], land: ['#8dc868', '#a5d87f'] },
+  { n: '확률 섬', c: '#ff7a86', warm: 1, leaf: ['#c4374c', '#ffa0a2'], land: ['#8dc868', '#a5d87f'] },
 ];
 MV.isle = n => { if (n <= 1) return { ...ISLE[0], id: 1 }; const i = (n - 2) % (ISLE.length - 1), again = Math.floor((n - 2) / (ISLE.length - 1)); return { ...ISLE[i + 1], n: ISLE[i + 1].n + (again ? ` ${again + 1}` : ''), id: n }; };
 /* 바깥 장소 이름 → 섬 번호 (바깥이 아니면 0), 섬 번호 → 장소 이름 */
 MV.outside = s => s === 'v' ? 1 : /^v([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleZone = n => n > 1 ? 'v' + n : 'v';
 /* 섬의 시설 안(halls.js)은 f2~f25. isleIn: 그곳이 있는 섬 */
-MV.hallAt = s => /^f([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleIn = s => MV.outside(s) || MV.hallAt(s) || MV.workAt?.(s) || MV.wearAt?.(s) || (MV.homeAt(s) ? MV.isleOf(MV.homeAt(s)) : 0);
+MV.hallAt = s => /^f([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleIn = s => (MV.farmOf(s) ? 8 : 0) || MV.outside(s) || MV.hallAt(s) || MV.workAt?.(s) || MV.wearAt?.(s) || (MV.homeAt(s) ? MV.isleOf(MV.homeAt(s)) : 0);
 /* 장소 이름: 바깥 v, v2… / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208 */
-MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || MV.hallAt(s) > 0 || MV.workAt?.(s) > 0 || MV.wearAt?.(s) > 0 || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.LAST)); MV.homeAt = s => /^[hu]\d/.test(s) ? +s.slice(1) : 0;
+MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || MV.hallAt(s) > 0 || MV.workAt?.(s) > 0 || MV.wearAt?.(s) > 0 || (/^[hu][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.LAST) || !!MV.farmOf(s)); MV.farmOf = s => /^g[0-9a-f]{16}$/.test(s) ? s.slice(1) : '';   // 귤밭: g + 주인의 id
+ MV.homeAt = s => /^[hu]\d/.test(s) ? +s.slice(1) : 0;
 
 /* ---------- 집 자료 다듬기 ----------
  * { plot, t: 지은 때, v: 마지막으로 고친 때, k: 집 종류, hs: 지어 본 집들, wl·rf: 색, wp·fl: 벽지·바닥, own: {소품: 개수}, put: [[소품, x, z, 방향]], 2층은 wp2·fl2·put2 } */

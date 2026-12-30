@@ -27,7 +27,7 @@ MV.drawIsle = (cv, n, homes) => {
   MV.shopIcon(g, n); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (D.look) { g.save(); g.translate(D.mark[0], D.mark[1]); D.look.icon(g); g.restore(); }
   /* 섬마다 더 있는 구조물 */
-  (MV.MORE[D.id - 1] || []).forEach(q => { if (q.wear) return; const [t, c] = q.icon, [x, z] = q.at; g.beginPath(); g.arc(x, z, 3, 0, 7); g.fillStyle = '#fffaf0'; g.fill(); g.beginPath(); g.arc(x, z, 2.55, 0, 7); g.fillStyle = c; g.fill(); g.fillStyle = '#fff'; g.font = `${t.length > 3 ? 1.9 : t.length > 1 ? 2.4 : 3.5}px ${MV.TITLE}`; g.fillText(t, x, z + .14, 4.5); });
+  (MV.MORE[D.id - 1] || []).forEach(q => { if (q.wear) return; if (q.farm) { MV.farmIcon(g, q); return; } const [t, c] = q.icon, [x, z] = q.at; g.beginPath(); g.arc(x, z, 3, 0, 7); g.fillStyle = '#fffaf0'; g.fill(); g.beginPath(); g.arc(x, z, 2.55, 0, 7); g.fillStyle = c; g.fill(); g.fillStyle = '#fff'; g.font = `${t.length > 3 ? 1.9 : t.length > 1 ? 2.4 : 3.5}px ${MV.TITLE}`; g.fillText(t, x, z + .14, 4.5); });
   /* 운동 놀이터 */
   { const [x, z, a] = D.gym; g.save(); g.translate(x, z); g.rotate(-a); box(-5.5, -3.2, 11, 6.4, 1.4, '#fff3d6'); box(-5, -2.7, 10, 5.4, 1.1, MV.gymOf(D).bg || '#43aaa0'); g.strokeStyle = '#fff3d6'; g.lineWidth = 1; g.beginPath(); g.moveTo(-2, 0); g.lineTo(2, 0); g.stroke(); [[-2.6, 2.8], [-1.7, 2], [1.7, 2], [2.6, 2.8]].forEach(([q, l]) => { g.beginPath(); g.moveTo(q, -l / 2); g.lineTo(q, l / 2); g.stroke(); }); g.restore(); }
   /* 공터와 집 */
@@ -86,14 +86,14 @@ const planted = new Map(), plant = (D, r = MV.seeded(100 + D.id * 13)) => {
     for (const p of D.PLOTS) if (Math.abs(x - p.x) < p.w / 2 + m + .3 && z > p.z - p.d / 2 - m - .3 && z < p.z + p.d / 2 + m + (m > 1 ? 4.8 : 1.6)) return false;
     for (const c of curves) if (segDist(x, z, c) < 1.4 + m) return false; return !solid.some(s => Math.hypot(x - s.x, z - s.z) < s.r + m + .4);
   };
-  const more = MV.MORE[D.id - 1] || [], atMap = (x, z) => MV.inGym(D, x, z) || more.some(q => Math.hypot(x - q.at[0], z - q.at[1]) < q.r + 1.5 || (Math.abs(x - q.at[0]) < q.r + 1.4 && z > q.at[1] && z < q.at[1] + q.r + 7)) || (Math.abs(x - D.gym[0]) < 6.5 && z > D.gym[1] && z < D.gym[1] + 9.5) || Math.hypot(x - 3.5, z - 15.1) < 2.7 || Math.hypot(Math.abs(x) - 5, z - 28.6) < 3 || (Math.abs(x) < 8 && z > 13 && z < 16);   // 섬 지도와 계절 장식 앞은 비워 둡니다
+  const more = MV.MORE[D.id - 1] || [], atMap = (x, z) => MV.inGym(D, x, z) || more.some(q => Math.hypot(x - q.at[0], z - q.at[1]) < q.r + 1.5 || (Math.abs(x - q.at[0]) < q.r + 1.4 && z > q.at[1] && z < q.at[1] + q.r + 7)) || (Math.abs(x - D.gym[0]) < 6.5 && z > D.gym[1] && z < D.gym[1] + 9.5) || more.some(q => q.farm && Math.abs(x - q.at[0]) < q.box[0] + 1.4 && Math.abs(z - q.at[1]) < q.box[1] + 1.8) || Math.hypot(x - 3.5, z - 15.1) < 2.7 || Math.hypot(Math.abs(x) - 5, z - 28.6) < 3 || (Math.abs(x) < 8 && z > 13 && z < 16);   // 섬 지도와 계절 장식 앞은 비워 둡니다
   const trees = [], bushes = [], flowers = [], FC = ['#ff8fab', '#ffd34f', '#ffffff', '#ff7a5c', '#b795ef'];
   for (let i = 0; i < 5000 && trees.length < most; i++) {
     const th = r() * PI * 2, R = shoreR(th), d = trees.length < edge ? R - 1.7 - r() * 4.4 : r() * R, x = Math.cos(th) * d, z = Math.sin(th) * d; if (!clear(x, z, 1.15) || (z > 24 && Math.abs(x) < 6)) continue;
     const kind = first && z < -26 && r() < .5 ? 'pine' : kinds[Math.floor(r() * 7)], s = .86 + r() * .42, ry = r() * 6, off = atMap(x, z), t = { x, z, s, kind, ry, off, tone: ['pine', 'pink', 'gold'].includes(kind) ? 0 : r() < .5 ? 0 : 1 }; trees.push(t); solid.push({ x, z, r: .5 * s });
   }
   for (let i = 0; i < 1800 && bushes.length < (first ? 56 : 38); i++) { const x = (r() - .5) * (first ? 112 : 84), z = (r() - .5) * (first ? 100 : 80); if (!clear(x, z, .55)) continue; const s = .7 + r() * .4; bushes.push({ x, z, s, ry: r() * 6, off: atMap(x, z) }); solid.push({ x, z, r: .55 * s }); }
-  for (let i = 0; i < 1800 && flowers.length < (first ? 64 : 44); i++) { const x = (r() - .5) * (first ? 108 : 82), z = (r() - .5) * (first ? 96 : 78); if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); flowers.push({ x, z, c, off: MV.inGym(D, x, z, .5) || more.some(e => e.work && Math.abs(x - e.at[0]) < e.box[0] + .7 && z > e.at[1] - e.box[1] - .6 && z < e.at[1] + e.front + .8), s: Array.from({ length: q }, () => .9 + r() * .5) }); }
+  for (let i = 0; i < 1800 && flowers.length < (first ? 64 : 44); i++) { const x = (r() - .5) * (first ? 108 : 82), z = (r() - .5) * (first ? 96 : 78); if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); flowers.push({ x, z, c, off: MV.inGym(D, x, z, .5) || more.some(e => (e.work || e.farm) && Math.abs(x - e.at[0]) < e.box[0] + .7 && z > e.at[1] - e.box[1] - .6 && z < e.at[1] + e.front + .8), s: Array.from({ length: q }, () => .9 + r() * .5) }); }
   const all = { trees, bushes, flowers }; planted.set(D.id, all); return all;
 };
 MV.plantOf = D => plant(D);
@@ -380,14 +380,14 @@ MV.buildVillage = opt => {
   /* 다른 섬으로 바꾸기 */
   const setTown = n => { if (n === town) return; town = n; raise(n); if (openShop(n)) { adorn(); shine(); } dress(); nameTex.userData.redraw(); setHomes(homesNow); };
   /* 계절과 섬에 맞는 색 입히기, 계절이 바뀌면 장식도 바꾸기 */
-  const dress = () => { const q = MV.scape(town, season); MV.setScape(q); fallen.set(q.fall); if (flowers) flowers.visible = q.snow < .9; water.material.color.set(season === 'winter' ? '#c4e8f4' : '#7fd8ea'); };
+  const dress = () => { const q = MV.scape(town, season); MV.setScape(q); fallen.set(q.fall); if (flowers) flowers.visible = q.snow < .9; water.material.color.set(season === 'winter' && !MV.isle(town).warm ? '#c4e8f4' : '#7fd8ea'); };
   const setSeason = se => {
     if (se === season) return; season = se; adorn(); dress();
   };
   /* 계절 장식. 처마의 줄은 카페마다 다르게 걸려서, 카페가 바뀌어도 다시 겁니다 */
   const adorn = () => {
     if (decor) { scene.remove(decor.group); decor.group.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); [[solids, decor.solids], [spots, decor.spots]].forEach(([all, mine]) => mine.forEach(q => { const i = all.indexOf(q); if (i >= 0) all.splice(i, 1); })); }
-    decor = MV.buildDecor(season, glowPos, decorM, shop.hooks); scene.add(decor.group); solids.push(...decor.solids); spots.push(...decor.spots);
+    decor = MV.buildDecor(season, glowPos, decorM, shop.hooks, MV.isle(town).warm); scene.add(decor.group); solids.push(...decor.solids); spots.push(...decor.spots);
   };
   const shine = () => shop.glass.color.set('#ffffff').lerp(new T.Color('#9fc4d6'), (1 - glow01) * .3);   // 카페 창문의 불빛
   const own = id => MV.isleOf(id) === town ? lots[MV.lotNo(id)] : null;
@@ -415,12 +415,13 @@ MV.buildVillage = opt => {
     hitSite: ray => { const q = hallBox(), v = new T.Vector3(); return q && ray.intersectBox(q.hit, v) && v.distanceTo(ray.origin) < 45 + MV.over * 400 ? { x: q.x, z: q.f } : null; },
     /* 옷가게(cl)나 미용실(hr)에서 나와 서는 자리, 화면에서 누른 가게의 문 */
     wearFront: w => { const q = (MV.MORE[D.id - 1] || []).find(q => q.wear === w); return q ? { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + 1.9, ry: 0 } : null; },
-    hitWear: ray => { for (const q of MV.MORE[D.id - 1] || []) if (q.gate) { const v = new T.Vector3(), b = new T.Box3(new T.Vector3(q.at[0] - 2.5, 0, q.at[1] - 1.8), new T.Vector3(q.at[0] + 2.5, 4, q.at[1] + 1.4)); if (ray.intersectBox(b, v) && v.distanceTo(ray.origin) < 45 + MV.over * 400) return { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + .2 }; } return null; },
+    hitWear: ray => { for (const q of MV.MORE[D.id - 1] || []) if (q.gate) { const [bx, bz, by, bf] = q.farm ? [q.box[0], q.box[1], 2.6, q.box[1]] : [2.5, 1.8, 4, 1.4], v = new T.Vector3(), b = new T.Box3(new T.Vector3(q.at[0] - bx, 0, q.at[1] - bz), new T.Vector3(q.at[0] + bx, by, q.at[1] + bf)); if (ray.intersectBox(b, v) && v.distanceTo(ray.origin) < 45 + MV.over * 400) return { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + .2 }; } return null; },
     /* 화면에서 누른 집 */
     hitHome: ray => { let best = null, bd = 1e9; for (const id in lots) { const H = lots[id].home, q = H && ray.intersectBox(H.hit, new T.Vector3()); if (q) { const l = q.distanceTo(ray.origin); if (l < bd && l < 45 + MV.over * 400) { bd = l; best = { x: H.B.x, z: H.B.front }; } } } return best; },
     spawn: { x: 0, z: 13.4, ry: PI }, out: { x: 0, z: 4.5, ry: 0 },
-    door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + MV.lotId(town, +id); } const s = (MV.MORE[D.id - 1] || []).find(q => q.gate && Math.abs(p.x - q.at[0] - q.gate[0]) < .7 && p.z < q.at[1] + q.gate[1] + .75 && p.z > q.at[1] + q.gate[1] - .3); if (s) return (s.wear === 'cl' ? 'k' : 'm') + town; const Q = hallBox(); return Q && Math.abs(p.x - Q.x) < .95 && p.z < Q.f + .62 && p.z > Q.f - .4 ? 'f' + town : (B => B && Math.abs(p.x - B.x) < B.w && p.z < B.f + .62 && p.z > B.f - .5 ? 'b' + town : null)(MV.workDoor?.(D.id, town)); },
+    door: p => { if (Math.abs(p.x) < 1.05 && p.z < 3.05 && p.z > 1.5) return 'c'; for (const id in lots) { const H = lots[id].home; if (H && Math.abs(p.x - H.B.x) < .8 && p.z < H.B.front + .62 && p.z > H.B.front - .4) return 'h' + MV.lotId(town, +id); } const s = (MV.MORE[D.id - 1] || []).find(q => q.gate && Math.abs(p.x - q.at[0] - q.gate[0]) < .7 && p.z < q.at[1] + q.gate[1] + .75 && p.z > q.at[1] + q.gate[1] - .3); if (s) return s.farm ? MV.farmDoor() : (s.wear === 'cl' ? 'k' : 'm') + town; const Q = hallBox(); return Q && Math.abs(p.x - Q.x) < .95 && p.z < Q.f + .62 && p.z > Q.f - .4 ? 'f' + town : (B => B && Math.abs(p.x - B.x) < B.w && p.z < B.f + .62 && p.z > B.f - .5 ? 'b' + town : null)(MV.workDoor?.(D.id, town)); },
     get workFront() { const q = MV.WORKS?.[D.id]; return q ? { x: q.at[0], z: q.at[1] + MV.workSize(D.id).front + 1.1, ry: 0 } : null; },
+    /* 귤 농장에서 나와 서는 자리 */ get farmFront() { const q = (MV.MORE[D.id - 1] || []).find(q => q.farm); return q ? { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + 1.9, ry: 0 } : null; },
     doorAt: { x: 0, z: 2.6 },
     ground: (x, z) => { const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
     bound: p => { if (Math.abs(p.x) < 1.35 && p.z > 34 + D.dz) { p.z = Math.min(p.z, 47.6 + D.dz); if (p.z > 41 + D.dz) p.x = clamp(p.x, -1.05, 1.05); return; } const th = Math.atan2(p.z, p.x), R = D.R(th) + 2.6, d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } },

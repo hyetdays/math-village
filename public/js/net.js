@@ -5,7 +5,7 @@
 (() => {
 const MV = window.MV, num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d;
 const cleanName = s => MV.veil(String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '')).trim().slice(0, 10) || '이름 없는 친구'; MV.cleanName = cleanName;
-const LK = ['sp', 'fur', 'top', 'sym', 'acc', 'cl', 'hr', 'hc'], packLook = l => LK.map(k => l[k]), openLook = a => { const l = MV.cleanLook(Object.fromEntries(LK.map((k, i) => [k, Array.isArray(a) ? a[i] : 0]))); if (l.sp >= MV.LOOK.sp.length) l.sp = 0; return l; };
+const LK = ['sp', 'fur', 'top', 'sym', 'acc', 'cl', 'hr', 'hc'], packLook = l => LK.map(k => l[k]), openLook = a => { const l = MV.cleanLook(Object.fromEntries(LK.map((k, i) => [k, Array.isArray(a) ? a[i] : 0]))); if (l.sp >= MV.LOOK.sp.length) l.sp = 0; return l; }; MV.openLook = openLook;
 const cleanPeer = p => ({
   n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -80, 80), z: num(p.z, -80, 80), r: num(p.r, -100, 100), m: num(p.m, 0, 14), sit: p.sit ? num(p.sit, 0, 1) : 0,
   cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1, fi: Math.floor(num(p.fi, 0, 90)),
@@ -13,7 +13,7 @@ const cleanPeer = p => ({
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '87', fresh = v => {
+let due = false; const VER = '88', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -113,6 +113,8 @@ let peerT = 0; const showPeers = () => { if (peerT) return; peerT = setTimeout((
 /* 지난주 1등(c)과 지금까지의 1등들 */
 /* 다 함께 짓는 시설. w: 짓고 있는 시설, c: 쌓인 벽돌, need: 다 지을 때까지 드는 벽돌, d: [[다 지은 시설, 그때]] */
 net.work = { w: 1, c: 0, need: 500, d: [] }; const toil = (m, made) => { if (!m) return; net.work = { w: num(m.w, 1, 99, 1), c: num(m.c, 0, 1e6), need: num(m.need, 1, 1e6, 500), d: Array.isArray(m.d) ? m.d : [] }; net.onWork?.(made || 0, m.by === net.id); }; net.crew = w => tell({ t: 'crew', w }); net.plot = null; net.garden = w => tell(w ? { t: 'garden', w: 1 } : { t: 'garden' }); net.thanks = w => tell({ t: 'thanks', w });
+/* 귤 농장(farm-ui.js). fs: 지금까지 모종에 쓴 점수. 결과는 onFarm으로 옵니다 */
+net.fs = 0; net.farm = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'farm', w, ...x }); }; MV.nameOf = id => id === net.id ? me.n : houses.get(id)?.n || scores.get(id)?.n || [...folk.values()].find(f => f.by === id)?.p?.n || '';
 const week = m => { if (!m) return; net.week = { w: m.w, c: m.c ? { ...m.c, n: cleanName(m.c.n), a: openLook(m.c.a) } : null }; net.won = new Map(); (m.won || []).forEach(([w, id]) => net.won.set(id, [...(net.won.get(id) || []), w])); net.onWeek?.(); };
 net.cheer = () => tell({ t: 'cheer' }); net.yield = on => tell({ t: 'yield', on: on ? 1 : 0 });
 const meet = l => { const seen = new Set(); l.forEach(o => { seen.add(o.k); folk.set(o.k, { by: o.by, p: o.d, d: null }); }); [...folk.keys()].forEach(k => { if (!seen.has(k)) folk.delete(k); }); showPeers(); ranks(); wake(); };
@@ -132,7 +134,7 @@ const hear = {
     const first = !up, was = me.gv; if (first && me.re) { me.re = 0; let q = m.seq; me.pend.forEach(p => { p.seq = ++q; }); me.seq = q; }   // 다른 화면에서 푼 문제와 번호가 겹치지 않게, 아직 못 보낸 것의 번호를 새로 매깁니다
      up = true; net.att = { last: Math.floor(num(m.ad, 0, 1e9)), n: Math.floor(num(m.an, 0, 1e6)) }; tries = 0; net.id = m.id; key = m.k; const adm = !net.admin && !!m.adm; net.admin = !!m.adm; me.seq = Math.max(me.seq, m.seq); me.pend = me.pend.filter(p => p.seq > m.seq); me.dd = net.today(); me.dp = Math.floor(num(m.dp, 0, 1e5)); me.pt = m.pt + worth(); me.sv = m.sv + me.pend.filter(p => quizOf(p.g)).length; net.vi = Math.floor(num(m.vi, 0, 2 ** 31)); net.wet = (Array.isArray(m.wt) ? m.wt : []).map(t => num(t, 0, 1e15)); me.pend.forEach(p => { if (p.g === 'water') net.wet[p.i] = Date.now() + MV.clockGap; }); me.gv = Math.floor(num(m.gv, -1e7, 1e7)); me.box = boxOf(m.box);
     if (first) { me.home = MV.cleanHome(m.home); if (!me.n && m.n) { me.n = cleanName(m.n); me.look = openLook(m.a); cb.onProfile?.(me); } if (me.lost && !me.look && Array.isArray(m.a) && m.a.some(Boolean)) { me.look = openLook(m.a); me.lost = 0; cb.onProfile?.(me); keep(); } if (entered) tell({ t: 'enter', n: me.n, a: packLook(me.look), p: pres, again: 1, ...(document.hidden ? { hid: 1 } : {}) }); if (entered) resume(m, was); setState('on'); net.onReady?.(m); }
-    net.cw = MV.WEAR.closet(m.cw); net.onWear?.('me'); { const f = m.fh && typeof m.fh === 'object' ? m.fh : {}; net.fh = { b: Math.floor(num(f.b, 0, 99)), n: { ...f.n }, m: { ...f.m } }; } keep(); net.dy = { f: {}, c: [], g: [], ...(m.dy && typeof m.dy === 'object' ? m.dy : {}) }; net.onDaily?.('me'); net.ny = m.ny && typeof m.ny === 'object' ? m.ny : {}; net.onParty?.('me'); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
+    net.cw = MV.WEAR.closet(m.cw); net.onWear?.('me'); net.fs = Math.floor(num(m.fs, 0, 1e9)); { const f = m.fh && typeof m.fh === 'object' ? m.fh : {}; net.fh = { b: Math.floor(num(f.b, 0, 99)), n: { ...f.n }, m: { ...f.m } }; } keep(); net.dy = { f: {}, c: [], g: [], ...(m.dy && typeof m.dy === 'object' ? m.dy : {}) }; net.onDaily?.('me'); net.ny = m.ny && typeof m.ny === 'object' ? m.ny : {}; net.onParty?.('me'); net.onBread?.('me', m.br); ranks(); settle(); acked(); cb.onBox?.(first ? 'hello' : ''); net.un = Math.floor(num(m.un, 0, 1e4)); net.mute = num(m.mu, 0, 1e15); cb.onNote?.('un', {}); cb.onStamp?.(''); cb.onSafe?.('mute', {}); if (m.adm) boss = said; else if (first && boss) { hush = true; tell({ t: 'admin', code: boss }); } if (adm) { cb.onSafe?.('cases', {}); if (!hush) net.onAdmin?.(); hush = false; }
   },
   p: m => { const f = folk.get(m.k) || { by: m.by, p: {} }; for (const k in m.d) if (m.d[k] === null) delete f.p[k]; else f.p[k] = m.d[k]; f.d = null; const fresh = !folk.has(m.k); folk.set(m.k, f); showPeers(); if (fresh) ranks(); if (fresh || m.d.s) wake(); },
   mv: m => { m.l.forEach(([k, d]) => { const f = k !== key && folk.get(k); if (f) { Object.assign(f.p, d); f.d = null; } }); showPeers(); },   // 같은 곳에 있는 사람들의 움직임 묶음
@@ -149,6 +151,7 @@ const hear = {
   gone: m => { scores.delete(m.id); houses.delete(m.id); if (m.id === net.id) { me.pt = 0; me.sv = 0; me.home = null; me.pend = []; me.gv = 0; me.box = []; keep(); cb.onBox?.(''); } ranks(); settle(); },
   poll: m => { MV.DAY_MAX = num(m.cap, 10, 1e6, 2000); net.poll = { on: m.on ? 1 : 0, ok: m.ok ? 1 : 0, v: m.v ? 1 : 0, n: Math.floor(num(m.n, 0, 1e6)), c: Array.isArray(m.c) ? m.c.map(x => Math.floor(num(x, 0, 1e6))) : null }; document.querySelectorAll('[data-cap]').forEach(e => { e.textContent = MV.capText(); }); net.onPoll?.(m.did); },
   fish: m => { net.fh.b = Math.floor(num(m.b, 0, 99)); net.onFish?.(m.w, m); },
+  farm: m => net.onFarm?.(m),
   garden: m => { net.plot = { g: num(m.g, 1, 1e5, 1), c: num(m.c, 0, 1e5), need: num(m.need, 1, 1e5, 8), t: num(m.at, 0, 1e15), wet: !!m.wet, mine: num(m.mine, 0, 1e5), l: (Array.isArray(m.l) ? m.l : []).map(cleanName) }; net.onGarden?.(m); },
   work: m => { toil(m, m.made); }, crew: m => cb.onSafe && net.onCrew?.({ ...m, l: (Array.isArray(m.l) ? m.l : []).map(o => ({ ...o, n: cleanName(o.n), a: openLook(o.a) })) }),
   mute: m => { net.mute = num(m.mu, 0, 1e15); cb.onSafe?.('mute', m); }, told: m => { asks.delete('report'); cb.onSafe?.('told', m); }, cases: m => { net.cases = (Array.isArray(m.l) ? m.l : []).map(c => ({ ...c, n: cleanName(c.n) })); cb.onSafe?.('cases', m); },

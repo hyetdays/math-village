@@ -31,14 +31,15 @@ const ISLES = [
   /* 파이: 완전한 원 */
   { shore: byFn(() => 42.5), mark: [-12, 32, 4], lots: both([[28, -18.5], [11, -29.5], [32.5, 2], [26.5, 20.5, [[18.6, 26.2], [13.6, 22], [11.6, 14.6]]]]) },
   /* 확률: 트럼프 카드의 하트 */
-  { shore: wob(byPoly(heart, 2.4), .4), up: [1, 2], mark: [-13.6, 23.4, 3], lots: both([[13.2, -30], [26.5, -24], [39, -11.5], [29.5, 4.5, [[23.5, 10.4], [16.6, 8]]]]) },
+  { shore: wob(byPoly(heart, 2.4), .4), up: [1, 2], mark: [-13.6, 23.4, 3], farm: [33, -25.6], paths: [[26.5, -23]],   // farm: 귤 농장의 가운데(farm.js). 넷째 공터가 농장이 되어서, 여덟째 자리를 넷째로 옮기고 여덟째는 비웠습니다(rules.js의 isFarmLot)
+    lots: (l => { l[3] = l.pop(); return l; })(both([[13.2, -30], [26.5, -24], [39, -11.5], [29.5, 4.5, [[23.5, 10.4], [16.6, 8]]]])) },
 ];
 /* 운동 놀이터: 가운데 [x, z, 정면이 보는 방향]. 가로 11, 세로 6.4만큼 비어 있는 곳이어야 합니다 */
 [[10, 35, 0], [11, 25, -45], [14, 29, 0], [10, 33, 60], [8, 43, 0], [14, 31, 0], [14, 31, 0], [12, 22, 15]].forEach(([x, z, a], i) => { ISLES[i].gym = [x, z, a * RAD]; });
 ISLES.forEach((D, i) => {
   D.R = th => { const q = ((th / RAD * 2) % N + N) % N, a = Math.floor(q), t = q - a; return D.shore[a] * (1 - t) + D.shore[(a + 1) % N] * t; };
   D.id = i + 1; D.PLOTS = D.lots.map(([x, z], j) => ({ id: j + 1, x, z, w: 9.5, d: 8, up: !!D.up?.includes(j + 1) })); D.dz = D.R(PI / 2) - 40.97;   // dz: 부두가 남쪽으로 나간 거리
-  D.ROADS = [[[0, 13], [0, 39 + D.dz]], ...D.lots.map(([x, z, via]) => { const s = [x, z + 5.4]; if (via) return [s, ...via]; const a = Math.atan2(s[1], s[0]), e = [17 * Math.cos(a), 17 * Math.sin(a)]; return [s, [(s[0] * .5 + e[0] * .5), (s[1] + 1 + e[1]) / 2], e]; })];
+  D.ROADS = [[[0, 13], [0, 39 + D.dz]], ...[...D.lots, ...(D.paths || [])].map(([x, z, via]) => { const s = [x, z + 5.4]; if (via) return [s, ...via]; const a = Math.atan2(s[1], s[0]), e = [17 * Math.cos(a), 17 * Math.sin(a)]; return [s, [(s[0] * .5 + e[0] * .5), (s[1] + 1 + e[1]) / 2], e]; })];
   /* 지도와 하늘 보기에 섬이 꽉 차게: span은 가운데에서 끝까지의 거리, zc는 가운데의 z */
   const P = Array.from({ length: 180 }, (_, k) => [D.R(k * 2 * RAD) * Math.cos(k * 2 * RAD), D.R(k * 2 * RAD) * Math.sin(k * 2 * RAD)]), z0 = Math.min(...P.map(p => p[1])) - 5, z1 = Math.max(...P.map(p => p[1]) , D.R(PI / 2) + 5) + 5; D.span = Math.max(Math.max(...P.map(p => Math.abs(p[0]))) + 5, (z1 - z0) / 2); D.zc = (z0 + z1) / 2;
 });

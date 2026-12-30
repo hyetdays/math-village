@@ -55,6 +55,9 @@ MV.WORKS = WORKS; MV.workSize = id => { const [s] = WORKS[id].s; return { s, box
 /* 섬 n의 시설이 어디까지 지어졌는지: 2 다 지음, 1 짓는 중, 0 차례를 기다림. u: 짓는 중일 때 0~1 */
 MV.workNow = n => { const w = MV.net?.work, id = MV.design(n).id; return !w ? { s: 0, u: 0 } : w.d.some(([i]) => i === id) ? { s: 2, u: 1, t: w.d.find(([i]) => i === id)[1] } : w.w === id ? { s: 1, u: clamp(w.c / w.need, 0, 1) } : { s: 0, u: 0 }; };
 
+/* 지도와 하늘 보기의 이름표: 다 지었으면 이름만, 아니면 짓는 중이나 예정 */
+MV.workTag = (q, n) => q.n + ['예정', '짓는 중', ''][MV.workNow(n).s].replace(/^(?=.)/, ' ');
+
 /* ---------- 건물 세우기 ---------- */
 /* y보다 위에 있는 세모를 지우고, 걸친 것은 y에서 잘라 눌러 붙입니다 */
 const cutAt = (k, y) => { const p = [], n = [], c = []; for (let i = 0; i < k.pos.length; i += 9) { if (Math.min(k.pos[i + 1], k.pos[i + 4], k.pos[i + 7]) >= y) continue; for (let j = 0; j < 9; j++) { p.push(j % 3 === 1 ? Math.min(y, k.pos[i + j]) : k.pos[i + j]); n.push(k.nor[i + j]); c.push(k.col[i + j]); } } k.pos = p; k.nor = n; k.col = c; };
