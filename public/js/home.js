@@ -120,6 +120,8 @@ const gate = (x, r, w, W, D) => { const q = side(r), g = .95; return q ? [q === 
 const meets = ([x, z, w, d], a, b, c, e) => Math.abs(a - x) < (c + w) / 2 - .02 && Math.abs(b - z) < (e + d) / 2 - .02;
 /* floor: 1층, 2층, 3은 화장실(bath.js) */
 MV.buildHome = (plot, opt, floor = 1, pub = null) => {
+  /* 벽에 단 화장실 문으로 걸어 들어가는지: 문 바로 앞에서 벽 쪽으로 움직일 때만. 벽을 따라 지나가는 사람은 들어가지 않습니다 */
+  const into = p => { const b = !bath && !pub && Z.bathAt; if (!b) return false; const nx = -Math.sin(b.ry), nz = -Math.cos(b.ry), x = p.x - b.x, z = p.z - b.z; return x * nx + z * nz > .36 && Math.abs(x * nz - z * nx) < .58 && (p.dx || 0) * nx + (p.dz || 0) * nz > .35; };
   const bath = floor === 3, K = bath ? { put: 'put3', wp: 'wp3', fl: 'fl3' } : floor === 2 ? { put: 'put2', wp: 'wp2', fl: 'fl2' } : { put: 'put', wp: 'wp', fl: 'fl' }; let L = null, look = null, lux = 0, two = false, X1 = 4, zt = -3, hz = -2.5; const WH = pub?.wh || 4.4;
   const scene = new T.Scene(); scene.background = new T.Color('#123840'); let home = null, D = 7, W = 8, room = null, hang = null, items = [], lives = [];
   const amb = new T.HemisphereLight('#fff6e8', '#c9a684', 2.2), sun = new T.DirectionalLight('#ffeacb', 1.8); sun.position.set(-6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 2, far: 36 }); scene.add(amb, sun, sun.target);
@@ -128,7 +130,7 @@ MV.buildHome = (plot, opt, floor = 1, pub = null) => {
   const Z = {
     id: (bath ? 't' : floor === 2 ? 'u' : 'h') + plot, plot, floor, get bathAt() { const p = home?.[K.put].find(p => MV.item(p[0]).room); if (!p) return null; const q = side(p[3]); return q ? { x: q === 1 ? -W / 2 + 1 : W / 2 - 1, z: p[1], ry: q === 1 ? PI / 2 : -PI / 2 } : { x: p[1], z: -D / 2 + 1, ry: 0 }; }, K, name: '', get bay() { return two ? BAY : 0; }, get foot() { return { x: W / 2 + BAY / 2, z: zs + .95, ry: 0 }; }, scene, solids: [], spots: [], seats: [], pets: [], owner: null, get home() { return home; }, get size() { return [W, D]; },
     spawn: { x: 0, z: 2, ry: PI }, ground: (x, z) => !two || x < W / 2 ? 0 : floor === 2 ? -UPH * clamp((z - hz) / 4.4, 0, 1) : UPH * clamp((zs - z) / (zs - zt), 0, 1), bound: p => { p.z = Math.min(p.z, D / 2 - .1); },
-    door: p => two && p.x > W / 2 + .2 && (floor === 2 ? p.z > hz + 1.1 : p.z < zt + .7) ? (floor === 2 ? 'h' : 'u') + plot : floor !== 2 && Math.abs(p.x) < 1 && p.z > D / 2 - .5 ? bath ? (MV.bathDoor(home)?.put === 'put2' ? 'u' : 'h') + plot : 'v' : null, doorAt: { x: 0, z: D / 2 },
+    door: p => two && p.x > W / 2 + .2 && (floor === 2 ? p.z > hz + 1.1 : p.z < zt + .7) ? (floor === 2 ? 'h' : 'u') + plot : floor !== 2 && Math.abs(p.x) < 1 && p.z > D / 2 - .5 ? bath ? (MV.bathDoor(home)?.put === 'put2' ? 'u' : 'h') + plot : 'v' : into(p) ? 't' + plot : null, doorAt: { x: 0, z: D / 2 },
     light: hour => { const d = MV.daylight(hour); skyM.color.copy(d.top).lerp(d.low, .45); sun.intensity = lerp(1.85, 1.4, d.glow); amb.intensity = lerp(2.2, 1.95, d.glow); },
     /* 저절로 움직이는 소품. 시각은 서버에 맞추어 놀러 온 친구에게도 같은 모습으로 보입니다 */
     update() { const now = (Date.now() + MV.clockGap) / 1000, t = now % 86400; lives.forEach(([it, q, s]) => it.live(q, t, now - s.at)); if (hang) { hang.visible = !MV.deco.on && MV.game.cam.position.y < 11.5; hang.rotation.y = Math.sin(t * .5) * .02; } },

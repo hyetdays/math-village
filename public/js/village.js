@@ -331,8 +331,8 @@ MV.buildVillage = opt => {
     gk.add(rbox(8.6, 1.25, .2, .08), '#ffe08a', { y: 3.5, z: 25.45 });
     } else {
       const at = (x, z, f, kit = bk) => { const C = { x, z, mat: bigM, lit: lk, tick: ticks, add: m => { G.add(m); return m; } }; let q; kit.at(x, 0, z, 0, 1, b => { q = f(b, C); }); return q; }, [mx, mz, mr] = D.mark, B = look.board;
-      (at(mx, mz, look.big.make) || [[0, 0, mr]]).forEach(([a, b, q]) => put.push({ x: mx + a, z: mz + b, r: q })); see2.push({ x: mx, z: mz, r: mr + 2.3, label: `${look.big.n} 보기`, say: look.big.say });
-      [[look.left, -8.3, 8.4], [look.right, 8.4, 8.6]].forEach(([q, x, z]) => { at(x, z, q.make); put.push({ x, z, r: q.r }); see2.push({ x, z: z + q.r + .75, r: 1.65, label: q.label, say: q.say }); });
+      (at(mx, mz, look.big.make) || [[0, 0, mr]]).forEach(([a, b, q]) => put.push({ x: mx + a, z: mz + b, r: q })); see2.push({ x: mx, z: mz, r: mr + 2.3, by: [mx, mz, mr, mr], label: `${look.big.n} 보기`, say: look.big.say });
+      [[look.left, -8.3, 8.4], [look.right, 8.4, 8.6]].forEach(([q, x, z]) => { at(x, z, q.make); put.push({ x, z, r: q.r }); see2.push({ x, z: z + q.r + .75, r: 1.65, by: [x, z, q.r, q.r], label: q.label, say: q.say }); });
       at(0, 25, look.gate, gk); const gx = look.gateAt || 3.6; [-gx, gx].forEach(x => put.push({ x, z: 25, r: .55 })); [.42, -.42].forEach(z => gk.add(rbox(B.w + .3, B.w / 7 + .26, .14, .06), look.ink, { y: B.y, z: 25 + z }));
       [[-10.9, 4.2], [10.9, 4.2], [-10.9, -.6], [10.9, -.6]].forEach(([x, z], i) => { k.at(x, 0, z, 0, 1, q => look.pot(q, i)); put.push({ x, z, r: .72 }); see2.push({ x, z: z + 1.25, r: 1.35, label: look.potLabel, say: look.potSay(i) }); });
     }
@@ -343,7 +343,7 @@ MV.buildVillage = opt => {
       let hard; (q.warm ? wk : bk).at(x, 0, z, 0, 1, b => { hard = q.make(b, C); });   // warm: 눈이 쌓이지 않는 것
       /* 부딪히는 곳: box가 있으면 네모, 없으면 make가 돌려준 동그라미들. 이 줄이 위의 설명에 붙으면 모두 통과되므로 test/check.mjs가 지켜봅니다 */
       if (q.walls) { q.walls.forEach(([a, b, c, d]) => put.push({ x0: x + a, x1: x + b, z0: z + c, z1: z + d })); q.hard.forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r })); } else if (q.box) put.push({ x0: x - q.box[0], x1: x + q.box[0], z0: z - q.box[1], z1: z + q.box[1] }); else (hard || [[0, 0, q.r]]).forEach(([a, b, r]) => put.push({ x: x + a, z: z + b, r }));
-      let n = 0; see2.push({ x: x + (q.gate?.[0] || 0), z: z + (q.front ?? q.r) + .8, r: 1.75, label: q.go || `${q.n} 보기`, ...(q.work ? { work: q.work } : {}), ...(q.play ? { run: () => { C.hit = time; MV.play(q.play.snd); if (n++ % 3) MV.ui.toast(q.play.say[n % q.play.say.length], 5000); else MV.ui.talk(...q.say); } } : q.run ? { run: q.run } : { say: q.say }) });
+      let n = 0; see2.push({ x: x + (q.gate?.[0] || 0), z: z + (q.front ?? q.r) + .8, r: 1.75, by: [x, z, ...(q.box || [q.r, q.r])], label: q.go || `${q.n} 보기`, ...(q.work ? { work: q.work } : {}), ...(q.play ? { run: () => { C.hit = time; MV.play(q.play.snd); if (n++ % 3) MV.ui.toast(q.play.say[n % q.play.say.length], 5000); else MV.ui.talk(...q.say); } } : q.run ? { run: q.run } : { say: q.say }) });
       (q.seats || []).forEach(([a, b, h, ry, ox, oz]) => isle.sit.push({ x: +(x + a).toFixed(2), z: +(z + b).toFixed(2), h, ry, ox: x + ox, oz: z + oz }));
     });
     if (look?.big.rides) { const g = MV.rigRides(look.big.rides(), [D.mark[0], D.mark[1], 0], G, k); isle.rigs.push(g); isle.sit.push(...g.seats); }
