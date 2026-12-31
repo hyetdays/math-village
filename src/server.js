@@ -434,7 +434,7 @@ export class Village extends DurableObject {
   }
   crumbs(r, now) { const l = JSON.parse(r?.br || '{}'); return { got: l.d === this.day(now) ? l.got : [], q: l.q || null, p: l.p || null }; }
   /* 마지막으로 바깥에 있던 섬. 카페 안은 하나라서, 어느 섬의 문으로 들어왔는지 알아 둡니다 */
-  trail(a) { const s = a.p.s; if (s === 'v') a.il = 1; else if (/^[vfbkm]\d/.test(s)) a.il = +s.slice(1); else if (/^[hu]\d/.test(s)) a.il = isleOf(+s.slice(1)); }
+  trail(a) { const s = a.p.s; if (s === 'v') a.il = 1; else if (/^[vfbkm]\d/.test(s)) a.il = +s.slice(1); else if (/^[hut]\d/.test(s)) a.il = isleOf(+s.slice(1)); }
   find(key) { return this.sql.exec('SELECT * FROM finds WHERE key = ?', key).toArray()[0]; }
   put(f) { this.sql.exec('INSERT OR REPLACE INTO finds (key, k, src, n, u, ok, miss) VALUES (?, ?, ?, ?, ?, ?, ?)', f.key, f.k, f.src, f.n, f.u, f.ok, f.miss); this.all({ t: 'find', f: this.open(f) }); }
   open(f) { return { key: f.key, k: f.k, by: f.src, n: f.n, u: f.u, ok: f.ok, m: f.miss ? f.miss.split(',').length : 0 }; }
@@ -475,6 +475,7 @@ export class Village extends DurableObject {
       const twins = this.ctx.getWebSockets().filter(w => { const b = w !== ws && this.at(w); return b && b.id === a.id && b.p; }); if (twins.length && m.hid === 1) return this.twin(ws, now);
       let n = nameOf(m.n); const old = this.row(a.id), l = worn(lookOf(m.a), old?.cw); if (old?.bn && n === old.bn) n = nameOf(''); if (!old && await this.hub().claim(a.id, this.v) !== this.v) return this.go(ws); this.sql.exec('INSERT INTO players (id, n, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET n = excluded.n, a = excluded.a, t = excluded.t', a.id, n, JSON.stringify(l), now);
       twins.forEach(w => this.twin(w, now)); const anew = !a.p; a.p = { n, a: l }; this.patch(a.p, m.p); a.p.s ||= 'v'; this.trail(a); this.keep(ws, a); if (anew) this.greet(a.id, n, m.again === 1); this.all({ t: 'p', k: a.k, by: a.id, d: a.p }, ws);
+      if (Number.isInteger(m.e)) this.send(ws, { t: 'saved', e: m.e });   // 이 기기에서 바꾼 이름과 모습을 잘 적었다는 답
       if (old && old.n !== n) { if (old.pt) this.all({ t: 'score', id: a.id, n, pt: old.pt, sv: old.sv, wk: old.wk, wp: old.wp, wz: old.wz }); if (old.home) this.all({ t: 'house', id: a.id, n, h: old.home }); } return;
     }
     if (m.t === 'p' && a.p) {
@@ -559,7 +560,7 @@ export class Village extends DurableObject {
       if (o) { h.hs = [...new Set([...(o.hs || [o.k]), h.k])].sort((x, y) => x - y); for (const id in o.own) if ((h.own[id] || 0) < o.own[id]) h.own[id] = o.own[id]; if (o.plot) h.plot = o.plot; h.t = o.plot ? o.t : now; } else { h.t = now; h.hs = [h.k]; }
       if (!(o && (o.hs || [o.k]).includes(h.k)) && (GONE.includes(h.k) || !onSale(h.k, this.month(now), HOUSE_SALE))) return no('season');
       /* 동물 친구는 여기서 늘지 않습니다(입양은 adopt). 이름만 바꿀 수 있고, 쉬는 중이거나 이름을 모르는 예전 게임이면 있던 이름을 지킵니다 */
-      for (const id in h.own) if (isPet(id)) { if (!o?.own[id]) { delete h.own[id]; delete h.pets?.[id]; for (const p of ['put', 'put2']) h[p] = h[p].filter(x => x[0] !== id); continue; } h.own[id] = o.own[id]; const was = o.pets?.[id] || { n: '', d: 0 }, name = h.pets?.[id]?.n, l = h.pets?.[id]?.l || was.l, w = h.pets?.[id]?.w ?? was.w; (h.pets ||= {})[id] = { n: r.mu > now || !m.h.pets || !name ? was.n : name, d: was.d, ...(l?.some(Boolean) ? { l } : {}), ...(w ? { w } : {}) }; }
+      for (const id in h.own) if (isPet(id)) { if (!o?.own[id]) { delete h.own[id]; delete h.pets?.[id]; for (const p of ['put', 'put2', 'put3']) if (h[p]) h[p] = h[p].filter(x => x[0] !== id); continue; } h.own[id] = o.own[id]; const was = o.pets?.[id] || { n: '', d: 0 }, name = h.pets?.[id]?.n, l = h.pets?.[id]?.l || was.l, w = h.pets?.[id]?.w ?? was.w; (h.pets ||= {})[id] = { n: r.mu > now || !m.h.pets || !name ? was.n : name, d: was.d, ...(l?.some(Boolean) ? { l } : {}), ...(w ? { w } : {}) }; }
       if (h.pets && !Object.keys(h.pets).length) delete h.pets; if (h.pal && (!h.own[h.pal] || stock(h, h.pal) < 1)) delete h.pal;
       /* 계절 상품은 파는 달에만 새로 살 수 있습니다. 이미 가진 것은 그대로 둡니다. */
       for (const id in h.own) if (h.own[id] > (o?.own[id] || 0) && !onSale(id, this.month(now))) return no('season');
@@ -622,7 +623,7 @@ export class Village extends DurableObject {
     /* 되팔기: 방에 놓지 않은 소품이나 바르지 않은 벽지·바닥을 팔고 산 값의 반을 돌려받습니다. 못 받는 나머지 반은 gv에 적어 둡니다. */
     if (m.t === 'sell') {
       const r = this.row(a.id), h = r?.home, id = String(m.item), n = int(m.n, 1, 99), half = sellPrice(id), no = why => this.send(ws, { t: 'nosell', why, gv: r.gv, h }); if (!r || !h || !half) return;
-      if ([h.wp, h.wp2, h.fl, h.fl2].includes(id)) return no('used'); if (stock(h, id) < n) return no('none');
+      if ([h.wp, h.wp2, h.wp3, h.fl, h.fl2, h.fl3].includes(id)) return no('used'); if (id === 'wcdoor' && h.put3?.length) return no('room'); if (stock(h, id) < n) return no('none');
       h.own[id] -= n; if (!h.own[id]) delete h.own[id]; h.v = now; r.gv += (PRICES[id] - half) * n; this.sql.exec('UPDATE players SET home = ?, gv = ?, t = ? WHERE id = ?', JSON.stringify(h), r.gv, now, a.id);
       this.all({ t: 'house', id: a.id, n: r.n, h }); this.mine(a.id, (w, b) => this.me(w, b, r)); this.send(ws, { t: 'sold', item: id, n, p: half * n }); return;
     }

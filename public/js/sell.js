@@ -3,7 +3,7 @@
 const MV = window.MV, { net, ui } = MV, $ = id => document.getElementById(id), won = n => `${n.toLocaleString('ko-KR')}점`; let S = null;
 MV.sellPrice = it => Math.floor((it?.p || 0) / 2);
 /* 지금 팔 수 있는 개수: 놓지 않은 소품, 어느 층에도 바르지 않은 벽지와 바닥. 동물 친구는 팔지 않습니다 */
-MV.canSell = id => { const it = MV.item(id), h = net.me.home; if (!h || !it || it.pet || !it.p) return 0; return it.paper ? [h.wp, h.wp2, h.fl, h.fl2].includes(id) ? 0 : h.own[id] || 0 : MV.stock(h, id); };
+MV.canSell = id => { const it = MV.item(id), h = net.me.home; if (!h || !it || it.pet || !it.p) return 0; if (it.one && h.put3.length) return 0; return it.paper ? [h.wp, h.wp2, h.wp3, h.fl, h.fl2, h.fl3].includes(id) ? 0 : h.own[id] || 0 : MV.stock(h, id); };
 /* before: 팔기 직전에 할 일(놓인 소품을 방에서 거두기). 있으면 하나만 팝니다 */
 MV.sellAsk = (id, before = null, one = false) => { S = { id, before, one, n: 1, wait: false }; ui.show('sell'); draw(); };
 const draw = () => {
@@ -21,6 +21,6 @@ $('sl-go').onclick = () => {
 };
 MV.sellOn = (how, m) => {
   if (S) S.wait = false; if (how === 'ok') { const it = MV.item(m.item); if (ui.busy() === 'sell') ui.close(); S = null; ui.money(); ui.toast(`${it.n}${m.n > 1 ? ` ${m.n}개를` : MV.josa(it.n, '을', '를')} 팔고 ${won(m.p)}을 받았어요`, 4500); MV.sfx('buy'); return; }
-  ui.toast(how === 'lost' ? '연결이 잠깐 끊겼어요. 지갑을 보고 다시 해 주세요' : m.why === 'used' ? '쓰고 있는 벽지나 바닥은 팔 수 없어요' : '보관함에 없는 소품이에요', 5000); MV.sfx('no'); if (ui.busy() === 'sell') ui.close(); S = null; ui.money();
+  ui.toast(how === 'lost' ? '연결이 잠깐 끊겼어요. 지갑을 보고 다시 해 주세요' : m.why === 'room' ? '화장실 안의 소품을 먼저 보관함에 넣어 주세요' : m.why === 'used' ? '쓰고 있는 벽지나 바닥은 팔 수 없어요' : '보관함에 없는 소품이에요', 5000); MV.sfx('no'); if (ui.busy() === 'sell') ui.close(); S = null; ui.money();
 };
 })();

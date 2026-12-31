@@ -275,7 +275,7 @@ MV.buildVillage = opt => {
   const plain = (g, w, h) => { const I = MV.isle(town); g.fillStyle = '#fff8e6'; g.fillRect(0, 0, w, h); g.strokeStyle = D.look.ink; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = D.look.ink; g.font = `128px ${MV.TITLE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(I.n, w / 2, h / 2 + 4); };
   const nameTex = MV.canvasTex(1376, 200, ruler), nameA = MV.panel(nameTex, 8.4, 1.2, {}), nameB = MV.panel(nameTex, 8.4, 1.2, { ry: PI }); scene.add(nameA, nameB);
   const lots = {}, signs = {}; let D = null, isle = null;
-  const treeM = outdoor(see(), 'tree'), potM = outdoor(see(), 'leaf'), bigM = outdoor(see(), '', 0, 1), warmM = see(), gateM = outdoor(MV.paint().clone(), '', 0, 1), flowerM = MV.paint().clone(), litM = new T.MeshBasicMaterial({ vertexColors: true }); let flowers = null;
+  const treeM = outdoor(see(), 'tree'), potM = outdoor(see(), 'leaf'), bigM = outdoor(see(), '', 0, 1), warmM = see(), gateM = outdoor(MV.paint().clone(), '', 0, 1), flowerM = MV.paint().clone(), litM = new T.MeshBasicMaterial({ vertexColors: true }); let flowers = null, gateG = null;
   const raise = (n, r) => {
     if (D === MV.design(n)) return;
     if (isle) { for (const id in lots) dropHome(lots[id]); scene.remove(isle.G); isle.G.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); [[solids, isle.put], [spots, isle.see2], [seats, isle.sit]].forEach(([all, mine]) => { const s = new Set(mine); for (let i = all.length - 1; i >= 0; i--) if (s.has(all[i])) all.splice(i, 1); }); }
@@ -327,8 +327,8 @@ MV.buildVillage = opt => {
       k.at(0, 1.42, .06, 0, 1, k => { for (let j = 0; j < 14; j++) { const a = j / 14 * PI * 2; k.add(ball(1, 7, 5), j % 2 ? '#ffcf3f' : '#ffb92e', { x: Math.cos(a) * .3, y: Math.sin(a) * .3, sx: .15, sy: .07, sz: .03, rz: a }); } k.add(cyl(.22, .22, .06, 20), '#7a4a2a', { rx: PI / 2 }); for (let j = 1; j < 34; j++) { const a = j * 2.39996, q = .036 * Math.sqrt(j); k.add(ball(.017, 5, 4), '#c98a45', { x: Math.cos(a) * q, y: Math.sin(a) * q, z: .035 }); } });
     }); });
     /* 연필과 자로 만든 마을 문 */
-    [-3.5, 3.5].forEach(x => { k.add(cyl(.42, .42, 3.7, 6), '#ffc145', { x, y: 2.4, z: 25 }); k.add(cyl(.44, .44, .35, 18), '#c9d3da', { x, y: .5, z: 25 }); k.add(cyl(.42, .42, .36, 18), '#ff8f9c', { x, y: .18, z: 25 }); k.add(cone(.42, .95, 6), '#f6d7a8', { x, y: 4.72, z: 25 }); k.add(cone(.15, .34, 6), '#33424f', { x, y: 5.04, z: 25 }); put.push({ x, z: 25, r: .5 }); });
-    k.add(rbox(8.6, 1.25, .2, .08), '#ffe08a', { y: 3.5, z: 25.45 });
+    [-3.5, 3.5].forEach(x => { gk.add(cyl(.42, .42, 3.7, 6), '#ffc145', { x, y: 2.4, z: 25 }); gk.add(cyl(.44, .44, .35, 18), '#c9d3da', { x, y: .5, z: 25 }); gk.add(cyl(.42, .42, .36, 18), '#ff8f9c', { x, y: .18, z: 25 }); gk.add(cone(.42, .95, 6), '#f6d7a8', { x, y: 4.72, z: 25 }); gk.add(cone(.15, .34, 6), '#33424f', { x, y: 5.04, z: 25 }); put.push({ x, z: 25, r: .5 }); });
+    gk.add(rbox(8.6, 1.25, .2, .08), '#ffe08a', { y: 3.5, z: 25.45 });
     } else {
       const at = (x, z, f, kit = bk) => { const C = { x, z, mat: bigM, lit: lk, tick: ticks, add: m => { G.add(m); return m; } }; let q; kit.at(x, 0, z, 0, 1, b => { q = f(b, C); }); return q; }, [mx, mz, mr] = D.mark, B = look.board;
       (at(mx, mz, look.big.make) || [[0, 0, mr]]).forEach(([a, b, q]) => put.push({ x: mx + a, z: mz + b, r: q })); see2.push({ x: mx, z: mz, r: mr + 2.3, label: `${look.big.n} 보기`, say: look.big.say });
@@ -354,7 +354,7 @@ MV.buildVillage = opt => {
     const tk = new Kit(), P = plant(D, r); P.trees.forEach(t => { if (!t.off) tk.at(t.x, 0, t.z, t.ry, t.s, q => tree(q, t.tone, t.kind)); put.push({ x: t.x, z: t.z, r: .5 * t.s, off: t.off }); });
     P.bushes.forEach((b, m) => { if (!b.off) tk.at(b.x, 0, b.z, b.ry, b.s, q => { q.add(ball(1, 11, 8), '#3f9a47', { y: .3, sx: .72, sy: .52, sz: .62, top: '#8fd460' }); q.add(ball(1, 10, 7), '#3f9a47', { x: .5, y: .22, sx: .42, sy: .36, sz: .42, top: '#8fd460' }); if (m % 2) for (let j = 0; j < 5; j++) q.add(ball(.075, 6, 5), '#ff8fab', { x: Math.cos(j * 2.4) * .45, y: .56 + (j % 2) * .1, z: .22 + Math.sin(j * 2.4) * .3 }); }); put.push({ x: b.x, z: b.z, r: .55 * b.s, off: b.off }); });
     P.flowers.filter(f => !f.off).forEach(f => f.s.forEach((s, j) => flower(fk, f.x + Math.cos(j * 2.4) * .34 * Math.sqrt(j), f.z + Math.sin(j * 2.4) * .34 * Math.sqrt(j), f.c, s)));
-    flowers = fk.mesh(flowerM, false); G.add(tk.mesh(treeM), k.mesh(potM), dk.mesh(MV.outPaint()), flowers); if (bk.pos.length) G.add(bk.mesh(bigM), gk.mesh(gateM)); if (wk.pos.length) G.add(wk.mesh(warmM)); if (lk.pos.length) G.add(lk.mesh(litM, false, false));
+    flowers = fk.mesh(flowerM, false); G.add(tk.mesh(treeM), k.mesh(potM), dk.mesh(MV.outPaint()), flowers); if (bk.pos.length) G.add(bk.mesh(bigM)); gateG = gk.pos.length ? gk.mesh(look ? gateM : potM) : null; if (gateG) G.add(gateG); if (wk.pos.length) G.add(wk.mesh(warmM)); if (lk.pos.length) G.add(lk.mesh(litM, false, false));
     /* 운동 놀이터 */
     isle.gym = MV.buildGym(D, flat); G.add(isle.gym.G); put.push(...isle.gym.solids); see2.push(...isle.gym.spots); isle.rigs.push(isle.gym); isle.sit.push(...isle.gym.seats); seats.push(...isle.sit);
     scene.add(G); solids.push(...put); spots.push(...see2);
@@ -440,7 +440,8 @@ MV.buildVillage = opt => {
       hole.value.copy(F).applyMatrix4(cam.matrixWorldInverse);
       const clock = (Date.now() + MV.clockGap) / 1000 % 86400; for (const id in lots) { const H = lots[id].home; if (!H) continue; if (H.pop < 1) { H.pop = Math.min(1, H.pop + dt * 1.15); const u = H.pop, s = u < 1 ? 1 - Math.pow(2, -9 * u) * Math.cos(u * 11) : 1; H.g.scale.set(1 + (1 - s) * .35, Math.max(.02, s), 1 + (1 - s) * .35); } const b = hides(H.hit) ? .07 : 1; H.fade = lerp(H.fade, b, 1 - Math.exp(-dt * 7)); const c = H.fade < .985; H.g.userData.live?.(clock, glow01); H.yard?.(clock); H.g.userData.mats.forEach(m => { const see = m.userData.see ?? 1, q = c || see < 1; if (m.transparent !== q) { m.transparent = q; m.needsUpdate = true; } m.opacity = (c ? H.fade : 1) * see; }); }
       /* 마을 문이 나와 카메라 사이에 있으면 비치게 (1번 섬의 문은 낮아서 그대로) */
-      const veil = D.look && cam.position.z > 24 && focus.z < 24.6 && MV.over < .1 ? .1 : 1; gateFade = lerp(gateFade, veil, 1 - Math.exp(-dt * 7)); [gateM, nameA.material, nameB.material].forEach(m => { const c = gateFade < .985; if (m.transparent !== c) { m.transparent = c; m.needsUpdate = true; } m.opacity = c ? gateFade : 1; });
+      const upw = (MV.gaze || 0) > .02 && cam.position.z > 25 && focus.z < 32, veil = upw ? 0 : D.look && cam.position.z > 24 && focus.z < 24.6 && MV.over < .1 ? .1 : 1;   // 불꽃놀이를 볼 때는 마을 문이 하늘을 가리지 않게 숨깁니다
+      gateFade = lerp(gateFade, veil, 1 - Math.exp(-dt * 7)); [gateM, nameA.material, nameB.material].forEach(m => { const c = gateFade < .985; if (m.transparent !== c) { m.transparent = c; m.needsUpdate = true; } m.opacity = c ? gateFade : 1; }); { const on = !(upw && gateFade < .06); if (gateG) gateG.visible = on; nameA.visible = nameB.visible = on; }
       const behind = hides(cafeBox) ? .1 : 1; fade = lerp(fade, behind, 1 - Math.exp(-dt * 7));
       shop.mats.forEach(m => { const t = fade < .985; if (m.transparent !== (t || m.userData.clear)) { m.transparent = t || m.userData.clear; m.needsUpdate = true; } m.opacity = (t ? fade : 1) * (m.userData.thin || 1); });
     },

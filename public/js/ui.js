@@ -245,10 +245,10 @@ ui.maker = (look, onChange) => {
     (MV.LOOK_ORDER[k] || MV.LOOK[k].map((v, i) => i)).forEach(i => {
       const v = MV.LOOK[k][i], b = el('button'); b.type = 'button'; b.dataset.i = i;
       if (NAMES[k]) { b.style.setProperty('--c', v); b.setAttribute('aria-label', NAMES[k][i]); } else if (k === 'sym' && MV.SYM[i]) { b.innerHTML = MV.symSvg(i); b.setAttribute('aria-label', SAY[i] || v); } else b.textContent = v;
-      b.onclick = () => { ui.look[k] = i; if (k === 'fur') dyed = true; if (k === 'sp' && !dyed && MV.FUR_OF[i] !== undefined) ui.look.fur = MV.FUR_OF[i]; mark(); onChange(ui.look); }; $('p-' + k).append(b);
+      b.onclick = () => { ui.look[k] = i; if (k === 'fur') dyed = true; if (k === 'sp' && !dyed && MV.FUR_OF[i] !== undefined) ui.look.fur = MV.FUR_OF[i]; ui.picked = true; mark(); onChange(ui.look); }; $('p-' + k).append(b);
     });
   });
   tab('sp');
-  $('dice').onclick = () => { ui.look = { ...ui.look, ...MV.randomLook() }; dyed = false; mark(); onChange(ui.look); }; mark();
+  $('dice').onclick = () => { ui.look = { ...ui.look, ...MV.randomLook() }; dyed = false; ui.picked = true; mark(); onChange(ui.look); }; mark();
 };
 })();
