@@ -68,14 +68,16 @@ const daily = dt => { const t = now(), d = net.today(); if (shown === d || t >= 
 /* ---------- 카운트다운과 불꽃놀이 ---------- */
 const big = $('ny-big'), num = big.querySelector('b'), word = big.querySelector('span'); let bigK = '', bigEnd = 0; const told = new Set(), once = (k, f) => { if (!told.has(k)) { told.add(k); f(); } };
 const flash = (k, a, b, cls = '') => { if (bigK === k) return; bigK = k; big.hidden = !k; if (!k) return; num.textContent = a; word.textContent = b; big.className = `${cls}${ui.busy() ? ' small' : ''}`; num.style.animation = 'none'; void num.offsetWidth; num.style.animation = ''; };
-let was = 0, inV = false, up = false; const show = (dt, Z) => {
+let was = 0, inV = false, up = false, late = 0; const show = (dt, Z) => {
   const t = now(), s = E.showAt(t), live = showing(t), left = s - t, out = Z === V; if (!s) { if (bigK) flash(''); watch = false; } else {
     const ny = s === NY.open, min = left / 6e4;
     if (!live && min <= 10 && min > 8.5) once(s + 'a', () => { ui.toast(ny ? '새해까지 10분! 마을에서 다 같이 기다려요' : '10분 뒤에 불꽃놀이를 한 번 더 해요!', 7000); MV.sfx('ok'); });
     if (!live && min <= 1 && min > .4) once(s + 'b', () => { ui.toast(ny ? '1분 남았어요! 밖으로 나와 하늘을 보세요' : '곧 불꽃놀이가 시작돼요! 밖으로 나와 하늘을 보세요', 6000); MV.sfx('ok'); });
     if (!live && left <= 10400 && left > 0) { const n = Math.max(1, Math.ceil(left / 1000)); if (n <= 10 && bigK !== 'n' + n) { flash('n' + n, n, ny ? '2027년까지' : '불꽃놀이까지'); MV.play([[n > 3 ? 660 : 880, 0, .16, .1, 'triangle']]); } }
     else if (live && t - live < 5200) { if (bigK === 'go' && t - live > 1150 && !big.classList.contains('low') && !big.classList.contains('small')) big.classList.add('low');   /* 하늘에 ‘2027’ 불꽃이 터질 때는 큰 숫자를 치우고 인사만 아래에 남깁니다 */ if (bigK !== 'go') { flash('go', ny ? '2027' : '와!', ny ? `${net.me.n || '친구'}님, 새해 복 많이 받아요!` : '불꽃놀이가 시작됐어요!', 'word'); if (!G.me.seat && out) G.me.avatar.emote('jump'); MV.play([[523, 0, .3, .1], [659, .12, .3, .1], [784, .24, .3, .1], [1047, .36, .9, .12]]); } }
+    else if (live && performance.now() < late) { if (bigK !== 'late') flash('late', '', ny ? `${net.me.n || '친구'}님, 새해 복 많이 받아요!` : '불꽃놀이가 한창이에요!', 'word low'); }
     else if (bigK) flash('');
+    /* 조금 늦게 온 사람에게도 인사합니다 */ if (live && live !== was && out && t - live > 5200) late = performance.now() + 5500;
     if (live && live !== was) { was = live; watch = out; inV = out; } if (live && out && !inV) { inV = true; watch = true; } if (live && !out) { inV = false; if (t - live > 5200 && !Z.sea) once(s + 'in', () => ui.toast('지금 불꽃놀이를 하고 있어요! 밖으로 나가면 하늘에 보여요', 7000)); } if (!live) watch = false;
   }
   MV.fireworks(live && out ? (t - live) / 1000 : -9, out ? V.scene : null, G.cam);
