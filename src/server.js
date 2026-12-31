@@ -19,7 +19,7 @@ import { BLOOM, bloomNeed, isGarden } from './bloom.js';
 import { FLAKE, goodFlake, flakeOpen } from './flake.js';
 import { FARM, CITRUS, STARTERS, isCitrus, sellBy, crossOf, childOf } from './farm.js';
 import { pick as sprout, KID } from './odds.js';
-import { POINTS, EXTRA, FUN_DAY, CALL_DAY, PEN_DAY, FUN_MIN, LUCK, DAY_MAX, POTS, THIRST, SNACKS, PLOTS, ISLES, START, isleOf, isFarmLot, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, GONE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
+import { SPA, isSauna, POINTS, EXTRA, FUN_DAY, CALL_DAY, PEN_DAY, FUN_MIN, LUCK, DAY_MAX, POTS, THIRST, SNACKS, PLOTS, ISLES, START, isleOf, isFarmLot, VERSION, num, int, text, nameOf, lookOf, cleanHome, spent, giftPrice, stock, goodZone, openIsles, monthOf, onSale, STAMPS, dayOf, HOUSE_SALE, GONE, PETS, isPet, petLook, PRICES, sellPrice } from './rules.js';
 
 const REST = 18e5;   // 나간 지 30분이 안 되어 돌아온 사람은 관리자에게 다시 알리지 않습니다
 const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   // 방명록: 집마다 글 200개까지 두고, 한 번에 30개씩 보여 주고, 한 사람이 한 집에 하루 5개까지
@@ -29,8 +29,8 @@ const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   
 const worn = (l, cw) => { const c = closet(cw); return l.map((v, i) => (i === 5 && !c.cl.includes(v)) || (i === 6 && !c.hr.includes(v)) ? 0 : v); };
 const FIELD = {
   s: v => goodZone(v) ? v : 'v', x: v => num(v, -80, 80), z: v => num(v, -80, 80), r: v => num(v, -100, 100), m: v => num(v, 0, 14), sit: v => num(v, 0, 1),
-  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) ? v : null, fr: v => isCitrus(v) ? v : null, ct: v => Math.floor(num(v, 0, 99)), rc: v => Math.floor(num(v, 0, 86400)), cp: v => Array.isArray(v) && v.length === 3 ? [num(v[0], -80, 80), num(v[1], 0, 3), num(v[2], -80, 80)] : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
-  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'laugh', 'peek', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) || (/^eat-/.test(v.e) && isCitrus(v.e.slice(4))) ? v.e : null } : null,
+  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) || Object.hasOwn(SPA, v) ? v : null, tw: v => v ? 1 : 0, fr: v => isCitrus(v) ? v : null, ct: v => Math.floor(num(v, 0, 99)), rc: v => Math.floor(num(v, 0, 86400)), cp: v => Array.isArray(v) && v.length === 3 ? [num(v[0], -80, 80), num(v[1], 0, 3), num(v[2], -80, 80)] : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
+  say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'laugh', 'peek', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) || (/^eat-/.test(v.e) && (isCitrus(v.e.slice(4)) || Object.hasOwn(SPA, v.e.slice(4)))) ? v.e : null } : null,
 };
 const MOVE = new Set(['x', 'z', 'r', 'm']);
 
@@ -608,6 +608,11 @@ export class Village extends DurableObject {
       /* 카스텔라: 지금 카페에 있고, 먹고 있는 문제 빵이 없는 친구에게도 */
       const who = []; if (B.share) for (const w of this.ctx.getWebSockets()) { const b = this.at(w); if (!b?.id || b.id === a.id || b.p?.s !== 'c' || who.includes(b.id)) continue; const q = this.row(b.id), k = q && JSON.parse(q.br); if (!q || k[s]) continue; k[s] = { b: id, n: B.c }; q.br = JSON.stringify(k); this.sql.exec('UPDATE players SET br = ? WHERE id = ?', q.br, q.id); who.push(b.id); this.mine(b.id, (w2, c) => { this.me(w2, c, q); this.send(w2, { t: 'shared', b: id, id: a.id, n: r.n }); }); }
       this.mine(a.id, (w, b) => this.me(w, b, r)); this.send(ws, { t: 'bought', b: id, who: who.length }); return;
+    }
+    /* 찜질방 매점의 간식 사기: 찜질방 안에서만. 빵과 달리 몇 번이든 살 수 있고 혜택은 없습니다 */
+    if (m.t === 'spa') {
+      const r = this.row(a.id), b = String(m.b), no = why => this.send(ws, { t: 'spa', no: why, b }); if (!r || !Object.hasOwn(SPA, b)) return; if (!isSauna(a.p?.s)) return no('where'); if (r.pt - spent(r.home) - r.gv < SPA[b]) return no('poor');
+      r.gv += SPA[b]; this.sql.exec('UPDATE players SET gv = ?, t = ? WHERE id = ?', r.gv, now, a.id); this.mine(a.id, (w, c) => this.me(w, c, r)); this.send(ws, { t: 'spa', b }); return;
     }
     /* 옷가게와 미용실(wear.js). buy: 지금 있는 섬의 가게에서 사고 바로 입기, 아니면 옷장에 있는 것으로 갈아입기(o: [옷, 머리, 머리 색]). top: 옷 색도 함께 바꾸기(무료). 갈아입기는 어디서나 무료 */
     if (m.t === 'wear') {

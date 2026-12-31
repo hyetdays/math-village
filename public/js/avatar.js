@@ -52,7 +52,7 @@ class Avatar {
   clear() { this.root.traverse(o => { if (o.isMesh && o.geometry !== patch && !o.userData.keep) o.geometry.dispose(); }); this.root.clear(); }
   set(look) {
     look = MV.cleanLook(look); this.look = look; this.clear();
-    const { sp, acc } = look, wear = (sp < OWL && MV.clothOf?.[look.cl]?.(MV.LOOK.top[look.top], look)) || null, hair = (sp < OWL && MV.hairOf?.[look.hr]) || null, owl = sp === OWL, ott = sp === OTTER, peng = sp === 13, chick = sp === 5 || owl || peng;
+    const { sp } = look, acc = this.towelOn && (MV.hatOn?.(look.acc) || [2, 5, 8, 9, 13].includes(look.acc)) ? 0 : look.acc, wear = (sp < OWL && MV.clothOf?.[look.cl]?.(MV.LOOK.top[look.top], look)) || null, hair = (sp < OWL && MV.hairOf?.[look.hr]) || null, owl = sp === OWL, ott = sp === OTTER, peng = sp === 13, chick = sp === 5 || owl || peng;
     const fur = ott ? '#8d6647' : owl ? '#9a7352' : MV.LOOK.fur[look.fur], top = MV.LOOK.top[look.top];
     const pale = shade(fur, .62), deep = shade(fur, -.22), furT = shade(fur, .14);
     const inner = '#f6a5a0', beak = '#ff9d2e', wool = sp === 12, skin = wool ? '#f8dcc6' : fur, paw = sp === 6 || sp === 16 ? DARK : sp === 17 ? '#7d5a48' : skin;
@@ -93,7 +93,7 @@ class Avatar {
     if (sp === 5) [-.3, 0, .3].forEach((a, i) => h.add(caps(.03, .12), furT, { x: a * .16, y: Y + .47, rz: -a * 1.6, s: i === 1 ? 1.15 : 1 }));
     if (owl) ear(s => { h.add(cone(.12, .26, 10), deep, { x: s * .3, y: Y + .4, rz: -s * .5 }); h.add(ball(.165, 18, 12), '#f7e6cf', { x: s * .165, y: Y + .03, z: .345, sz: .5 }); });
     MV.earsOf[sp]?.(h, { Y, ear, fur, furT, pale, deep, inner, skin, bald: !!hair });
-    hair?.(h, { Y, sp, hat: !!MV.hatOn?.(acc), cosy: acc === 12, ...MV.hairTone(look, fur) });
+    hair?.(h, { Y, sp, hat: this.towelOn || !!MV.hatOn?.(acc), cosy: acc === 12, ...MV.hairTone(look, fur) });
     /* 얼굴 */
     if (MV.faceOf[sp]) MV.faceOf[sp](h, { Y, ear, fur, furT, pale, deep, inner, skin });
     else if (chick) { h.add(cone(.085, .17, 14), beak, { y: Y - .06, z: .5, rx: Math.PI / 2, sy: 1, sz: .75 }); }
@@ -109,7 +109,7 @@ class Avatar {
     /* 꾸미기 */
     const a = owl ? 1 : acc, frog = sp === 14, ex = frog ? .225 : .168, ey = frog ? Y + .4 : Y + .03, ez = frog ? .245 : .425;
     if (a === 1) { ear(s => h.add(torus(.118, .016, 8, 24), owl ? '#d9a13b' : DARK, { x: s * ex, y: ey, z: ez + .037 + (frog ? .06 : 0), ry: s * .2, s: frog ? 1.15 : 1 })); h.add(cyl(.013, .013, frog ? .2 : .1, 8), owl ? '#d9a13b' : DARK, { y: ey + .02, z: ez + .067 + (frog ? .02 : 0), rz: Math.PI / 2 }); }
-    MV.hatOf[a]?.(h, { Y, ear, sp, ex, ey, ez });
+    MV.hatOf[a]?.(h, { Y, ear, sp, ex, ey, ez }); if (this.towelOn) MV.towelHat?.(h, { Y, sp });
     if (a === 2) { ear(s => h.add(cone(.13, .2, 14), '#ff5d73', { x: .24 + s * .1, y: Y + .43, z: .12, rz: s * Math.PI / 2 - .35, sz: .55 })); h.add(ball(.055, 12, 8), '#ffd166', { x: .24, y: Y + .43, z: .14 }); }
     if (a === 3) { h.add(cyl(.29, .32, .16, 22), '#26324a', { y: Y + .42 }); h.add(rbox(.78, .05, .78, .02), '#26324a', { y: Y + .52, ry: Math.PI / 4 }); h.add(cyl(.012, .012, .28, 6), '#ffd166', { x: .36, y: Y + .39, z: .16 }); h.add(caps(.03, .06), '#ffd166', { x: .36, y: Y + .24, z: .16 }); }
     if (a === 4) { h.add(ball(1, 22, 14), '#c8443c', { x: .06, y: Y + .39, sx: .4, sy: .14, sz: .38, rz: -.18 }); h.add(caps(.022, .06), '#c8443c', { x: .1, y: Y + .55, rz: -.2 }); }
@@ -132,6 +132,8 @@ class Avatar {
     const bk = this.bookId; this.bookId = null; this.book = null; this.carry(bk, this.reading);
     return this;
   }
+  /* 찜질방의 양머리 수건(sauna.js). 쓰고 있는 동안 모자와 머리 장식은 잠깐 벗어 둡니다 */
+  towel(on) { on = !!on; if (!!this.towelOn === on) return; this.towelOn = on; this.set(this.look); }
   /* 메뉴 id의 음료를 손에 듭니다. null이면 내려놓습니다. */
   hold(id) {
     if (this.cupId === id) return; this.cupId = id;
@@ -218,7 +220,7 @@ class Avatar {
     this.trunk.position.y = y + st * .16; this.trunk.scale.set(1, sq, 1); this.trunk.rotation.x = k * .1 * (1 - st) + bow; if (this.skirt) this.skirt.scale.set(1 + .04 * st, 1 - .34 * st, 1 + .22 * st);   // 앉으면 치마가 무릎 위로 퍼집니다
     this.head.rotation.z = tilt + s * .035 * k; this.head.rotation.x = -k * .06 - dash * .16 + this.readK * .2 + nod;
     this.blink -= dt; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3.6;
-    this.eyes.scale.y = this.blink < .13 || this.emo === 'laugh' ? .12 : 1;
+    this.eyes.scale.y = this.blink < .13 || this.emo === 'laugh' ? .12 : this.squint || 1; this.squint = 0;
   }
   dispose() { this.pick(); this.clear(); this.root.removeFromParent(); }
 }

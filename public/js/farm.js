@@ -98,11 +98,13 @@ const pool = []; MV.farmZone = (id, cur) => { const own = MV.farmOf(id); let z =
 MV.farmName = id => id && id === MV.net?.id ? '내 귤밭' : `${MV.nameOf?.(id) || '친구'}네 귤밭`; MV.farmDoor = () => { const id = MV.net?.id; if (/^[0-9a-f]{16}$/.test(id || '')) return 'g' + id; MV.ui.toast('서버와 연결되면 들어갈 수 있어요. 잠시 뒤에 다시 와 주세요', 4500); return null; };
 /* ==================== 귤 먹기와 들고 다니기 ====================
  * 먹기는 몸짓 eat-귤id, 들고 다니기는 왼손에 든 귤(fr)로 알려서 친구 화면에도 똑같이 보입니다 */
-const isEat = MV.isEat = e => typeof e === 'string' && e.startsWith('eat-') && Object.hasOwn(MV.CIT, e.slice(4));
+/* 찜질방 간식(sauna.js의 MV.SPA)도 같은 방법으로 먹습니다 */
+const spaFood = k => MV.SPA && Object.hasOwn(MV.SPA, k) ? MV.SPA[k] : null, isEat = MV.isEat = e => typeof e === 'string' && e.startsWith('eat-') && (Object.hasOwn(MV.CIT, e.slice(4)) || !!spaFood(e.slice(4)));
 MV.makeFruit = k => { const g = new T.Group(), q = new Kit(); q.at(-.15, .08, .05, 0, 1.95, u => MV.citrusBall(u, k)); g.add(q.mesh()); return g; };   // 뒤에서도 보이게 몸 바깥쪽으로
 /* 먹는 동안 손에 드는 것. 진짜 귤은 껍질을 까서 세 번에, 상상의 귤은 통째로 세 입에 먹습니다. 다 먹으면 작은 귤들이 머리 둘레를 돕니다 */
 const soft = u => { const v = clamp(u, 0, 1); return v * v * (3 - 2 * v); }, BITES = [1.35, 2.3, 3.25], arm = (a, d, x, y, z, f) => { const p = x - d * .31, q = y - .7, l = Math.hypot(p, q, z); a.rotation.x = lerp(a.rotation.x, Math.atan2(-z, -q), f); a.rotation.z = lerp(a.rotation.z, Math.asin(clamp(p / l, -1, 1)), f); a.scale.y = lerp(1, clamp(l / .29, 1, 1.85), f); };
 MV.citrusSnack = k => {
+  const food = spaFood(k); if (food) return food.eat();
   const F = MV.CIT[k], dream = MV.DREAM.includes(k), g = new T.Group(), hand = new T.Group(), made = f => { const q = new Kit(); f(q); return q.mesh(); }, whole = made(q => MV.citrusBall(q, k)); g.add(hand); hand.add(whole); g.end = 5.9;
   const w = (F.w || 32) * .0053, h = (F.h || 30) * .0053, in1 = '#' + new T.Color(F.c).lerp(new T.Color('#ff9a2e'), .5).getHexString(), wedge = []; if (!dream) [[0, 1, 2], [3, 4, 5], [6, 7]].forEach(l => { const m = made(q => l.forEach(i => { const a = i / 8 * TAU; q.add(ball(1, 9, 8), in1, { x: S(a) * w * .52, z: K(a) * w * .52, ry: a, sx: w * .4, sy: h * .86, sz: w * .5, top: '#ffc166' }); })); m.visible = false; hand.add(m); wedge.push(m); });
   const peel = dream ? [] : [0, 1, 2, 3, 4].map(i => { const m = made(q => { q.add(ball(1, 9, 6), F.c, { sx: .085, sy: .02, sz: .06, top: F.t }); q.add(ball(1, 9, 6), '#fff3dc', { y: -.012, sx: .075, sy: .014, sz: .052 }); }); m.visible = false; g.add(m); return m; });

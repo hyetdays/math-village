@@ -17,6 +17,8 @@ export const LUCK = [20, 30];
 export const POTS = 7, THIRST = 6e5;
 /* 계절 가게의 간식(손에 드는 것) */
 export const SNACKS = ['bung', 'goguma', 'cotton', 'mochi', 'melon', 'icec', 'bam', 'hotteok'];
+/* 눈꽃 찜질방의 매점에서 파는 간식과 값. 시설은 일곱 가지가 차례로 돌아오므로 네 번째가 찜질방입니다 */
+export const SPA = { sikhye: 10, egg: 10 }, isSauna = s => /^b\d+$/.test(s) && (+s.slice(1) - 4) % 7 === 0;
 export const HOUSES = [100, 200, 400, 140, 240, 260, 300, 320, 460, 520, 700, 420, 300, 420, 300, 300, 280, 340, 360, 380, 560, 620, 3000, 5000, 10000, 160, 320, 380, 480, 680, 2000, 8000];
 /* 2층이 있는 집, 계절에만 새로 지을 수 있는 집: [처음 달, 마지막 달] */
 export const UP = [2, 8, 9, 10, 11, 13, 20, 21, 22, 23, 24, 29, 30, 31], HOUSE_SALE = { 11: [12, 2], 12: [12, 1], 13: [3, 5], 14: [6, 8], 15: [9, 11] };
@@ -45,7 +47,7 @@ export const ONE = ['wcdoor'];
 /* 초호화 저택: 한 층에 놓을 수 있는 소품이 더 많습니다 */
 export const LUX = [22, 23, 24, 30, 31], LUX_PUT = 100;
 /* 게임을 고쳐 올릴 때마다 public/js/net.js의 VER와 함께 바꿉니다. 옛 화면을 켜 둔 사람은 저절로 새로고침됩니다. */
-export const VERSION = '106';
+export const VERSION = '107';
 /* 섬 하나에 공터 8곳(1~200번), 1번 섬에는 8곳 더(201~208번). 처음부터 8번 섬까지 열려 있고, 빈 공터가 3곳보다 적어지면 다음 섬이 열립니다. */
 export const PER = 8, ISLES = 25, START = 8, ADDED = 8, PLOTS = PER * ISLES + ADDED;
 /* 귤 농장이 된 공터: 확률 섬 모양(8번, 15번, 22번)의 마지막 자리. 집을 지을 수 없습니다 */

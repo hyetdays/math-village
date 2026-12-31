@@ -17,7 +17,7 @@ const draw = () => {
   if (h) line('집', -p.house, '', top.length > 1 ? `지어 본 집 ${top.length}채 가운데 가장 비싼 ‘${top[0].n}’ 값만 내요. 집을 바꿀 때는 차액만 내고, 더 싼 집은 무료예요.` : `‘${top[0].n}’을 지은 값이에요.`);
   if (p.items) line(`소품 ${won(p.goods.reduce((s, [, n]) => s + n, 0))}개`, -p.items, '', '지금 가지고 있는 소품의 값이에요. 선물로 받은 것은 ‘그 밖에’에서 다시 더해 줘요.');
   if (p.wear) line('옷과 머리', -p.wear); if (p.farm) line('귤 모종', -p.farm, '', '귤 농장에서 심은 모종의 값이에요.'); if (p.sold) line('귤 판 값', p.sold, '', '너구리 농부에게 귤을 팔고 받은 점수예요. 지갑에만 들어와요.'); if (p.stamp) line('출석 도장', p.stamp, '', `${p.days}번 찍었어요. 지갑에만 들어와요.`);
-  if (p.rest) line('그 밖에', p.rest, '', '빵 산 값, 주고받은 선물, 되팔 때 빠진 반값, 잔치 선물을 더하고 뺀 거예요.');
+  if (p.rest) line('그 밖에', p.rest, '', '빵과 찜질방 간식 산 값, 주고받은 선물, 되팔 때 빠진 반값, 잔치 선물을 더하고 뺀 거예요.');
   line('지금 지갑', p.cash, 'sum'); $('pu-d').hidden = !p.goods.length; p.goods.forEach(([it, n]) => { const li = el('li'); li.append(el('span', '', n > 1 ? `${it.n} ${n}개` : it.n), el('span', '', `${won(it.p * n)}점`)); $('pu-l').append(li); });
 };
 MV.purseOpen = () => { ui.show('purse'); $('pu-d').open = false; draw(); }; const old = ui.money; ui.money = (...a) => { old(...a); draw(); };

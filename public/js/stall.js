@@ -27,8 +27,8 @@ const FOOD = {
   hotteok: { n: '호떡', c: '#d8832f', call: ['꿀이 흐르는 호떡이에요!', '방금 구운 호떡 있어요!'], who: { sp: 0, fur: 3, top: 2, sym: 0, acc: 0 },
     make: k => { k.add(rbox(.24, .2, .07, .03), '#fff6e2', { y: .1 }); k.add(cyl(.125, .125, .045, 22), '#d08a3e', { y: .22, rx: PI / 2 }); k.add(cyl(.09, .09, .052, 20), '#edb768', { y: .22, rx: PI / 2 }); k.add(ball(1, 9, 7), '#8a4a1a', { x: .03, y: .24, z: .026, sx: .03, sy: .018, sz: .006 }); } },
 };
-Object.entries(FOOD).forEach(([id, f]) => { f.id = id; f.shop = `${f.n} 가게`; }); MV.FOOD = FOOD; MV.snack = id => (Object.hasOwn(FOOD, id) ? FOOD[id] : MV.BREADS && Object.hasOwn(MV.BREADS.BREAD, id) ? MV.BREADS.BREAD[id] : null);
-MV.makeSnack = (id, one) => { if (!Object.hasOwn(FOOD, id)) return MV.bread.make(id); const g = new T.Group(), k = new Kit(); (one && FOOD[id].one || FOOD[id].make)(k); g.add(k.mesh()); return g; };
+Object.entries(FOOD).forEach(([id, f]) => { f.id = id; f.shop = `${f.n} 가게`; }); MV.FOOD = FOOD; MV.snack = id => (Object.hasOwn(FOOD, id) ? FOOD[id] : MV.SPA && Object.hasOwn(MV.SPA, id) ? MV.SPA[id] : MV.BREADS && Object.hasOwn(MV.BREADS.BREAD, id) ? MV.BREADS.BREAD[id] : null);
+MV.makeSnack = (id, one) => { const spa = MV.SPA && Object.hasOwn(MV.SPA, id) && MV.SPA[id]; if (!spa && !Object.hasOwn(FOOD, id)) return MV.bread.make(id); const g = new T.Group(), k = new Kit(); if (spa) { spa.make(k); g.add(k.mesh()); return g; } (one && FOOD[id].one || FOOD[id].make)(k); g.add(k.mesh()); return g; };
 /* 계절마다 두 가지. 홀수 섬에는 앞의 것, 짝수 섬에는 뒤의 것 */
 const SHOPS = { winter: ['bung', 'goguma'], spring: ['cotton', 'mochi'], summer: ['icec', 'melon'], autumn: ['bam', 'hotteok'] };
 const shopOf = n => FOOD[SHOPS[MV.season()][(n - 1) % 2]]; MV.shopOf = shopOf;
