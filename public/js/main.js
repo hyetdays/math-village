@@ -286,7 +286,7 @@ const pushPos = force => { const p = pos(), s = JSON.stringify(p); if (!force &&
 const look = new T.Vector3(), eye = new T.Vector3(), cl = new T.Vector3(); let snap = true;
 /* 화면 돌리기. yaw: 지금 각도, yawT: 가려는 각도 (0이면 남쪽에서 봄).
  * 마을은 한 바퀴 다 돌고, 앞벽이 없는 실내는 조금만 돕니다. */
-let yaw = 0, yawT = 0, cy = 0, cr = 1, ch = 1; const swing = () => wide() ? Infinity : inside(me.zone) ? .38 : .6;
+let turn = null, turnT = 0; /* turn: 비스듬히 걸린 것을 정면에서 볼 때의 각도(view의 ry) */ let yaw = 0, yawT = 0, cy = 0, cr = 1, ch = 1; const swing = () => wide() ? Infinity : inside(me.zone) ? .38 : .6;
 let decoSide = 0; /* 꾸밀 때 보는 옆벽. 끄는 동안에는 화면을 돌리지 않습니다 */
 const turnTo = a => { const m = swing(); yawT = MV.deco.on ? 0 : clamp(a, -m, m); $('b-front').hidden = Math.abs(Math.sin(yawT / 2)) < .03; };
 const turnStep = d => { const s = wide() ? PI / 4 : swing() / 2; turnTo((Math.round(yawT / s) + d) * s); MV.sfx('pop'); };
@@ -300,7 +300,7 @@ const roomFar = (W, D, bay, y, el, a, tn, w, h) => {
   return d;
 };
 const camera = dt => {
-  decoMove(dt); if (MV.photo?.on) { if (cam.view) cam.clearViewOffset(); MV.photo.aim(cam, me, dt); MV.over = 0; snap = true; return; }
+  decoMove(dt); turn = null; if (MV.photo?.on) { if (cam.view) cam.clearViewOffset(); MV.photo.aim(cam, me, dt); MV.over = 0; snap = true; return; }
   const tall = clamp((1.25 - cam.aspect) / .75, 0, 1), w = innerWidth, h = innerHeight; let fov;
   /* 옷을 입어 보거나 머리를 고르는 동안(client/wear-ui.js): 고르는 판을 피해 캐릭터나 거울을 가까이 봅니다 */
   const fit = mode === 'play' && MV.fitCam?.(w, h, tall); if (fit) { cam.setViewOffset(w, h, fit.ox, fit.oy, w, h); fov = fit.fov; look.set(...fit.look); eye.set(...fit.eye); }
@@ -326,14 +326,15 @@ const camera = dt => {
       if (MV.deco.on) { const side = w > 640 && w > h, pw = side ? 372 : 0, ph = side ? 0 : h * .46, tn = Math.tan(fov * PI / 360), b = me.zone.bay, s = ptr.size ? decoSide : decoSide = { 1: 1, 3: -1 }[MV.deco.face] || 0, L = Math.max(((W + b) / 2 + .8) * h / ((w - pw) * tn), (D * .34 + 2.2) * h / ((h - ph) * tn)); cam.setViewOffset(w, h, pw / 2, ph / 2, w, h); look.set(b / 2 - s * (W + b) * .2, s ? 1.5 : 1, -.2); base0.copy(look); look.add(pan); const L1 = L * dz; eye.set(look.x, look.y + L1 * (s ? .5 : .62), look.z + L1 * (s ? .8 : .79) + (.2) * dz); yawT = s * .68; }
       else { const q = me.seat?.eye && me.avatar.ridden ? me.avatar.root.position : me, z = Math.min(zoom, FAR) * lerp(1, 1.08, tall) * (me.zone.hall ? 1.08 : me.zone.field ? lerp(1.3, 1.5, tall) : 1), gy = q === me ? me.zone.ground(me.x, me.z) * .55 : Math.max(0, q.y) * .62, b = me.zone.bay, x = clamp(q.x, -W / 2 + 2.6, W / 2 - 2.6 + b * 1.6); look.set(x > W / 2 - 2.6 ? lerp((W / 2 - 2.6) * lerp(.7, 1, tall), x, (x - W / 2 + 2.6) / (b * 1.6)) : x * lerp(.7, 1, tall), 1.35 + gy, q.z * .35 - .5); if (me.zone.roam) { /* 방이 여럿인 넓은 곳(박물관)은 캐릭터를 따라갑니다 */ look.x = clamp(q.x, -W / 2 + 3 + 3.4 * (1 - tall), W / 2 - 3 - 3.4 * (1 - tall)); look.z = clamp(q.z, -D / 2 + 3.4, D / 2 - 3.6) - 1.5; } if (me.zone.field) { look.x = clamp(q.x, -W / 2 + 6 * (1 - tall) + 2.5, W / 2 - 6 * (1 - tall) - 2.5); look.z = clamp(q.z, -D / 2 + 3, D / 2 - 2) - 1.2; look.y = 1.1; } eye.set(look.x, 1.35 + gy + 6.2 * z, look.z + 12 * z);
         /* 노래할 때: 화면의 노랫말이 다 보이게 앞에서 봅니다 */
-        const v = zoom <= FAR && (me.seat?.view || me.zone.view); if (v) { const tn = Math.tan(fov * PI / 360), d = Math.max(v.w / 2 / (tn * w / h), v.h / 2 / tn) * Math.max(.85, zoom); const up = v.up || .24; look.set(v.x, v.y - tall * d * (v.low ?? .07), v.z); eye.set(v.x, look.y + d * up, v.z + d * Math.sqrt(1 - up * up)); }
+        const v = zoom <= FAR && (me.seat?.view || me.zone.view); if (v) { const tn = Math.tan(fov * PI / 360), d = Math.max(v.w / 2 / (tn * w / h), v.h / 2 / tn) * Math.max(.85, zoom); const up = v.up || .24; look.set(v.x, v.y - tall * d * (v.low ?? .07), v.z); eye.set(v.x, look.y + d * up, v.z + d * Math.sqrt(1 - up * up)); turn = v.ry ?? null; }
         /* 더 줄이면 방 한가운데를 보면서 물러납니다. t가 1이면 바닥과 벽이 모두 화면에 들어옵니다 */
         if (zoom > FAR) { const t = Math.log(zoom / FAR) / Math.log(ROOM / FAR), e = t * t * (3 - 2 * t), el = lerp(Math.atan2(6.2, 12), lerp(.72, .92, tall), e), tn = Math.tan(fov * PI / 360), d0 = Math.hypot(6.2, 12) * z; look.set(lerp(look.x, b / 2, e), lerp(look.y, 1.1, e), lerp(look.z, 0, e)); const d = lerp(d0, roomFar(W, D, b, 1.1, el, yaw, tn, w, h), e), up = w <= 640 && h > w ? 138 * 2 / h * tn * d * e : 0; /* 좁은 화면에서는 아래쪽 단추를 피해 방을 위로 올립니다 */ look.y -= Math.cos(el) * up; look.x += Math.sin(yaw) * Math.sin(el) * up; look.z += Math.cos(yaw) * Math.sin(el) * up; eye.set(look.x, look.y + d * Math.sin(el), look.z + d * Math.cos(el)); } }
     }
     else { const q = clamp((1.6 - me.z) / 3.6, 0, 1) * clamp((7.5 - me.x) / 1.5, 0, 1), fx = clamp(me.x, lerp(-8.6, -12.6, tall), lerp(11.8, 15.4, tall)), fz = Math.min(me.z, 4.2), z = zoom * lerp(1, 1.08, tall); fov = lerp(36, 46, tall); look.set(fx, lerp(3, 1.9, tall) + q * .3, fz - q * 1.2); eye.set(fx, 1.5 + (7.4 - q * 1.6) * z, fz + 14.2 * z); }
   }
+  turnT = turn === null ? turnT - dt : .8;
   const k = snap ? 1 : 1 - Math.exp(-dt * 7), ex = eye.x - look.x, ez = eye.z - look.z; if (MV.deco.on && yawT && !me.zone.plot) turnTo(0); yaw = snap ? yawT : lerp(yaw, yawT, 1 - Math.exp(-dt * 9));
-  cl.lerp(look, k); cy = mode === 'title' || fit ? (snap ? Math.atan2(ex, ez) : angLerp(cy, Math.atan2(ex, ez), k)) : snap ? yaw : angLerp(cy, yaw, 1 - Math.exp(-dt * 24)); cr = lerp(cr, Math.hypot(ex, ez), k); ch = lerp(ch, eye.y - look.y, k); snap = false;
+  cl.lerp(look, k); cy = mode === 'title' || fit ? (snap ? Math.atan2(ex, ez) : angLerp(cy, Math.atan2(ex, ez), k)) : snap ? turn ?? yaw : angLerp(cy, turn ?? yaw, 1 - Math.exp(-dt * (turnT > 0 ? 6 : 24))); cr = lerp(cr, Math.hypot(ex, ez), k); ch = lerp(ch, eye.y - look.y, k); snap = false;
   cam.position.set(cl.x + Math.sin(cy) * cr, cl.y + ch, cl.z + Math.cos(cy) * cr); cam.lookAt(cl); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
   MV.over = mode === 'play' && me.zone === village ? clamp((ch - 34) / 90, 0, 1) : 0; { const b = $('b-sky'), plot = inside(me.zone); b.hidden = !(wide() || plot) || MV.deco.on; document.body.classList.toggle('roomy', plot && whole() && !MV.deco.on); document.body.classList.toggle('sky', mode === 'play' && me.zone === village && whole() && !MV.deco.on); const far = whole() ? '1' : '0', l = whole() ? '가까이 보기' : me.zone.field ? '밭 전체 보기' : plot ? '방 전체 보기' : '섬 전체 보기'; if (b.dataset.far !== far) b.dataset.far = far; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
 };
@@ -383,7 +384,7 @@ const step = dt => {
     } else me.v = 0;
     const n = ui.busy() ? null : findNear(); showMore(n, dt); if (n?.sit && more.length && n.label === '앉기' && n.nm) n.label = `${n.nm}에 앉기`; if (n?.label !== near?.label || near === undefined) { const b = $('act'); b.hidden = !n; b.classList.toggle('gift', !!n?.gift); b.classList.toggle('note', !!n?.note); if (n) b.lastChild.textContent = n.label; } near = n; pushPos();
   }
-  if (me.avatar) { const a = me.avatar; a.root.visible = !MV.deco.hold && !Z.peekAt?.solo;   // 벽의 포스터를 크게 볼 때는 내 캐릭터가 가리지 않게
+  if (me.avatar) { const a = me.avatar; a.root.visible = !MV.deco.hold;
     a.carry(me.book, ui.busy() === 'book'); a.root.position.set(me.x, Z.ground(me.x, me.z) + (me.seat ? me.seat.h : 0), me.z); a.root.rotation.y = me.ry; a.update(dt, Z.sea ? 0 : me.v, (!!me.seat && !me.seat.up) || !!Z.sea); }
   riders.clear(); if (me.seat?.mesh && !Z.seats.includes(me.seat)) { const s = rideAt(me.seat.x, me.seat.z, me.seat.h); if (s?.ride === me.seat.ride) { s.P = me.seat.P; me.seat = s; } else stand(); }   // 집주인이 꾸며서 기구가 새로 놓였거나 치워졌을 때
   const rideKey = s => Z === village ? s.ride : s; if (me.seat?.ride && mode === 'play') riders.set(rideKey(me.seat), me.avatar);
@@ -393,7 +394,7 @@ const step = dt => {
   { const l = me.seat || Z.sea || mode !== 'play' ? [] : [{ x: me.x, y: Z.ground(me.x, me.z), z: me.z, ry: me.ry, v: me.v, big: me.avatar?.root.scale.x || 1, key: me }]; if (!Z.sea && mode === 'play') others.forEach(o => { if (o.zid === Z.id && !o.d.sit) l.push({ x: o.x, y: Z.ground(o.x, o.z), z: o.z, ry: o.ry, v: o.v, big: o.avatar.root.scale.x, key: o }); }); MV.dust(dt, Z.scene, l); }
   way.step(dt); camera(dt); Z.update(dt, me, cam, others); const big = (1 + MV.over * 1.7) * (Z.scale || 1), up = (x, z) => Z === village ? 0 : Z.ground(x, z); if (me.avatar) me.avatar.root.scale.setScalar(big); others.forEach(o => o.avatar.root.scale.setScalar(big));
   if (mode === 'play') {
-    const top = a => MV.headTop(a.look); { const q = me.avatar.ridden && me.avatar.root.position; place(me.tag, q ? q.x : me.x, top(me.avatar) * big + (q ? q.y : (me.seat ? me.seat.h : 0) + up(me.x, me.z)), q ? q.z : me.z, !MV.deco.hold && !me.zone.peekAt?.solo); } drawMarks(dt); drawFlags();
+    const top = a => MV.headTop(a.look); { const q = me.avatar.ridden && me.avatar.root.position; place(me.tag, q ? q.x : me.x, top(me.avatar) * big + (q ? q.y : (me.seat ? me.seat.h : 0) + up(me.x, me.z)), q ? q.z : me.z, !MV.deco.hold); } drawMarks(dt); drawFlags();
     others.forEach(o => { const q = o.avatar.ridden && o.zid === Z.id && o.avatar.root.position; place(o.tag, q ? q.x : o.x, top(o.avatar) * big + (q ? q.y : (o.d.sit || 0) + (o.zid === Z.id ? up(o.x, o.z) : 0)), q ? q.z : o.z, o.zid === Z.id); }); if (cafe) { place(bossTag, cafe.boss.root.position.x + 1.15, 2.05, cafe.boss.root.position.z, Z === cafe); hello(dt, Z === cafe); }
     clockT -= dt; if (clockT < 0) { clockT = 5; const d = new Date(), h = d.getHours(); $('clock').textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
   }
