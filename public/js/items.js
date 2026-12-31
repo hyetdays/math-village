@@ -142,9 +142,9 @@ MV.isle = n => { if (n <= 1) return { ...ISLE[0], id: 1 }; const i = (n - 2) % (
 /* 바깥 장소 이름 → 섬 번호 (바깥이 아니면 0), 섬 번호 → 장소 이름 */
 MV.outside = s => s === 'v' ? 1 : /^v([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleZone = n => n > 1 ? 'v' + n : 'v';
 /* 섬의 시설 안(halls.js)은 f2~f25. isleIn: 그곳이 있는 섬 */
-MV.hallAt = s => /^f([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleIn = s => (MV.farmOf(s) ? 8 : 0) || MV.outside(s) || MV.hallAt(s) || MV.workAt?.(s) || MV.wearAt?.(s) || (MV.homeAt(s) ? MV.isleOf(MV.homeAt(s)) : 0);
+MV.hallAt = s => /^f([2-9]|1\d|2[0-5])$/.test(s) ? +s.slice(1) : 0; MV.isleIn = s => (MV.farmOf(s) ? 8 : 0) || MV.shelterAt?.(s) || MV.outside(s) || MV.hallAt(s) || MV.workAt?.(s) || MV.wearAt?.(s) || (MV.homeAt(s) ? MV.isleOf(MV.homeAt(s)) : 0);
 /* 장소 이름: 바깥 v, v2… / 카페 c / 바다 s / 집 1층 h1~h208, 2층 u1~u208, 화장실 t1~t208 */
-MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || MV.hallAt(s) > 0 || MV.workAt?.(s) > 0 || MV.wearAt?.(s) > 0 || (/^[hut][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.LAST) || !!MV.farmOf(s)); MV.farmOf = s => /^g[0-9a-f]{16}$/.test(s) ? s.slice(1) : '';   // 귤밭: g + 주인의 id
+MV.goodZone = s => typeof s === 'string' && (s === 'c' || s === 's' || MV.outside(s) > 0 || MV.hallAt(s) > 0 || MV.workAt?.(s) > 0 || MV.wearAt?.(s) > 0 || MV.shelterAt?.(s) > 0 || (/^[hut][1-9]\d{0,2}$/.test(s) && +s.slice(1) <= MV.LAST) || !!MV.farmOf(s)); MV.farmOf = s => /^g[0-9a-f]{16}$/.test(s) ? s.slice(1) : '';   // 귤밭: g + 주인의 id
  MV.homeAt = s => /^[hut]\d/.test(s) ? +s.slice(1) : 0;
 
 /* ---------- 집 자료 다듬기 ----------
