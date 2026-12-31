@@ -31,7 +31,7 @@ const me = { x: 0, z: 12.9, ry: 0, v: 0, zone: village, seat: null, avatar: null
 const NEAR = .65, FAR = 1.45, SKY = 4, ROOM = 2.6, wide = () => me.zone === village || !!me.zone.sea, inside = Z => !!(Z.plot || Z.hall || Z.field), most = () => wide() ? SKY : inside(me.zone) ? ROOM : FAR, whole = () => zoom > (wide() ? 2 : 1.9), setZoom = z => { zoom = clamp(z, NEAR, most()); };
 
 /* ---------- 이름표 ---------- */
-const tag = (name, cls) => { const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); d.className = `tag ${cls || ''}`; p.hidden = true; b.textContent = name; d.append(p, b); $('tags').append(d); return { d, b, p, say(t) { p.textContent = t; p.hidden = !t; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } }; };
+const tag = (name, cls) => { const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); d.className = `tag ${cls || ''}`; d.style.display = 'none';   /* 자리를 잡기 전에는 화면 구석에 보이지 않게 */ p.hidden = true; b.textContent = name; d.append(p, b); $('tags').append(d); return { d, b, p, say(t) { p.textContent = t; p.hidden = !t; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } }; };
 const V = new T.Vector3(); const place = (t, x, y, z, on) => {
   if (on) { V.set(x, y, z); if (wide()) V.y -= MV.bendDrop(V, cam); V.project(cam); on = V.z < 1 && Math.abs(V.x) < 1.15 && Math.abs(V.y) < 1.2; }
   if (t.on !== on) { t.on = on; t.d.style.display = on ? '' : 'none'; } if (on) { t.px = (V.x + 1) / 2 * innerWidth; t.py = (1 - V.y) / 2 * innerHeight; t.d.style.transform = `translate(${(t.px + (t.ox || 0)).toFixed(1)}px,${(t.py + (t.oy || 0)).toFixed(1)}px) translate(-50%,-100%)`; }
@@ -222,11 +222,13 @@ const besides = main => { const c = (main && MV.cupMore?.()) || []; return c.len
   Z.spots.forEach(s => { if (s.i === undefined || s.i === main.i && !main.sit && !me.seat) return; const f = far(s, s.r); if (f < 1) all.push({ f, d: Math.hypot(s.x - me.x, s.z - me.z), k: 't' + s.nm, label: s.label, run: () => s.run() }); });
   const own = main.sit ? 's' + main.nm + (main.go || '앉기') : 't' + main.nm, got = new Set(me.seat ? [] : [own]); return all.sort((a, b) => a.f - b.f || a.d - b.d).filter(o => !got.has(o.k) && got.add(o.k)).slice(0, me.seat && !me.seat.base && all.some(o => o.eat) ? 3 : 2);
 };
-let more = [], moreK = '', moreT = 0; const showMore = (main, dt) => {
-  if ((moreT -= dt) > 0 && near !== undefined && main?.i === near?.i && main?.sit === near?.sit && !main === !near) return; moreT = .12; more = main ? besides(main) : []; const k = more.map(o => o.label).join('|'); if (k === moreK) return; moreK = k;
-  const b = $('also'); b.hidden = !more.length; b.textContent = ''; more.forEach((o, i) => { const n = document.createElement('button'), c = document.createElement('kbd'), t = document.createElement('span'); n.type = 'button'; c.textContent = i + 1; t.textContent = o.label; n.append(c, t); n.onclick = () => { doMore(i); document.activeElement?.blur?.(); }; b.append(n); });
+/* 앉거나 누워서 무언가를 하고 있을 때는(먹기, 마시기, 단추가 둘 이상) 작은 단추 하나로 접어 둡니다. 휴대폰에서 단추가 내 모습을 가리지 않게. 누르면 잠깐 펼쳐집니다(css의 .fold) */
+let more = [], moreK = '', moreT = 0, unfold = 0; const showMore = (main, dt) => {
+  if (unfold > 0 && (unfold -= dt) <= 0) moreT = 0;
+  if ((moreT -= dt) > 0 && near !== undefined && main?.i === near?.i && main?.sit === near?.sit && !main === !near) return; moreT = .12; more = main ? besides(main) : []; const shut = !!me.seat && more.length > 0 && (more.length > 1 || /^그만/.test(main.label)), fold = shut && unfold <= 0; if (!shut) unfold = 0; const k = more.map(o => o.label).join('|') + (fold ? '|접음' : ''); if (k === moreK) return; moreK = k;
+  const b = $('also'); b.hidden = !more.length; b.textContent = ''; b.classList.toggle('fold', fold); if (fold) { const n = document.createElement('button'); n.type = 'button'; n.className = 'fo'; n.textContent = '다른 것 하기'; n.onclick = () => { unfold = 7; moreT = 0; document.activeElement?.blur?.(); }; b.append(n); } more.forEach((o, i) => { const n = document.createElement('button'), c = document.createElement('kbd'), t = document.createElement('span'); n.type = 'button'; c.textContent = i + 1; t.textContent = o.label; n.append(c, t); n.onclick = () => { doMore(i); document.activeElement?.blur?.(); }; b.append(n); });
 };
-const doMore = i => { if (ui.busy() || moving || !more[i]) return; const o = more[i]; me.goal = null; o.run(); near = undefined; moreT = 0; };
+const doMore = i => { if (ui.busy() || moving || !more[i]) return; const o = more[i]; me.goal = null; o.run(); near = undefined; moreT = 0; unfold = 0; };
 const doAct = () => { if (ui.busy() || moving) return; const n = near || findNear(); if (n) { n.run(); near = undefined; } }; $('act').onclick = () => { doAct(); document.activeElement?.blur?.(); };
 
 /* ---------- 개념 책 들고 다니기 ---------- */
