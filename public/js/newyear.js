@@ -37,7 +37,7 @@ const rows = t => {
     l.push({ img: bossPic, w: '한 번', t: '부엉 점장에게 세배', s: `세뱃돈 ${NY.bow}점과 새해 덕담을 받아요`, did: net.ny.bow && '세배했어요', go: inn ? ['세배하기', () => bow()] : ['카페로 가기', () => { ui.close(); G.sail(V.town, 'c'); }] });
   }
   if (E.treeOn(t)) l.push({ img: treePic, w: '1월 15일까지', t: '소원 나무', s: net.wishN ? `광장의 나무에 소원 ${net.wishN}장이 걸려 있어요` : '광장의 나무에 첫 번째 소원을 걸어 보세요', go: ['소원 보기', () => MV.wishes()] });
-  if (on && next) { const s = showing(t); l[s ? 'unshift' : 'push']({ pic: PIC.fire, w: s ? '지금 하고 있어요!' : `${dayNo() === 1 ? '오늘' : '1월 1일'} 저녁 8시`, t: '불꽃놀이', s: s ? '밖으로 나가 하늘을 보세요' : '한 번 더 해요. 어느 섬에서든 5분 동안 보여요', now: !!s, go: s && ['보러 가기', () => { ui.close(); watch = true; if (G.me.zone !== V) G.sail(V.town); }] }); }
+  if (on && next) { const s = showing(t); l[s ? 'unshift' : 'push']({ pic: PIC.fire, w: s ? '지금 하고 있어요!' : `${dayNo() === 1 ? '오늘' : '1월 1일'} 저녁 8시`, t: '불꽃놀이', s: s ? '밖으로 나가 하늘을 보세요' : '한 번 더 해요. 어느 섬에서든 10분 동안 보여요', now: !!s, go: s && ['보러 가기', () => { ui.close(); watch = true; if (G.me.zone !== V) G.sail(V.town); }] }); }
   return l;
 };
 const draw = () => {
