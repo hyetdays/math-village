@@ -85,10 +85,11 @@ const born = new WeakMap(); MV.since = (a, t) => { let m = born.get(a); if (!m |
 [['bed', .4, .94, '#6fa8dc', '#a6cdf0'], ['canopy', .43, .94, '#cdb9f2', '#eadffb'], ['futon', .42, .46, '#8f7ad6', '#c3b4f2', '이부자리']].forEach(([id, x, y, c, c2, n]) => { const it = MV.item(id); it.ways = [lie(-x, 0, y, n), lie(x, 1, y, n)]; it.more = put => { [-x, x].forEach((a, k) => { const g = bit('q' + k, quilt(c, c2), y - .1); g.position.set(a, y - .1, .22); put(g); }); [0, 1, 2].forEach(i => put(word('z' + i, 'Z', '#5b7fd6', .66, .5))); }; });
 
 /* ---------- 바닥에 앉는 상 ---------- 코타츠와 낮은 상에 둘러앉습니다. 앉은 채로 위에 놓인 것을 먹을 수 있습니다(table.js) */
-const low = (id, seats, warm) => { const it = MV.item(id), G = warm ? .03 : .2; it.ways = seats.map((e, k) => {
+const SINK = MV.SINK = -.12; /* 의자에 앉을 때처럼 다리를 앞으로 뻗으면 엉덩이가 바닥에서 뜨므로 그만큼 내립니다 */
+const low = (id, seats, warm) => { const it = MV.item(id), G = warm ? .03 : .38;   /* 옷자락이 상에 닿지 않을 만큼 떨어져 앉습니다 */ it.ways = seats.map((e, k) => {
   const [c, u = 0] = e, f = c === 'f' || c === 'b', s = c === 'f' || c === 'r' ? 1 : -1, x = f ? u : s * (it.w / 2 + G), z = f ? s * (it.d / 2 + G) : u, yaw = { f: PI, b: 0, l: PI / 2, r: -PI / 2 }[c], p = .36 - G, dx = f ? 0 : s, dz = f ? s : 0;
   return add({ n: it.n, go: '앉기', stop: '일어나기', keep: 1, side: 1, floor: 1, snug: warm, reach: 1.5, x, z, face: yaw, probe: [x + dx * p, z + dz * p], out: [x + dx * .5, z + dz * .5], per: 5, say: warm ? '이불 속이 따끈따끈! 네 명이 한 변에 한 명씩 앉으면 딱 맞아요' : '바닥에 앉는 상이에요. 간식을 올리고 둘러앉아 보세요', did: n => `${it.n}에서 ${n * 5}초 동안 푹 쉬었어요!`, run: o => {
-    const a = o.a, b = S(o.t * 1.5 + k * 1.3), v = (o.t + k * 2.3) % 9; o.put(0, .02, 0, yaw, .05 + .015 * b, .014 * S(o.t * .8 + k)); o.arms(-1.12 + .04 * b, .02); a.head.rotation.x = .04; a.head.rotation.y = .2 * S(o.t * .37 + k * 2) * o.P; if (!warm) return; if (v > 5.5 && v < 8.4) a.eyes.scale.y = .2;
+    const a = o.a, b = S(o.t * 1.5 + k * 1.3), v = (o.t + k * 2.3) % 9; o.put(0, warm ? .02 : SINK, 0, yaw, .05 + .015 * b, .014 * S(o.t * .8 + k)); o.arms(-1.12 + .04 * b, .02); a.head.rotation.x = .04; a.head.rotation.y = .2 * S(o.t * .37 + k * 2) * o.P; if (!warm) return; if (v > 5.5 && v < 8.4) a.eyes.scale.y = .2;
     const w = o.grab('warm', 'trunk'), q = clamp((v - 5.8) / 2.2, 0, 1), h = w.userData.s * Math.min(1, q * 5) * (1 - Math.max(0, q - .75) * 3.8); w.visible = q > 0 && q < 1; w.position.set(.1, 2.12 + q * .25, 0); w.scale.set(Math.max(.01, h), Math.max(.01, h * .55), 1);
   } });
 }); };

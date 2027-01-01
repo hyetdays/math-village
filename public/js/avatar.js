@@ -1,6 +1,6 @@
 /* 캐릭터: 생김새 선택지, 3D 모델, 움직임 */
 (() => {
-const MV = window.MV, T = window.THREE, { Kit, ball, cone, cyl, caps, torus, rbox, lerp } = MV; let plate = null;
+const MV = window.MV, T = window.THREE, { Kit, ball, cone, cyl, caps, torus, rbox, lerp } = MV; let plate = null; /* 접시 없이 잔째 내려놓는 것: 카페의 음료와 찜질방의 식혜 */ const isDrink = id => id === 'sikhye' || MV.MENU.some(m => m.id === id);
 
 /* 캐릭터는 [동물, 털 색, 옷 색, 기호, 꾸미기, 옷, 머리, 머리 색]의 번호로 저장됩니다. 옷과 머리(cl, hr, hc)는 옷가게와 미용실에서 고르고, 목록은 wear.js가 넣습니다. 새것은 반드시 맨 뒤에 붙입니다(순서를 바꾸면 모두의 모습이 바뀝니다).
  * 옷에 새기는 기호는 수학 기호만 넣습니다.
@@ -52,7 +52,7 @@ class Avatar {
   clear() { this.root.traverse(o => { if (o.isMesh && o.geometry !== patch && !o.userData.keep) o.geometry.dispose(); }); this.root.clear(); }
   set(look) {
     look = MV.cleanLook(look); this.look = look; this.clear();
-    const { sp } = look, acc = this.towelOn && (MV.hatOn?.(look.acc) || [2, 5, 8, 9, 13].includes(look.acc)) ? 0 : look.acc, wear = (sp < OWL && MV.clothOf?.[look.cl]?.(MV.LOOK.top[look.top], look)) || null, hair = (sp < OWL && MV.hairOf?.[look.hr]) || null, owl = sp === OWL, ott = sp === OTTER, peng = sp === 13, chick = sp === 5 || owl || peng;
+    const { sp } = look, star = MV.STARWEAR?.[this.starOn ?? -1] || null, acc = (this.towelOn || star) && (MV.hatOn?.(look.acc) || [2, 5, 8, 9, 13].includes(look.acc)) ? 0 : look.acc, wear = (sp < OWL && (star?.wear || MV.clothOf?.[look.cl]?.(MV.LOOK.top[look.top], look))) || null, hair = (sp < OWL && MV.hairOf?.[look.hr]) || null, owl = sp === OWL, ott = sp === OTTER, peng = sp === 13, chick = sp === 5 || owl || peng;
     const fur = ott ? '#8d6647' : owl ? '#9a7352' : MV.LOOK.fur[look.fur], top = MV.LOOK.top[look.top];
     const pale = shade(fur, .62), deep = shade(fur, -.22), furT = shade(fur, .14);
     const inner = '#f6a5a0', beak = '#ff9d2e', wool = sp === 12, skin = wool ? '#f8dcc6' : fur, paw = sp === 6 || sp === 16 ? DARK : sp === 17 ? '#7d5a48' : skin;
@@ -75,7 +75,7 @@ class Avatar {
     MV.tailOf[sp]?.(b, { fur, deep, pale, furT });
     MV.wornOf[owl ? 0 : acc]?.(b, { Y: .34, top });
     this.body = G(b, this.trunk, 0, 0, 0); this.skirt = null; if (wear?.skirt) { const k = new Kit(); wear.skirt(k); this.skirt = G(k, this.trunk, 0, .46, 0); }
-    if (look.sym !== 7 && !owl) {
+    if (look.sym !== 7 && !owl && !star) {
       const d = new T.Mesh(patch, new T.MeshLambertMaterial({ map: symbol(look.sym, wear?.chest || cloth, wear?.ink), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
       d.scale.set(.357, .37, .333).multiplyScalar(wear?.lift || 1); d.position.y = .52; this.trunk.add(d);
     }
@@ -93,7 +93,8 @@ class Avatar {
     if (sp === 5) [-.3, 0, .3].forEach((a, i) => h.add(caps(.03, .12), furT, { x: a * .16, y: Y + .47, rz: -a * 1.6, s: i === 1 ? 1.15 : 1 }));
     if (owl) ear(s => { h.add(cone(.12, .26, 10), deep, { x: s * .3, y: Y + .4, rz: -s * .5 }); h.add(ball(.165, 18, 12), '#f7e6cf', { x: s * .165, y: Y + .03, z: .345, sz: .5 }); });
     MV.earsOf[sp]?.(h, { Y, ear, fur, furT, pale, deep, inner, skin, bald: !!hair });
-    hair?.(h, { Y, sp, hat: this.towelOn || !!MV.hatOn?.(acc), cosy: acc === 12, ...MV.hairTone(look, fur) });
+    /* 양머리 수건을 쓰면: 부푼 머리는 이마 위쪽을 수건 속에 넣고, 수건을 그만큼 크게 두릅니다 */ const puffy = this.towelOn && { 3: 1.2, 6: 1.05, 9: 1.22, 11: 1.13, 12: 1.04, 13: 1.04, 14: 1.09, 16: 1.34 }[look.hr] || 1, hk = this.towelOn && [3, 6, 9, 14, 16].includes(look.hr) ? { add: (g, c, o = {}) => (o.y - Y > .1 ? h : h.add(g, c, o)) } : h, towelKit = { add: (g, c, o = {}) => { const q = k => (o[k] ?? o.s ?? 1) * puffy; return h.add(g, c, { ...o, x: (o.x || 0) * puffy, y: Y + ((o.y || 0) - Y) * puffy, z: (o.z || 0) * puffy, sx: q('sx'), sy: q('sy'), sz: q('sz') }); } };
+    hair?.(hk, { Y, sp, hat: this.towelOn || !!star || !!MV.hatOn?.(acc), cosy: acc === 12, ...MV.hairTone(look, fur) });
     /* 얼굴 */
     if (MV.faceOf[sp]) MV.faceOf[sp](h, { Y, ear, fur, furT, pale, deep, inner, skin });
     else if (chick) { h.add(cone(.085, .17, 14), beak, { y: Y - .06, z: .5, rx: Math.PI / 2, sy: 1, sz: .75 }); }
@@ -109,7 +110,7 @@ class Avatar {
     /* 꾸미기 */
     const a = owl ? 1 : acc, frog = sp === 14, ex = frog ? .225 : .168, ey = frog ? Y + .4 : Y + .03, ez = frog ? .245 : .425;
     if (a === 1) { ear(s => h.add(torus(.118, .016, 8, 24), owl ? '#d9a13b' : DARK, { x: s * ex, y: ey, z: ez + .037 + (frog ? .06 : 0), ry: s * .2, s: frog ? 1.15 : 1 })); h.add(cyl(.013, .013, frog ? .2 : .1, 8), owl ? '#d9a13b' : DARK, { y: ey + .02, z: ez + .067 + (frog ? .02 : 0), rz: Math.PI / 2 }); }
-    MV.hatOf[a]?.(h, { Y, ear, sp, ex, ey, ez }); if (this.towelOn) MV.towelHat?.(h, { Y, sp });
+    MV.hatOf[a]?.(h, { Y, ear, sp, ex, ey, ez }); if (this.towelOn) MV.towelHat?.(towelKit, { Y, sp }); else star?.h(h, Y);
     if (a === 2) { ear(s => h.add(cone(.13, .2, 14), '#ff5d73', { x: .24 + s * .1, y: Y + .43, z: .12, rz: s * Math.PI / 2 - .35, sz: .55 })); h.add(ball(.055, 12, 8), '#ffd166', { x: .24, y: Y + .43, z: .14 }); }
     if (a === 3) { h.add(cyl(.29, .32, .16, 22), '#26324a', { y: Y + .42 }); h.add(rbox(.78, .05, .78, .02), '#26324a', { y: Y + .52, ry: Math.PI / 4 }); h.add(cyl(.012, .012, .28, 6), '#ffd166', { x: .36, y: Y + .39, z: .16 }); h.add(caps(.03, .06), '#ffd166', { x: .36, y: Y + .24, z: .16 }); }
     if (a === 4) { h.add(ball(1, 22, 14), '#c8443c', { x: .06, y: Y + .39, sx: .4, sy: .14, sz: .38, rz: -.18 }); h.add(caps(.022, .06), '#c8443c', { x: .1, y: Y + .55, rz: -.2 }); }
@@ -133,6 +134,8 @@ class Avatar {
     return this;
   }
   /* 찜질방의 양머리 수건(sauna.js). 쓰고 있는 동안 모자와 머리 장식은 잠깐 벗어 둡니다 */
+  /* 천문대의 별빛 옷(observatory.js). 입고 있는 동안 원래 옷과 모자는 잠깐 벗어 둡니다. -1이면 벗기 */
+  star(i) { if ((this.starOn ?? -1) === i) return; this.starOn = i; this.set(this.look); }
   towel(on) { on = !!on; if (!!this.towelOn === on) return; this.towelOn = on; this.set(this.look); }
   /* 메뉴 id의 음료를 손에 듭니다. null이면 내려놓습니다. */
   hold(id) {
@@ -147,13 +150,13 @@ class Avatar {
    * p: 내려놓을 자리 [x, y, z]. 없으면 오른발 옆. 붕어빵 같은 간식은 바닥에 놓지 않고 잠깐 치워 둡니다 */
   get held() { return !!this.cup && this.cup.visible; }
   down(p) {
-    if (!this.cup) return; this.cup.visible = false; this.isDown = true; const to = this.root.parent; if (this.table) return this.serve(to); if (!to || !MV.MENU.some(m => m.id === this.cupId)) return;
+    if (!this.cup) return; this.cup.visible = false; this.isDown = true; const to = this.root.parent; if (this.table) return this.serve(to); if (!to || !isDrink(this.cupId)) return;
     if (!this.side || this.side.userData.of !== this.cup || this.side.userData.top || this.side.parent !== to) { this.pick(); const g = this.cup.clone(); g.userData.of = this.cup; g.visible = true; g.scale.setScalar(.9 * this.root.scale.x); const a = this.root.rotation.y, q = this.root.position; g.rotation.set(0, a, 0); g.position.set(...(p || [q.x + Math.cos(a) * .62, q.y, q.z - Math.sin(a) * .62])); to.add(g); this.side = g; } else if (p) this.side.position.set(...p);
   }
   /* 테이블 위에 올려놓기(client/cup.js). table: 놓은 자리 [x, y, z]. 자리를 떠나도 다시 들 때까지 거기 있습니다. 간식은 작은 접시에 담습니다 */
   serve(to) {
     if (!to) return; const [x, y, z] = this.table; if (this.side && this.side.userData.of === this.cup && this.side.userData.top && this.side.parent === to) { this.side.position.set(x, y, z); return; }
-    this.pick(); const g = new T.Group(), c = this.cup.clone(), drink = MV.MENU.some(m => m.id === this.cupId); c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, drink ? .5 : 0, 0); c.scale.setScalar(drink ? .95 : .8); if (!drink) { plate ||= (() => { const k = new Kit(); k.add(cyl(.2, .13, .025, 26), '#ffffff', { y: .013 }); k.add(torus(.19, .01, 6, 28), '#8fc9e2', { y: .026, rx: Math.PI / 2 }); return k.mesh(); })(); g.add(plate.clone()); }
+    this.pick(); const g = new T.Group(), c = this.cup.clone(), drink = isDrink(this.cupId); c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, drink ? .5 : 0, 0); c.scale.setScalar(drink ? .95 : .8); if (!drink) { plate ||= (() => { const k = new Kit(); k.add(cyl(.2, .13, .025, 26), '#ffffff', { y: .013 }); k.add(torus(.19, .01, 6, 28), '#8fc9e2', { y: .026, rx: Math.PI / 2 }); return k.mesh(); })(); g.add(plate.clone()); }
     const b = new T.Box3().setFromObject(c), s = b.getSize(new T.Vector3()); if (!drink && s.y > Math.max(s.x, s.z) * 1.15) { c.rotation.set(-Math.PI / 2, 0, .4); c.updateMatrixWorld(true); b.setFromObject(c); } c.position.set(-(b.min.x + b.max.x) / 2 * (drink ? 0 : 1), (drink ? .005 : .03) - b.min.y, -(b.min.z + b.max.z) / 2 * (drink ? 0 : 1)); g.add(c); g.userData.of = this.cup; g.userData.top = 1; g.position.set(x, y, z); to.add(g); this.side = g;
   }
   pick() { this.isDown = false; if (this.side) { this.side.removeFromParent(); this.side = null; } }
