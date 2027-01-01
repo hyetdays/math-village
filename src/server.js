@@ -16,6 +16,7 @@ import { WEAR, sells, closet } from './wear.js';
 import { POLL, chosen } from './poll.js';
 import { FISH, BAIT, FULL, BITE, pickFish, sizeOf, seasonOf, baitQuiz, HOOK } from './fish.js';
 import { BLOOM, bloomNeed, isGarden } from './bloom.js';
+import { FILM } from './film.js';
 import { FLAKE, goodFlake, flakeOpen } from './flake.js';
 import { FARM, CITRUS, STARTERS, isCitrus, sellBy, crossOf, childOf } from './farm.js';
 import { pick as sprout, KID } from './odds.js';
@@ -29,7 +30,7 @@ const MAX_TOWNS = 20, MAX_BOX = 30, MAX_NOTE = 200, NOTES = 30, NOTE_DAY = 5;   
 const worn = (l, cw) => { const c = closet(cw); return l.map((v, i) => (i === 5 && !c.cl.includes(v)) || (i === 6 && !c.hr.includes(v)) ? 0 : v); };
 const FIELD = {
   s: v => goodZone(v) ? v : 'v', x: v => num(v, -80, 80), z: v => num(v, -80, 80), r: v => num(v, -100, 100), m: v => num(v, 0, 14), sit: v => num(v, 0, 1),
-  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) || Object.hasOwn(SPA, v) ? v : null, tw: v => v ? 1 : 0, fr: v => isCitrus(v) ? v : null, ct: v => Math.floor(num(v, 0, 99)), rc: v => Math.floor(num(v, 0, 86400)), cp: v => Array.isArray(v) && v.length === 3 ? [num(v[0], -80, 80), num(v[1], 0, 3), num(v[2], -80, 80)] : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
+  cup: v => v in POINTS || SNACKS.includes(v) || Object.hasOwn(BREAD, v) || Object.hasOwn(SPA, v) ? v : null, tw: v => v ? 1 : 0, sw: v => Math.floor(num(v, 0, 9)), fr: v => isCitrus(v) ? v : null, ct: v => Math.floor(num(v, 0, 99)), rc: v => Math.floor(num(v, 0, 86400)), cp: v => Array.isArray(v) && v.length === 3 ? [num(v[0], -80, 80), num(v[1], 0, 3), num(v[2], -80, 80)] : null, bk: v => v in POINTS ? v : null, rd: v => v ? 1 : 0, fi: v => int(v, 0, 90),
   say: v => v && typeof v === 'object' ? { id: String(v.id).slice(0, 24), t: text(v.t, 40), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'laugh', 'peek', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(v.e) || (/^eat-/.test(v.e) && (isCitrus(v.e.slice(4)) || Object.hasOwn(SPA, v.e.slice(4)))) ? v.e : null } : null,
 };
 const MOVE = new Set(['x', 'z', 'r', 'm']);
@@ -113,6 +114,8 @@ export class Village extends DurableObject {
     /* sf: 간직한 눈송이(flake.js). { n: 다음 번호, l: [[번호, 글자, 준 사람]], g: [안 읽은 선물을 준 사람] }. flakes: 눈송이 나무에 걸린 것 */
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'sf')) this.sql.exec("ALTER TABLE players ADD COLUMN sf TEXT NOT NULL DEFAULT '{}'"); this.sql.exec('CREATE TABLE IF NOT EXISTS flakes (k INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, c TEXT NOT NULL, t INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS gfx (k TEXT PRIMARY KEY, c INTEGER NOT NULL)');
+    /* 별빛 영화관. k 1: 지금 찍는 영화, 2: 마지막으로 끝까지 찍은 영화(포스터), 3: 대답을 기다리는 초대 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS films (k INTEGER PRIMARY KEY, v TEXT NOT NULL)');
     this.moves = new Map(); this.gifts = new Map(); this.quills = new Map(); this.pens = new Map(); this.away = new Map(); this.hops = new Map(); this.crowd = new Map(); this.book = null; this.live = null;
     this.v = 1; for (let v = 2; v <= MAX_TOWNS; v++) if (env.VILLAGE.idFromName(`v${v}`).equals(ctx.id)) this.v = v;   // 나는 몇 번 마을인지
     /* 1번 마을에만: folk 2번 뒤의 마을에 사는 사람(여기에 없고 players에 있으면 1번에 삽니다), towns 새로 열린 마을, reports 신고 */
@@ -432,6 +435,31 @@ export class Village extends DurableObject {
     r.sv += 1; const [p, n] = give(r, 'qs'), s = this.row(o.src), [p2, n2] = s ? give(s, 'qa') : [0, 0]; if (!p) this.sql.exec('UPDATE players SET sv = ? WHERE id = ?', r.sv, r.id);
     this.send(ws, { t: 'tried', k: o.k, ok: 1, a: o.a, p, n, b: p2 }); this.ended(o, 'right', { p: p2, c: n2 });
   }
+  /* ---------- 별빛 영화관 ---------- 한 번에 한 편만 찍습니다. { f: 몇 번 영화, o: 옷 바꾸기, a: 주인공 id들, at: 시작, end: 끝 } */
+  reel(k) { const r = this.sql.exec('SELECT v FROM films WHERE k = ?', k).toArray()[0]; return r ? JSON.parse(r.v) : null; }
+  reelPut(k, v) { if (v) this.sql.exec('INSERT OR REPLACE INTO films (k, v) VALUES (?, ?)', k, JSON.stringify(v)); else this.sql.exec('DELETE FROM films WHERE k = ?', k); }
+  reelOf(s) { if (!s) return null; const l = s.a.map(id => this.row(id)).filter(Boolean).map(r => ({ id: r.id, n: r.n, a: r.a })); return l.length ? { f: s.f, o: s.o, at: s.at, end: s.end, l } : null; }
+  reels() { return { now: this.reelOf(this.reel(1)), last: this.reelOf(this.reel(2)) }; }
+  reelAll() { this.all({ t: 'film', w: 'now', ...this.reels() }); }
+  /* 주인공이 도중에 나가면 남은 사람끼리 이어 가고, 아무도 없으면 그만둡니다 */
+  reelOut(id, now) { const s = this.reel(1); if (!s || s.end <= now || !s.a.includes(id)) return; s.a = s.a.filter(x => x !== id); this.reelPut(1, s.a.length ? s : null); this.reelAll(); }
+  film(ws, a, m, now) {
+    const w = String(m.w), r = this.row(a.id), no = (why, x) => this.send(ws, { t: 'film', w: 'no', why, ...x }); if (!r || !a.p) return; if (w === 'stop') return this.reelOut(a.id, now);
+    const calls = (this.reel(3) || []).filter(c => c.u > now), save = l => this.reelPut(3, l.length ? l : null), cur = this.reel(1), busy = cur && cur.end > now, f = int(m.f, 0, FILM.n - 1), o = m.o === 1 ? 1 : 0;
+    const start = (ids, f, o, lead) => { if (cur && cur.end <= now) this.reelPut(2, cur); this.reelPut(1, { f, o, a: ids, at: now + lead, end: now + lead + FILM.len }); this.reelAll(); };
+    /* 방금 찍은 사람이 바로 또 찍으려고 할 때, 옆에 다른 사람이 있으면 잠깐 기회를 줍니다 */
+    const turn = () => cur && !busy && cur.a.includes(a.id) && now - cur.end < FILM.rest && this.peers().some(p => p.d.s === 'a2' && !cur.a.includes(p.by)) ? Math.ceil((FILM.rest - now + cur.end) / 1000) : 0;
+    if (w === 'go' || w === 'ask') {
+      if (a.p.s !== 'a2') return no('where'); if (busy) return no('busy'); if (turn()) return no('turn', { s: turn() });
+      if (w === 'go') { save(calls.filter(c => c.src !== a.id)); return start([a.id], f, o, FILM.ready); }
+      const to = String(m.to), t = this.row(to); if (to === a.id) return; if (!t || !this.here(to)) return no('off', { n: t?.n || '' }); if (calls.some(c => c.src === a.id)) return no('wait'); if (calls.some(c => c.dest === to)) return no('asked', { n: t.n }); this.shy ||= new Map(); const key = `${a.id}>${to}`; if ((this.shy.get(key) || 0) > now) return no('shy', { n: t.n });
+      const c = { k: (calls.reduce((q, x) => Math.max(q, x.k), 0) || now), src: a.id, dest: to, f, o, u: now + FILM.wait }; if (calls.length) c.k++; save([...calls, c]); this.mine(to, w2 => this.send(w2, { t: 'film', w: 'in', k: c.k, id: a.id, n: r.n, f, u: c.u })); this.mine(a.id, w2 => this.send(w2, { t: 'film', w: 'sent', k: c.k, id: to, n: t.n, f, u: c.u })); return;
+    }
+    const c = calls.find(c => c.k === m.k && (w === 'drop' ? c.src : c.dest) === a.id); if (!c) { if (w === 'yes') no('gone'); return; } save(calls.filter(x => x !== c));
+    if (w === 'drop') { this.mine(c.dest, w2 => this.send(w2, { t: 'film', w: 'gone', k: c.k, n: r.n })); return; } const back = x => this.mine(c.src, w2 => this.send(w2, { t: 'film', w: 'back', k: c.k, f: c.f, o: c.o, n: r.n, ...x }));
+    if (w === 'no') { (this.shy ||= new Map()).set(`${c.src}>${a.id}`, now + FILM.shy); back({ why: ['off', 'late'].includes(m.why) ? m.why : 'no' }); return; }
+    if (w === 'yes') { if (busy) { no('busy'); back({ why: 'busy' }); return; } if (!this.peers().some(p => p.by === c.src && p.d.s === 'a2')) return no('gone'); this.mine(a.id, w2 => this.send(w2, { t: 'film', w: 'come' })); return start([c.src, a.id], c.f, c.o, FILM.meet); }
+  }
   crumbs(r, now) { const l = JSON.parse(r?.br || '{}'); return { got: l.d === this.day(now) ? l.got : [], q: l.q || null, p: l.p || null }; }
   /* 마지막으로 바깥에 있던 섬. 카페 안은 하나라서, 어느 섬의 문으로 들어왔는지 알아 둡니다 */
   trail(a) { const s = a.p.s; if (s === 'v') a.il = 1; else if (/^[vfbkm]\d/.test(s)) a.il = +s.slice(1); else if (/^[hut]\d/.test(s)) a.il = isleOf(+s.slice(1)); }
@@ -459,7 +487,7 @@ export class Village extends DurableObject {
       /* 같은 화면에서 다시 이어졌으면, 소리 없이 끊긴 앞의 접속은 정리합니다 */
       if (a.w) for (const w of this.ctx.getWebSockets()) { const b = w !== ws && this.at(w); if (b && b.id === a.id && b.w === a.w) { this.leave(w); try { w.close(4000, 'again'); } catch {} } }
       this.keep(ws, a);
-      this.send(ws, { t: 'all', rank: [...this.look().rank.values()].sort((x, y) => y.pt - x.pt || y.sv - x.sv).slice(0, 300), week: this.hall(id), homes: [...this.look().homes.values()], finds: this.sql.exec('SELECT * FROM finds').toArray().map(f => this.open(f)), wish: this.sql.exec('SELECT COUNT(*) AS c FROM wishes').one().c, work: { ...this.work(), need: this.need(this.work().w) }, peers: this.peers(ws) });
+      this.send(ws, { t: 'all', rank: [...this.look().rank.values()].sort((x, y) => y.pt - x.pt || y.sv - x.sv).slice(0, 300), week: this.hall(id), homes: [...this.look().homes.values()], finds: this.sql.exec('SELECT * FROM finds').toArray().map(f => this.open(f)), wish: this.sql.exec('SELECT COUNT(*) AS c FROM wishes').one().c, work: { ...this.work(), need: this.need(this.work().w) }, film: this.reels(), peers: this.peers(ws) });
       if (this.v !== 1) try { this.top = await this.hub().cap(); } catch {} this.send(ws, this.poll(id, now));
       this.me(ws, a, this.mend(r)); { const r = this.row(id), o = r && this.farmOf(r); if (o?.g?.length) { this.send(ws, { t: 'farm', id, w: 'gift', l: o.g, me: this.farmMine(o) }); delete o.g; this.farmKeep(r, o); } } { const r = this.row(id), o = r && this.snowOf(r); if (o?.g?.length) { this.send(ws, { t: 'flake', w: 'gift', g: o.g, l: o.l }); delete o.g; this.snowKeep(r, o); } } this.sql.exec('SELECT * FROM asks WHERE dest = ? AND u > ?', id, now).toArray().forEach(o => this.send(ws, this.asked(o))); this.sql.exec('SELECT * FROM asks WHERE src = ? AND st = 1 AND u > ?', id, now).toArray().forEach(o => this.told(o, 'yes')); return;
     }
@@ -479,7 +507,7 @@ export class Village extends DurableObject {
       if (old && old.n !== n) { if (old.pt) this.all({ t: 'score', id: a.id, n, pt: old.pt, sv: old.sv, wk: old.wk, wp: old.wp, wz: old.wz }); if (old.home) this.all({ t: 'house', id: a.id, n, h: old.home }); } return;
     }
     if (m.t === 'p' && a.p) {
-      const was = a.p.s, d = this.patch(a.p, m.d); if (!d) return; if (a.p.s !== was) this.trail(a); if (Object.keys(d).every(k => MOVE.has(k))) return this.move(a.k, d);
+      const was = a.p.s, d = this.patch(a.p, m.d); if (!d) return; if (a.p.s !== was) { this.trail(a); if (was === 'a2') this.reelOut(a.id, this.now()); } if (Object.keys(d).every(k => MOVE.has(k))) return this.move(a.k, d);
       const all = { ...this.moved.get(a.k), ...d }; this.moved.delete(a.k); this.keep(ws, a); this.all({ t: 'p', k: a.k, by: a.id, d: all }, ws); if (a.p.s !== was) this.send(ws, { t: 'peers', peers: this.peers(ws) }); return;
     }
     if (m.t === 'earn') {
@@ -531,7 +559,7 @@ export class Village extends DurableObject {
       if (m.w === 'pull') { if (!f || now < f.u - 500 || now > f.u + BITE.open + 3000) return say({ w: 'miss' }); const fresh = !o.n[f.s], best = !fresh && f.c > (o.m[f.s] || 0); o.n[f.s] = (o.n[f.s] || 0) + 1; o.m[f.s] = Math.max(o.m[f.s] || 0, f.c); save(); r.fh = JSON.stringify(o); const kind = FISH[f.s].k ? 1 : 0; if (kind) { a.fr = f.s; this.keep(ws, a); } const p = kind ? 0 : this.add(r, FISH[f.s].p, now); this.mine(a.id, (w, b) => this.me(w, b, r)); say({ w: 'got', s: f.s, c: f.c, p, free: kind, fresh: fresh ? 1 : 0, best: best ? 1 : 0 }); }
       return;
     }
-    if (m.t === 'dare') return this.dare(ws, a, m, now); if (m.t === 'farm') return this.farm(ws, a, m, now); if (m.t === 'flake') return this.snow(ws, a, m, now);
+    if (m.t === 'dare') return this.dare(ws, a, m, now); if (m.t === 'farm') return this.farm(ws, a, m, now); if (m.t === 'flake') return this.snow(ws, a, m, now); if (m.t === 'film') return this.film(ws, a, m, now);
     /* 함께 지은 사람들 보기, 다 지은 시설에서 축하 선물 받기. 모두의 목표라서 하루 상한을 넘어도 그대로 줍니다 */
     /* 식물원에 들어왔을 때(w 없음)와 물을 줄 때(w: 1). 꽃이 핀 선물은 다음에 식물원에 왔을 때 받습니다. 모두의 목표라서 물 주기와 선물 모두 하루 상한을 넘어도 그대로 줍니다 */
     if (m.t === 'garden') {
@@ -708,7 +736,7 @@ export class Village extends DurableObject {
   }
   /* 내보낸 화면이 닫히는 동안 보낸 것은 받지 않습니다(id를 지움). 못 받은 점수는 그 화면이 다시 이어질 때 보냅니다. */
   twin(ws, at) { const a = this.at(ws); this.leave(ws); a.id = ''; a.p = null; this.keep(ws, a); this.send(ws, { t: 'twin', at }); try { ws.close(4006, 'twin'); } catch {} }
-  leave(ws) { const a = this.at(ws); if (a?.p) { a.p = null; this.sql.exec('UPDATE came SET t = ?, o = 0 WHERE id = ?', Date.now(), a.id); this.keep(ws, a); this.all({ t: 'bye', k: a.k }, ws); } const k = this.key(ws); this.mem.delete(k); this.moved.delete(k); this.rate.delete(k); }
+  leave(ws) { const a = this.at(ws); if (a?.p) { a.p = null; this.sql.exec('UPDATE came SET t = ?, o = 0 WHERE id = ?', Date.now(), a.id); this.keep(ws, a); this.all({ t: 'bye', k: a.k }, ws); this.reelOut(a.id, this.now()); } const k = this.key(ws); this.mem.delete(k); this.moved.delete(k); this.rate.delete(k); }
   webSocketClose(ws, code) { this.leave(ws); try { ws.close(code === 1006 || code === 1005 ? 1000 : code); } catch {} }
   webSocketError(ws) { this.leave(ws); }
 }

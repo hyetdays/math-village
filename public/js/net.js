@@ -8,12 +8,12 @@ const cleanName = s => MV.veil(String(s ?? '').normalize('NFC').replace(/[\u0000
 const LK = ['sp', 'fur', 'top', 'sym', 'acc', 'cl', 'hr', 'hc'], packLook = l => LK.map(k => l[k]), openLook = a => { const l = MV.cleanLook(Object.fromEntries(LK.map((k, i) => [k, Array.isArray(a) ? a[i] : 0]))); if (l.sp >= MV.LOOK.sp.length) l.sp = 0; return l; }; MV.openLook = openLook;
 const cleanPeer = p => ({
   n: cleanName(p.n), look: openLook(p.a), s: MV.goodZone(p.s) ? p.s : 'v', x: num(p.x, -80, 80), z: num(p.z, -80, 80), r: num(p.r, -100, 100), m: num(p.m, 0, 14), sit: p.sit ? num(p.sit, 0, 1) : 0,
-  tw: p.tw === 1, cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, cp: Array.isArray(p.cp) && p.cp.length === 3 ? [num(p.cp[0], -80, 80), num(p.cp[1], 0, 3), num(p.cp[2], -80, 80)] : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1, fi: Math.floor(num(p.fi, 0, 90)), ct: Math.floor(num(p.ct, 0, 99)), rc: Math.floor(num(p.rc, 0, 86400)), fr: MV.CIT && Object.hasOwn(MV.CIT, p.fr ?? '') ? p.fr : null,
+  tw: p.tw === 1, sw: Math.floor(num(p.sw, 0, 9)), cup: MV.MENU.some(m => m.id === p.cup) || MV.snack?.(p.cup) ? p.cup : null, cp: Array.isArray(p.cp) && p.cp.length === 3 ? [num(p.cp[0], -80, 80), num(p.cp[1], 0, 3), num(p.cp[2], -80, 80)] : null, bk: MV.MENU.some(m => m.id === p.bk) ? p.bk : null, rd: p.rd === 1, fi: Math.floor(num(p.fi, 0, 90)), ct: Math.floor(num(p.ct, 0, 99)), rc: Math.floor(num(p.rc, 0, 86400)), fr: MV.CIT && Object.hasOwn(MV.CIT, p.fr ?? '') ? p.fr : null,
   say: p.say && typeof p.say === 'object' ? { id: String(p.say.id).slice(0, 24), t: MV.veil(String(p.say.t ?? '').slice(0, 40)), e: ['wave', 'jump', 'think', 'heart', 'water', 'bow', 'dance', 'drum', 'strum', 'toss', 'laugh', 'peek', 'candy0', 'candy1', 'candy2', 'candy3', 'candy4', 'candy5'].includes(p.say.e) || MV.isEat?.(p.say.e) ? p.say.e : null } : null,
 });
 
 /* 서버(src/rules.js)의 VERSION과 같아야 합니다. 다르면 새 게임이 올라온 것이라 한 번 새로고침합니다. */
-let due = false; const VER = '116', fresh = v => {
+let due = false; const VER = '117', fresh = v => {
   if (!v || v === VER || due) return; let n = 0; try { const [w, c] = (sessionStorage.getItem('mv-ver') || '').split('|'); n = w === v ? +c || 0 : 0; if (n > 3) return; sessionStorage.setItem('mv-ver', `${v}|${n + 1}`); } catch { return; }
   /* 문제를 풀거나 창을 보고 있으면 끝날 때까지(길어야 4분) 기다렸다가 바꾸고, 있던 자리로 돌아옵니다(back.js). 새 파일이 아직 안 퍼졌으면 조금 뒤에 다시 */
   due = true; const wait = n ? 45000 : 0, end = Date.now() + wait + 24e4, go = () => { if ((MV.ui?.busy?.() || MV.deco?.hold) && Date.now() < end) { setTimeout(go, 1500); return; } cb.onNews?.(); setTimeout(() => { MV.keepPlace?.(); location.reload(); }, 2500); }; setTimeout(go, wait);
@@ -94,6 +94,7 @@ net.homeOf = id => id === net.id ? me.home : houses.get(id)?.h || null;
 /* 동물 친구 입양하기. 결과는 onPet으로 옵니다. */
 net.adopt = (id, n, l) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('adopt', { t: 'adopt', id, n, l }); };
 /* 새해 잔치: w는 bag(섬 x의 복주머니), bow(세배), quiz(단계 x). 소원 나무: 걸기, 떼기, 읽기. 결과는 onParty로 옵니다. */
+net.reels = { now: null, last: null }; const reel = m => { const q = s => s && { f: num(s.f, 0, 9), o: s.o === 1 ? 1 : 0, at: +s.at, end: +s.end, l: (Array.isArray(s.l) ? s.l : []).slice(0, 2).map(o => ({ id: o.id, n: cleanName(o.n), a: openLook(o.a) })) }; net.reels = { now: q(m.now), last: q(m.last) }; net.onReel?.(); }; net.film = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return tell({ t: 'film', w, ...x }); };
 net.ny = {}; net.wishN = 0; net.party = (w, x) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('ny', { t: 'ny', w, ...(w === 'bag' ? { i: x } : w === 'quiz' ? { l: x } : {}) }); };
 net.wish = (msg, st, sh, k) => { net.why = ''; if (!up) { net.why = OFF; return false; } return ask('wish', { t: 'wish', msg, st, sh, ...(k ? { k } : {}) }); }; net.unwish = k => up && ask('wish', { t: 'wish', off: k }); net.wishes = () => up && ask('wish', { t: 'wish' });
 /* 찜질방 매점의 간식 사기. 결과는 onSpa로 옵니다. */
@@ -140,7 +141,7 @@ const same = m => {
 };
 const hear = {
   saved: m => { if (m.e === sentEd && me.ed) { me.ed = 0; keep(); } },
-  all: m => { net.wishN = m.wish || 0; toil(m.work); scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv, wk: r.wk, wp: r.wp, wz: r.wz }])); week(m.week); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); net.finds.clear(); (m.finds || []).forEach(seek); meet(m.peers); },
+  film: m => { if (m.w === 'now') reel(m); else net.onFilm?.(m.w, { ...m, n: cleanName(m.n) }); }, all: m => { net.wishN = m.wish || 0; reel(m.film || {}); toil(m.work); scores = new Map(m.rank.map(r => [r.id, { n: cleanName(r.n), pt: r.pt, sv: r.sv, wk: r.wk, wp: r.wp, wz: r.wz }])); week(m.week); houses = new Map(); m.homes.forEach(o => { const h = MV.cleanHome(o.h); if (h) houses.set(o.id, { n: cleanName(o.n), h }); }); net.finds.clear(); (m.finds || []).forEach(seek); meet(m.peers); },
   find: m => { const f = seek(m.f); cb.onFind?.('state', f); }, yours: m => { asks.delete('catch'); cb.onFind?.('yours', m); }, found: m => { asks.delete('catch'); asks.delete('solve'); cb.onFind?.('found', m); }, late: m => { asks.delete('catch'); asks.delete('solve'); cb.onFind?.('late', { ...m, n: m.n ? cleanName(m.n) : '' }); },
   me: m => {
     fresh(m.ver); if (m.now) MV.clockGap = m.now - Date.now();   // 기기 날짜가 틀려도 계절은 서버를 따릅니다

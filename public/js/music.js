@@ -38,6 +38,25 @@ const SONGS = {
       B4:2 D5:2 G5:2|A5:3 G5:1 F#5:2|G5:2 E5:2 B4:2|B4:2 D5:2 F5:2|E5:3 D5:1 C5:2|D#5:3 D5:1 C5:2|B4:2 D5:1 C5:1 A4:2|G4:4 -:2|
       G5:4 E5:2|F#5:4 D5:2|D5:2 F#5:2 A5:2|G5:4 B4:2|C5:2 E5:2 A5:2|F#5:3 E5:1 D5:2|B5:4 G5:2|F5:4 D5:2|
       E5:2 G5:2 C6:2|A5:4 F#5:2|F#5:2 D5:2 B4:2|G#5:4 E5:2|A5:3 G5:1 E5:2|F#5:2 A5:2 C6:2|B5:4 G5:2|A5:2 F#5:2 D5:2` },
+  /* 별빛 영화관의 영화 음악 셋. 장면과 박자가 맞도록 되풀이하지 않고 처음부터 끝까지 한 번 나옵니다.
+   * 솔솔랜드: 재즈 피아노 왈츠. 한 박자 0.5초라서 춤(한 박자에 60도)과 꼭 맞습니다 */
+  film0: { bpm: 120, beats: 3, swing: .6,
+    chords: 'Fmaj7|Dm7|Gm7|C7|Am7|Dm7|Gm7|C7| Bbmaj7|Bbm6|Am7|D7|Gm7|C7|Am7|D7| Bbmaj7|C7|Am7|Dm7|Gm7|C7|F6|F6',
+    tune: `E5:3 C5:1 D5:2|F5:4 A5:2|G5:3 D5:1 F5:2|E5:6|G5:3 E5:1 A5:2|F5:4 D5:2|Bb5:2 A5:1 F5:1 D5:2|G5:4 -:2|
+      D5:2 F5:2 A5:2|G5:3 F5:1 Db5:2|C5:2 E5:2 G5:2|F#5:4 A5:2|Bb5:3 A5:1 G5:2|E5:2 D5:2 Bb4:2|C5:4 E5:2|F#5:2 A5:2 C6:2|
+      D6:4 A5:2|Bb5:2 G5:2 E5:2|C6:4 G5:2|A5:2 F5:2 D5:2|Bb4:2 D5:2 G5:2|F5:2 E5:2 G5:2|A5:6|F5:6` },
+  /* 삼티: 외롭게 시작해서 하늘로 날아오르는 모험 */
+  film1: { bpm: 96, beats: 4, swing: .5,
+    chords: 'Am7|Fmaj7|Dm7|G7| C|G/B|Am7|Em7|Fmaj7|C/E|Dm7|G7| C|C',
+    tune: `A4:3 C5:1 E5:4|C5:3 A4:1 F4:4|D5:3 C5:1 A4:4|B4:4 D5:2 G5:2|
+      G5:3 E5:1 C5:2 G5:2|A5:2 G5:2 D5:4|E5:3 A5:1 C6:2 A5:2|B5:3 G5:1 E5:4|F5:2 A5:2 C6:2 F5:2|G5:3 E5:1 C5:4|D5:2 F5:2 A5:3 G5:1|B5:2 A5:2 G5:2 D5:2|
+      C5:2 E5:2 G5:2 C6:2|C6:8` },
+  /* 달달나라 여행: 무성 영화를 틀 때 극장에서 치던 것 같은 통통 튀는 피아노 */
+  film2: { bpm: 120, beats: 4, swing: .5,
+    chords: 'G|G|D7|D7|G|E7|A7|D7| C|C#dim7|G/D|E7|A7|D7|G|D7| G|G',
+    tune: `D5:1 G5:2 B5:1 A5:2 G5:2|B5:1 A5:2 G5:1 E5:2 D5:2|F#5:1 A5:2 C6:1 B5:2 A5:2|A5:3 F#5:3 D5:2|D5:1 G5:2 B5:1 D6:2 B5:2|G#5:1 B5:2 D6:1 E6:4|C#6:1 A5:2 G5:1 E5:2 C#5:2|D5:2 F#5:2 A5:4|
+      E5:1 G5:2 C6:1 E6:2 C6:2|E6:1 C#6:2 Bb5:1 G5:4|B5:1 D6:2 B5:1 G5:2 D5:2|E5:1 G#5:2 B5:1 D6:4|C#6:2 B5:1 A5:1 G5:2 E5:2|F#5:1 A5:1 C6:2 A5:2 F#5:2|G5:1 B5:2 D6:1 B5:2 G5:2|A5:2 F#5:2 D5:2 F#5:2|
+      G5:2 D5:1 B4:1 G4:2 G5:2|G5:2 -:6` },
 };
 const read = S => {
   const per = S.beats * 2, bars = S.tune.split('|').map(b => b.trim()), chords = S.chords.split('|').map(b => b.trim().split(/\s+/).map(chord)); if (bars.length !== chords.length) throw new Error(`마디 수: ${bars.length}, ${chords.length}`); const notes = [];
@@ -58,6 +77,8 @@ const INST = {
   bell: f => parts(2.4, f, [[1, .62, 2.3], [2, .16, 4.2], [5.41, .1, 11], [8.93, .035, 20]], .001),
   kal: f => parts(1.6, f, [[1, .7, 3.6], [2, .12, 7], [6.27, .12, 26]]),
   vib: f => make(2.2, (b, n) => { const w = TAU * f / SR; for (let i = 0; i < n; i++) { const t = i / SR; b[i] = (Math.sin(w * i) * .66 * Math.exp(-1.9 * t) + (f * 4 < 14000 ? Math.sin(w * 4 * i) * .15 * Math.exp(-7 * t) : 0)) * (1 - .16 * (1 - Math.cos(TAU * 4.6 * t)) / 2) * Math.min(1, t / .004); } }),
+  /* 피아노: 줄이 뻣뻣해서 배음이 조금씩 높고, 높은 배음일수록 빨리 사라집니다. 두 줄이 살짝 어긋나 울립니다 */
+  piano: f => { const k = Math.sqrt(f / 262), B = .00035, l = []; for (let m = 1; m <= 9; m++) { const p = m * Math.sqrt(1 + B * m * m), a = [.62, .36, .2, .15, .085, .06, .035, .025, .015][m - 1] * (m > 1 ? Math.min(1, 1.5 / k) : 1); l.push([p, a, 1.15 * k + m * .55 * k], [p * 1.0011, a * .55, .8 * k + m * .5 * k]); } const b = parts(1.9, f, l, .003), r = rnd(11); let lp = 0; for (let i = 0; i < 700; i++) { lp += (r() * 2 - 1 - lp) * .3; b[i] += lp * .16 * (1 - i / 700) ** 2; } return b; },
   uke: (f, d, s) => pluck(.9, f, .55, .988, 7 + s), gtr: (f, d, s) => pluck(1.5, f, .3, .994, 31 + s),
   flute: (f, d) => make(d + .14, (b, n) => { const r = rnd(5); let ph = 0, nz = 0; for (let i = 0; i < n; i++) { const t = i / SR, v = Math.min(1, Math.max(0, (t - .18) / .3)); ph += TAU * f * (1 + .0032 * v * Math.sin(TAU * 5.1 * t)) / SR; nz += (r() * 2 - 1 - nz) * .25; const e = Math.min(1, t / .055) * Math.min(1, Math.max(0, d + .12 - t) / .12); b[i] = (Math.sin(ph) * .5 + Math.sin(ph * 2) * .075 + Math.sin(ph * 3) * .03 + nz * .018) * e * (.9 + .1 * v); } }),
   pad: (f, d) => make(d + .9, (b, n) => { [[1, .3], [1.003, .22], [.997, .22], [2.001, .06]].forEach(([m, a], j) => { const w = TAU * f * m / SR; for (let i = 0; i < n; i++) b[i] += Math.sin(w * i + j) * a; }); for (let i = 0; i < n; i++) { const t = i / SR; b[i] *= Math.min(1, t / .6) * Math.min(1, Math.max(0, d + .9 - t) / .9); } }),
@@ -110,6 +131,21 @@ const render = (name, look = {}) => {
   if (name === 'home') {
     M.notes.forEach(o => { const B = o.bar >= 16; play(B ? 'kal' : 'bell', o.n, o.bar, o.at, o.d, (B ? .46 : .36) * (o.at ? .92 : 1.04), .06, .4); if (B) play('bell', o.n + 12, o.bar, o.at, o.d, .06, .2, .5); if (B && o.d >= 4) { const h = under(o.n, at(o.bar, o.at)); if (h) play('kal', h, o.bar, o.at, o.d, .2, .3, .4); } });
     part = 'back'; for (let b = 0; b < M.bars; b++) { const c = at(b, 0); play('bass', low(c.bass, 36), b, 0, 3, .3, 0, .04); play('gtr', low(c.bass, 48), b, 0, 2, .42, -.2, .2); [2, 4].forEach((e, i) => { const n = voice(at(b, e), 57, 73, 3); n.forEach((m, j) => put(get('uke', m, 0, j), time(b, e) + j * .009, .42 * (i ? .82 : 1), -.3 + j * .07, .2)); }); drum('kick', b, 0, .16); [2, 4].forEach((e, i) => drum('brush', b, e, i ? .045 : .065, .2)); if (b >= 16) [1, 3, 5].forEach((e, i) => play('mar', low(c.pcs[(i + 1) % c.pcs.length], 67), b, e, 1, .07, .4, .3)); }
+  }
+
+  const end = M.bars - 1;
+  if (name === 'film0') {
+    M.notes.forEach(o => { play('piano', o.n, o.bar, o.at, o.d, .5 * (o.at ? .9 : 1.06), .08, .34); if (o.bar >= 16 && o.bar < 22) play('vib', o.n + (o.n < 76 ? 12 : 0), o.bar, o.at, o.d, .09, .3, .5); if (o.bar >= 8 && o.d >= 3) { const h = under(o.n, at(o.bar, o.at)); if (h) play('piano', h, o.bar, o.at, o.d, .2, .12, .34); } });
+    part = 'back'; for (let b = 0; b < M.bars; b++) { const c = at(b, 0), n = low(c.bass, 36); play('bass', n, b, 0, b === end ? 6 : 4, .34, 0, .05); if (b < end - 1) { const q = low(c.fifth, 36); play('bass', q > n + 9 ? q - 12 : q, b, 4, 2, .17, 0, .05); } const v = voice(c, 55, 72, 4); (b >= end - 1 ? [0] : b % 2 ? [2, 4] : [2, 5]).forEach((e, i) => v.forEach((m, j) => put(get('piano', m), time(b, e) + j * (b >= end - 1 ? .05 : .004), .2 * (i ? .8 : 1), -.26 + j * .05, .3))); if (b >= 8 && b < end - 1) v.slice(1).forEach((m, j) => play('pad', m + 12 > 79 ? m : m + 12, b, 0, 6, .035, (j - 1) * .4, .5)); if (b < end - 1) { drum('brush', b, 0, .05, .2); drum('brush', b, 2, .085, .2); drum('brush', b, 4, .06, .2); drum('shake', b, 5, .035, .3); } }
+    [[end, 0, 84], [end, 1, 88], [end, 2, 91], [end, 3, 96]].forEach(([b, e, n]) => play('bell', n, b, e, 1, .09, .3, .7));
+  }
+  if (name === 'film1') {
+    M.notes.forEach(o => { const fly = o.bar >= 4; play(fly ? 'flute' : 'kal', o.n, o.bar, o.at, o.d, fly ? .4 : .5, .06, .4); if (fly) play('bell', o.n + 12 > 91 ? o.n : o.n + 12, o.bar, o.at, o.d, .12, .25, .5); });
+    part = 'back'; for (let b = 0; b < M.bars; b++) { const fly = b >= 4, c = at(b, 0); play('bass', low(c.bass, 36), b, 0, fly ? 3 : 7, .3, 0, .05); voice(c, 53, 70, 4).forEach((n, j) => play('pad', n, b, 0, 8, fly ? .085 : .07, (j - 1.5) * .3, .35)); if (b === end) continue; const v = [...c.pcs].map(p => low(p, 60)).sort((x, y) => x - y); for (let e = 0; e < 8; e++) if (fly || e % 2 === 0) play(fly ? 'mar' : 'bell', v[[0, 1, 2, 3, 2, 1, 2, 1][e] % v.length] + (fly && e === 3 ? 12 : 0), b, e, 1, fly ? .15 : .06, -.25 + e * .06, .35); if (fly) { play('bass', low(c.fifth, 36), b, 4, 3, .22, 0, .05); drum('kick', b, 0, .26); drum('kick', b, 4, .2); [2, 6].forEach(e => drum('snap', b, e, .06, -.14)); for (let e = 1; e < 8; e += 2) drum('shake', b, e, .07, .35); } }
+  }
+  if (name === 'film2') {
+    M.notes.forEach(o => { play('piano', o.n, o.bar, o.at, Math.max(1, o.d), .5 * (o.at % 4 ? .94 : 1.06), .1, .2); if (o.d >= 2 && o.bar < end) play('piano', o.n - 12, o.bar, o.at, o.d, .2, .06, .2); });
+    part = 'back'; for (let b = 0; b < end; b++) { const c = at(b, 0), n = low(c.bass, 36), q = low(c.fifth, 31); [[0, n], [4, q < 31 ? q + 12 : q]].forEach(([e, m], i) => { play('piano', m, b, e, 2, .42, -.2, .14); play('piano', m + 12, b, e, 2, .2, -.2, .14); void i; }); voice(c, 55, 70, 3).forEach((m, j) => [2, 6].forEach(e => put(get('piano', m), time(b, e) + j * .003, .25, -.14 + j * .05, .16))); [2, 6].forEach(e => drum('wood', b, e, .035, .4)); } [43, 55, 59, 62, 67].forEach(n => play('piano', n, end, 0, 6, .3, 0, .3)); [55, 67, 71, 79].forEach(n => play('piano', n, end, 2, 4, .28, 0, .3));
   }
 
   /* 울림: 크기가 다른 메아리 여섯 개를 섞습니다. 앞부분을 한 번 더 돌려 되풀이할 때도 이어지게 합니다. */

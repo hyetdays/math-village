@@ -10,7 +10,7 @@ const pic = h => {
 const wipe = () => { const v = $('hp-pic').querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } $('hp-pic').textContent = ''; };
 const draw = () => {
   const h = H[at], last = at === H.length - 1, box = $('hp-pic'), p = pic(h); [...$('hp-tabs').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === at); if (i === at) $('hp-tabs').scrollLeft = b.offsetLeft - ($('hp-tabs').clientWidth - b.offsetWidth) / 2; }); wipe(); box.hidden = !p; if (p) box.append(p);
-  $('hp-t').textContent = h.h; const u = $('hp-s'); u.textContent = ''; h.s.forEach(s => u.append(el('li', '', typeof s === 'string' ? s : MV.touch ? s.touch : s.pc))); $('hp-tip').hidden = !h.tip; $('hp-tip').textContent = (h.tip || '').replace('{하루}', MV.capText());
+  $('hp-t').textContent = h.h; const u = $('hp-s'); u.textContent = ''; h.s.forEach(q => { const s = typeof q === 'function' ? q(MV) : q; /* 시설이 지어진 다음에만 나오는 안내 */ if (s) u.append(el('li', '', typeof s === 'string' ? s : MV.touch ? s.touch : s.pc)); }); $('hp-tip').hidden = !h.tip; $('hp-tip').textContent = (h.tip || '').replace('{하루}', MV.capText());
   $('hp-p').hidden = !at; $('hp-n').textContent = last ? '놀러 가기' : `다음: ${H[at + 1].t}`; $('help').scrollTop = 0;
 };
 const stop = () => { wipe(); if (fresh) { fresh = false; setTimeout(() => ui.toast(MV.touch ? '가고 싶은 곳을 톡 눌러 보세요. 가운데 카페부터 들어가 볼까요?' : '가고 싶은 곳을 마우스로 눌러 보세요. 가운데 카페부터 들어가 볼까요?', 6500), 250); } };

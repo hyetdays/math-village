@@ -188,6 +188,8 @@ GitHub 저장소에서 **Add file → Upload files** 로 새 파일을 같은 �
 - **수학 박물관**: 방과 전시 여섯 가지(네모 바퀴 자전거, 구슬 폭포, 미끄럼틀 경주, 속삭임 의자, 클라인 병, 양팔저울)는 `js/museum.js`, 창과 단추와 펭귄 큐레이터는 `client/museum-ui.js`. 저울의 무게는 귤의 개수이고 동물마다 `HEAVY`에 정해져 있습니다(옷과 머리와는 상관없음, 손에 귤을 들면 +1). 저울에 올린 귤(`ct`)과 경주를 시작한 때(`rc`)는 자리 소식에 실어 보내고, 구슬과 자전거는 서버 시각에 맞추어 모두에게 똑같이 보입니다. 네모 바퀴, 가장 빠른 길, 구슬이 쌓이는 모양이 정말 맞는지는 `test/museum.mjs`가 검사합니다.
 - **수학 박물관의 방**: `js/museum.js`의 `ROOMS`(방 이름과 자리), `WALLS`(벽과 막는 자리). 뒤쪽 벽은 캐릭터와 카메라 사이에 있으면 옅어집니다(`Z.veil`). 눌러서 걸을 때는 `Z.path`가 벽을 돌아가는 길을 찾고, 카메라는 `Z.roam`이 켜져 있으면 캐릭터를 따라갑니다. 전시품을 옮기면 `test/museum.mjs`와 눌러서 걷기 시험을 해 보세요. 설명 창이 여러 장인 소품은 소품의 `touch.talk`에 적고, 창이 열린 동안 가까이 비춥니다(`home.js`의 `near`).
 - **눈꽃 찜질방**(프랙탈 섬, 네 번째 시설): 방(황토방 50℃, 소금방 40℃, 불가마 80℃, 얼음방 −5℃)과 가죽 매트, 족욕탕, 안마의자, 양머리 수건(`MV.towelHat`)과 간식의 모양은 `js/sauna.js`, 매점과 달걀 삶기(5분과 3분 모래시계)와 온도계·신발장 문제와 양 매니저는 `client/sauna-ui.js`. 땀과 떨기는 서 있는 방의 온도로 정하므로 친구에게도 똑같이 보입니다. 수건을 썼는지(`tw`)는 자리 소식에 실어 보내고, 찜질방을 나가면 저절로 벗습니다. 간식(식혜, 삶은 달걀, 10점)은 서버가 찜질방 안에서만 팔고(`src/rules.js`의 `SPA`, `isSauna`) 값은 `gv`에 적습니다. 간식을 늘리려면 `MV.SPA`와 `SPA`에 함께 적고 `eat`(먹는 몸짓)을 만듭니다. 이불, 코타츠, 난로는 두지 않습니다(찜질방에는 가죽 매트와 가죽·나무 베개만).
+- **별빛 천문대**(무한대 섬, 다섯 번째 시설): 1층(`b5`)은 돔 상영관(별 영화 4편이 80초씩 이어짐), 푸코의 진자, 같은 비율의 행성, 수박 저울, 돌에 새긴 별 지도, 번개 장치, 내 나이 별 찾기. 2층(`a2`)은 오른쪽 돔의 큰 망원경, 계절별 망원경 네 대, 왼쪽 돔의 별빛 영화관, 의상실, 초승달 의자, 누워서 별 보는 매트. 방과 소품은 `js/observatory.js`, 별·별자리·달·행성의 자료와 계산은 `js/sky.js`, 망원경 화면은 `client/sky-ui.js`, 전시 설명은 `client/obs-ui.js`에 있습니다. 하늘은 서울(북위 37.5도)에서 지금 보이는 대로 계산하고, 낮에는 그날 밤 9시의 하늘을 보여 줍니다.
+- **별빛 영화관**(천문대 2층): 영화 세 편의 장면·자막·소품·포스터는 `js/film.js`, 고르기·초대·포스터 창은 `client/film-ui.js`, 차례와 시각은 `src/film.js`와 `src/server.js`의 `film`입니다. 한 번에 한 편만 찍고(표 `films`의 1번), 끝까지 찍은 마지막 영화(2번)의 주인공이 2층 벽 포스터에 걸립니다. 모두가 서버 시각을 보고 같은 장면을 그립니다. 친구 초대는 30초 동안 기다리고, 거절한 친구는 1분 뒤에 다시 부를 수 있습니다. 방금 찍은 사람은 옆에 다른 사람이 있으면 15초 동안 양보합니다. 점수는 없습니다. 영화를 더할 때는 `js/film.js`의 `FILMS`, `js/music.js`의 `film번호`, `src/film.js`의 `n`을 고칩니다. 이야기, 생김새, 춤, 옷, 음악은 모두 새로 만들었고, ‘달달나라 여행’만 보호 기간이 끝난 1902년 영화 ‘달세계 여행’을 바탕으로 했습니다.
 - **동물 친구 쉼터**(수학 마을): 마당과 집과 안의 모양, 벽의 숫자 이야기(`FACTS`)와 안내(`NOTE`)는 `js/shelter.js`, 입양하는 창은 `client/adopt.js`. 자리 이름은 `a1`이고 문(`gate`)으로 들어갑니다. 가게처럼 보이지 않게 값, 진열장, 주인을 두지 않고, 동물은 마당에서만 기다립니다. 숫자 이야기를 늘릴 때는 자료를 먼저 확인하고, 식은 `test/check.mjs`가 다시 셉니다.
 - **벽 옅어지기와 돌아가는 길**: 박물관과 찜질방이 함께 쓰는 `MV.veilIn`, `MV.wayIn`은 `js/workrooms.js`에 있습니다. 막힌 곳에 있는 자리는 내려서는 쪽(`ox`, `oz`)으로 길을 찾습니다.
 - **음료를 테이블 위에 내려놓기**(`client/cup.js`): 앉아 있으면 아래 단추로, 서 있으면 내 캐릭터를 눌러서 올려놓습니다. 테이블은 방마다 `tops`에 있고(카페 `cafe.js`, 카페 앞 `village.js`, 집과 시설은 상 소품에서 저절로), 놓은 자리(`cp`)는 자리 소식에 실어 보냅니다. 방을 나가거나 새 음료를 받으면 저절로 다시 듭니다. 잔과 접시의 모습은 `avatar.js`의 `serve`입니다.
@@ -353,3 +355,25 @@ GitHub 저장소에서 **Add file → Upload files** 로 새 파일을 같은 �
 - `sw.js`는 인터넷이 끊겼을 때 안내 화면만 보여 줍니다. 게임 파일을 저장해 두지 않으므로 새로 올리면 앱에서도 바로 새 버전이 열립니다.
 - 안드로이드는 앱과 브라우저가 기록을 같이 쓰지만, **아이폰은 따로 저장**합니다. 그래서 아이폰 안내에는 이어하기 코드를 복사하는 단추가 나오고, 앱을 처음 열면 코드를 넣는 칸을 알려 줍니다.
 - 카카오톡이나 인스타그램 안에서 열린 화면에서는 설치할 수 없어서, 원래 브라우저로 여는 방법을 알려 줍니다.
+
+## 천문대의 별 자료
+
+- 별의 위치와 밝기, 별자리 선: [d3-celestial](https://github.com/ofrohn/d3-celestial)에서 5등급까지 골라 정리했습니다(`js/sky.js`의 `RAW`, `LINE`).
+- 별까지의 거리: [HYG Database](https://github.com/astronexus/HYG-Database), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). `js/sky.js`의 `NAME`에 있는 거리는 이 자료를 광년으로 바꾸어 고른 것이고, 같은 조건(CC BY-SA 4.0)으로 쓸 수 있습니다.
+
+d3-celestial의 허가문:
+
+```
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
