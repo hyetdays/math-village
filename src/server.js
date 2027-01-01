@@ -14,7 +14,7 @@ import { DARE, same } from './dare.js';
 import { WORK } from './work.js';
 import { WEAR, sells, closet } from './wear.js';
 import { POLL, chosen } from './poll.js';
-import { FISH, BAIT, FULL, BITE, pickFish, sizeOf, baitQuiz, HOOK } from './fish.js';
+import { FISH, BAIT, FULL, BITE, pickFish, sizeOf, seasonOf, baitQuiz, HOOK } from './fish.js';
 import { BLOOM, bloomNeed, isGarden } from './bloom.js';
 import { FLAKE, goodFlake, flakeOpen } from './flake.js';
 import { FARM, CITRUS, STARTERS, isCitrus, sellBy, crossOf, childOf } from './farm.js';
@@ -523,7 +523,7 @@ export class Village extends DurableObject {
       const r = this.row(a.id); if (!r || !a.p || a.p.s !== 's') return; const o = JSON.parse(r.fh || '{}'), save = () => this.sql.exec('UPDATE players SET fh = ? WHERE id = ?', JSON.stringify(o), a.id), say = x => this.send(ws, { t: 'fish', b: o.b, ...x }); o.b = int(o.b, 0, FULL); o.n ||= {}; o.m ||= {};
       if (m.w === 'quiz') { if (o.b >= FULL) return say({ w: 'full' }); const lv = int(m.lv, 0, 2), q = baitQuiz(Math.random, lv); a.bq = q.a; a.bl = lv; this.keep(ws, a); return say({ w: 'quiz', q: q.q, l: q.l, lv }); }
       if (m.w === 'ans') { const q = a.bq, lv = a.bl || 0; if (!q) return; delete a.bq; delete a.bl; this.keep(ws, a); const ok = m.v === q ? 1 : 0; if (ok) { o.b = Math.min(FULL, o.b + BAIT[lv]); save(); } return say({ w: 'ans', ok, a: q, lv }); }
-      if (m.w === 'cast') { const n = HOOK.includes(m.n) ? m.n : 1; if (a.fi && now < a.fi.u) o.b = Math.min(FULL, o.b + (a.fi.n || 1)); if (o.b < n) { delete a.fi; this.keep(ws, a); return say({ w: 'none' }); } o.b -= n; save(); const ms = Math.round(BITE.from + Math.random() * (BITE.to - BITE.from)), s = this.env.TEST_FISH ? +this.env.TEST_FISH : pickFish(Math.random(), n); a.fi = { u: now + ms, s, c: sizeOf(s, Math.random(), n), n }; this.keep(ws, a); return say({ w: 'wait', ms }); }
+      if (m.w === 'cast') { const n = HOOK.includes(m.n) ? m.n : 1; if (a.fi && now < a.fi.u) o.b = Math.min(FULL, o.b + (a.fi.n || 1)); if (o.b < n) { delete a.fi; this.keep(ws, a); return say({ w: 'none' }); } o.b -= n; save(); const ms = Math.round(BITE.from + Math.random() * (BITE.to - BITE.from)), s = this.env.TEST_FISH ? +this.env.TEST_FISH : pickFish(Math.random(), n, seasonOf(this.month(now))); a.fi = { u: now + ms, s, c: sizeOf(s, Math.random(), n), n }; this.keep(ws, a); return say({ w: 'wait', ms }); }
       /* 보호 동물은 놓아줄 때 점수를 받습니다 */
       if (m.w === 'free') { const s = a.fr; if (!s) return; delete a.fr; this.keep(ws, a); const p = this.add(r, FISH[s].p, now); this.mine(a.id, (w, b) => this.me(w, b, r)); return say({ w: 'free', s, p }); }
       const f = a.fi; delete a.fi; delete a.fr; this.keep(ws, a);
