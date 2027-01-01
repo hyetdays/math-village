@@ -1,6 +1,9 @@
 /* 캐릭터: 생김새 선택지, 3D 모델, 움직임 */
 (() => {
-const MV = window.MV, T = window.THREE, { Kit, ball, cone, cyl, caps, torus, rbox, lerp } = MV; let plate = null; /* 접시 없이 잔째 내려놓는 것: 카페의 음료와 찜질방의 식혜 */ const isDrink = id => id === 'sikhye' || MV.MENU.some(m => m.id === id);
+const MV = window.MV, T = window.THREE, { Kit, ball, cone, cyl, caps, torus, rbox, lerp } = MV; let plate = null; /* 접시 없이 잔째 내려놓는 것: 카페의 음료, 찜질방의 식혜, 수박 주스 */ const isDrink = MV.isDrink = id => id === 'sikhye' || id === 'melon' || MV.MENU.some(m => m.id === id);
+/* 쉬는 동안 바닥에 접시째 내려놓는 간식(찜질방의 달걀). 다른 간식은 잠깐 넣어 둡니다 */ const plated = id => !isDrink(id) && !!MV.SPA && Object.hasOwn(MV.SPA, id || '');
+/* 손에 드는 것의 모양: 음료, 간식 */
+const inHand = id => { const m = id && MV.MENU.find(v => v.id === id); return m ? MV.makeCup(m) : id && MV.snack?.(id) ? MV.makeSnack(id) : null; };
 
 /* 캐릭터는 [동물, 털 색, 옷 색, 기호, 꾸미기, 옷, 머리, 머리 색]의 번호로 저장됩니다. 옷과 머리(cl, hr, hc)는 옷가게와 미용실에서 고르고, 목록은 wear.js가 넣습니다. 새것은 반드시 맨 뒤에 붙입니다(순서를 바꾸면 모두의 모습이 바뀝니다).
  * 옷에 새기는 기호는 수학 기호만 넣습니다.
@@ -141,25 +144,29 @@ class Avatar {
   hold(id) {
     if (this.cupId === id) return; this.cupId = id;
     if (this.cup) { this.armR.remove(this.cup); this.cup = null; }
-    const m = MV.MENU.find(v => v.id === id), s = !m && MV.snack?.(id); if (!m && !s) { this.cupId = null; return; }
-    this.cup = m ? MV.makeCup(m) : MV.makeSnack(id); this.cup.scale.setScalar(.82); this.cup.position.set(0, -.36, .1); this.cup.rotation.x = 1.25; this.armR.add(this.cup);
+    const g = inHand(id); if (!g) { this.cupId = null; return; }
+    this.cup = g; this.cup.scale.setScalar(.82); this.cup.position.set(0, -.36, .1); this.cup.rotation.x = 1.25; this.armR.add(this.cup);
   }
-  /* 왼손에 든 귤(farm.js). 오른손의 커피나 간식과 함께 들 수 있습니다. 책을 안거나 운동하거나 두 손을 쓸 때는 잠깐 넣어 둡니다 */
-  carryFruit(k) { if (!k || !MV.makeFruit || !Object.hasOwn(MV.CIT, k)) k = null; if ((this.fruitId || null) === k) return; this.fruitId = k; if (this.fruit) { this.fruit.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.fruit.removeFromParent(); this.fruit = null; } if (!k) return; this.fruit = MV.makeFruit(k); this.fruit.scale.setScalar(.82); this.fruit.position.set(0, -.36, .1); this.fruit.rotation.x = 1.25; this.armL.add(this.fruit); }
+  /* 왼손에 든 것: 귤(farm.js)이나, 두 번째 음료와 간식(식혜를 든 채로 산 달걀). 오른손에 든 것과 함께 들 수 있습니다. 책을 안거나 운동하거나 두 손을 쓸 때는 잠깐 넣어 둡니다 */
+  get snack() { return this.fruitId?.[0] === '+' ? this.fruitId.slice(1) : null; }   // 귤이 아닌 것은 앞에 +를 붙입니다(도넛 빵과 도넛귤의 이름이 같아서)
+  carryFruit(k) { k ||= null; if ((this.fruitId || null) === k) return; const made = !k ? null : k[0] === '+' ? inHand(k.slice(1)) : MV.makeFruit && Object.hasOwn(MV.CIT, k) ? MV.makeFruit(k) : null; if (!made) k = null; this.fruitId = k; if (this.fruit) { this.fruit.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.fruit.removeFromParent(); this.fruit = null; } if (!k) return; this.fruit = made; this.fruit.scale.setScalar(.82); this.fruit.position.set(0, -.36, .1); this.fruit.rotation.x = 1.25; this.armL.add(this.fruit); }
   /* 두 손을 써야 할 때(먹기, 운동, 춤): 들고 있던 것을 곁에 내려놓습니다. 매 프레임 부르는 동안만 내려놓고, 부르지 않으면 다시 듭니다.
    * p: 내려놓을 자리 [x, y, z]. 없으면 오른발 옆. 붕어빵 같은 간식은 바닥에 놓지 않고 잠깐 치워 둡니다 */
   get held() { return !!this.cup && this.cup.visible; }
   down(p) {
-    if (!this.cup) return; this.cup.visible = false; this.isDown = true; const to = this.root.parent; if (this.table) return this.serve(to); if (!to || !isDrink(this.cupId)) return;
+    if (!this.cup) return; this.cup.visible = false; this.isDown = true; const to = this.root.parent; if (this.table) return this.serve(to); if (!to) return; if (!isDrink(this.cupId)) { if (p && plated(this.cupId)) this.serve(to, false, p); return; }
     if (!this.side || this.side.userData.of !== this.cup || this.side.userData.top || this.side.parent !== to) { this.pick(); const g = this.cup.clone(); g.userData.of = this.cup; g.visible = true; g.scale.setScalar(.9 * this.root.scale.x); const a = this.root.rotation.y, q = this.root.position; g.rotation.set(0, a, 0); g.position.set(...(p || [q.x + Math.cos(a) * .62, q.y, q.z - Math.sin(a) * .62])); to.add(g); this.side = g; } else if (p) this.side.position.set(...p);
   }
   /* 테이블 위에 올려놓기(client/cup.js). table: 놓은 자리 [x, y, z]. 자리를 떠나도 다시 들 때까지 거기 있습니다. 간식은 작은 접시에 담습니다 */
-  serve(to) {
-    if (!to) return; const [x, y, z] = this.table; if (this.side && this.side.userData.of === this.cup && this.side.userData.top && this.side.parent === to) { this.side.position.set(x, y, z); return; }
-    this.pick(); const g = new T.Group(), c = this.cup.clone(), drink = isDrink(this.cupId); c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, drink ? .5 : 0, 0); c.scale.setScalar(drink ? .95 : .8); if (!drink) { plate ||= (() => { const k = new Kit(); k.add(cyl(.2, .13, .025, 26), '#ffffff', { y: .013 }); k.add(torus(.19, .01, 6, 28), '#8fc9e2', { y: .026, rx: Math.PI / 2 }); return k.mesh(); })(); g.add(plate.clone()); }
-    const b = new T.Box3().setFromObject(c), s = b.getSize(new T.Vector3()); if (!drink && s.y > Math.max(s.x, s.z) * 1.15) { c.rotation.set(-Math.PI / 2, 0, .4); c.updateMatrixWorld(true); b.setFromObject(c); } c.position.set(-(b.min.x + b.max.x) / 2 * (drink ? 0 : 1), (drink ? .005 : .03) - b.min.y, -(b.min.z + b.max.z) / 2 * (drink ? 0 : 1)); g.add(c); g.userData.of = this.cup; g.userData.top = 1; g.position.set(x, y, z); to.add(g); this.side = g;
+  serve(to, left, at = left ? this.table2 : this.table) {   // left: 왼손에 든 것(table2, side2)
+    if (!to) return; const [x, y, z] = at, of = left ? this.fruit : this.cup, was = left ? this.side2 : this.side; if (was && was.userData.of === of && was.userData.top && was.parent === to) { was.position.set(x, y, z); return; }
+    left ? this.pick2() : this.pick(); const g = new T.Group(), c = of.clone(), drink = isDrink(left ? this.snack : this.cupId); c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, drink ? .5 : 0, 0); c.scale.setScalar(drink ? .95 : .8); if (!drink) { plate ||= (() => { const k = new Kit(); k.add(cyl(.2, .13, .025, 26), '#ffffff', { y: .013 }); k.add(torus(.19, .01, 6, 28), '#8fc9e2', { y: .026, rx: Math.PI / 2 }); return k.mesh(); })(); g.add(plate.clone()); }
+    const b = new T.Box3().setFromObject(c), s = b.getSize(new T.Vector3()); if (!drink && s.y > Math.max(s.x, s.z) * 1.15) { c.rotation.set(-Math.PI / 2, 0, .4); c.updateMatrixWorld(true); b.setFromObject(c); } c.position.set(-(b.min.x + b.max.x) / 2 * (drink ? 0 : 1), (drink ? .005 : .03) - b.min.y, -(b.min.z + b.max.z) / 2 * (drink ? 0 : 1)); g.add(c); g.userData.of = of; g.userData.top = 1; g.position.set(x, y, z); to.add(g); this[left ? 'side2' : 'side'] = g;
   }
+  /* 왼손의 것을 곁에 내려놓기: 누워 쉬는 동안 식혜 옆에 달걀 접시 */
+  down2(p) { if (!this.fruit || this.table2 || !plated(this.snack)) return; this.isDown2 = true; this.serve(this.root.parent, true, p); }
   pick() { this.isDown = false; if (this.side) { this.side.removeFromParent(); this.side = null; } }
+  pick2() { if (this.side2) { this.side2.removeFromParent(); this.side2 = null; } }
   /* 학년 id의 개념 책을 품에 안습니다. open이면 펼쳐 읽는 모습입니다. */
   carry(id, open = false) {
     const b = id ? MV.book(id) : null; id = b ? id : null; open = !!open && !!b;
@@ -173,7 +180,7 @@ class Avatar {
   /* stay: 사진을 찍을 때처럼 그 자세로 멈춰 있기 */
   emote(type, stay = false) { if (this.can) { this.armR.remove(this.can); this.can.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.can = null; if (this.cup) this.cup.visible = true; } if (this.prop) { this.prop.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.prop.removeFromParent(); this.prop = null; this.armL.scale.y = this.armR.scale.y = 1; this.head.scale.set(1, 1, 1); } this.emo = type; this.emoT = 0; this.stay = stay; if (type?.startsWith?.('candy')) { this.prop = MV.candy(+type.slice(5)); this.prop.visible = false; this.trunk.add(this.prop); } if (MV.isEat?.(type)) { this.prop = MV.citrusSnack(type.slice(4)); this.trunk.add(this.prop); } if (type === 'water') { this.can = MV.wateringCan(); this.armR.add(this.can); if (this.cup) this.cup.visible = false; } }
   update(dt, speed, sit) {
-    this.t += dt; if (this.side && !this.isDown) this.pick(); this.isDown = false; if (this.cup) this.cup.visible = !this.can; if (this.table && this.cup) this.down();
+    this.t += dt; if (this.side && !this.isDown) this.pick(); this.isDown = false; if (this.cup) this.cup.visible = !this.can; if (this.table && this.cup) this.down(); if (this.table2 && this.fruit) this.serve(this.root.parent, true); else if (this.side2 && !this.isDown2) this.pick2(); this.isDown2 = false;
     if (this.cup && (this.emo === 'dance' || this.emo === 'drum' || this.emo === 'strum' || this.prop)) this.down();   // 두 손으로 하는 몸짓
     const run = Math.min(1, speed / 3); this.pose = lerp(this.pose, run, 1 - Math.exp(-dt * 12)); this.sitK = lerp(this.sitK, sit ? 1 : 0, 1 - Math.exp(-dt * 10));
     /* 우다다 달리기: 빠르면 몸을 앞으로 숙이고 발을 훨씬 빨리 구릅니다 */
@@ -185,7 +192,7 @@ class Avatar {
     this.armL.rotation.z = -.34 - k * .1 - dash * .22; this.armR.rotation.z = .34 + k * .1 + dash * .22;
     let y = Math.abs(Math.cos(this.phase)) * (.07 + dash * .06) * k + Math.sin(this.t * 2.1) * .008, tilt = 0, bow = dash * .24, spin = 0, sway = s * .05 * dash, bend = 0, bendR = 0, nod = 0, sq = 1 + Math.sin(this.t * 2.1) * .008;
     if (this.held) { this.armR.rotation.x = -1.25 + s * .08 * k; this.armR.rotation.z = -.12; }
-    if (this.fruit) { const on = this.fruit.visible = !this.book && (!this.ridden || this.handy) && !this.prop && !['dance', 'drum', 'strum'].includes(this.emo); if (on) { this.armL.rotation.x = -1.25 - s * .08 * k; this.armL.rotation.z = .12; } }
+    if (this.fruit) { const on = this.fruit.visible = !this.side2 && !this.book && (!this.ridden || this.handy) && !this.prop && !['dance', 'drum', 'strum'].includes(this.emo); if (on) { this.armL.rotation.x = -1.25 - s * .08 * k; this.armL.rotation.z = .12; } }
     this.readK = lerp(this.readK, this.reading ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.book) { this.armL.rotation.x = -1.3; this.armL.rotation.z = .42; if (!this.held) { this.armR.rotation.x = -1.3; this.armR.rotation.z = -.42; } }
     if (this.emo) {
@@ -225,7 +232,7 @@ class Avatar {
     this.blink -= dt; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3.6;
     this.eyes.scale.y = this.blink < .13 || this.emo === 'laugh' ? .12 : this.squint || 1; this.squint = 0;
   }
-  dispose() { this.pick(); this.clear(); this.root.removeFromParent(); }
+  dispose() { this.pick(); this.pick2(); this.clear(); this.root.removeFromParent(); }
 }
 MV.Avatar = Avatar;
 
