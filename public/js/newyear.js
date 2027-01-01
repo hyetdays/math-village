@@ -6,6 +6,7 @@ if (!G || !T || !MV.Kit || !MV.fireworks) return; const { Kit, ball, cone, cyl, 
 /* 복주머니가 숨은 자리: 섬마다 구조물 뒤에 하나씩(길과 공터를 피하고, 걸어서 갈 수 있는지 확인한 곳) */
 const BAG = { 1: [-19.7, 11.4, '마방진 거북'], 2: [1.2, -30.6, '토끼 언덕'], 3: [-22, 10.2, '삼각 지붕 신전'], 4: [-17.4, -20.6, '커다란 고사리'], 5: [0, -29.4, '무한 호텔'], 6: [0, -32, '육각 정자'], 7: [9.3, 19.8, '커다란 파이'], 8: [-2.4, -26.1, '커다란 동전'] }, ALL = Object.keys(BAG).length, hint = n => `${BAG[n][2]} 뒤쪽`;
 const bags = () => (Array.isArray(net.ny.b) ? net.ny.b : []), solved = () => { const q = net.ny.q; return Array.isArray(q) && q[0] === E.partyDay(now()) ? q[1] : []; }, dayNo = () => E.partyDay(now()) + 1, showing = t => { const s = E.showAt(t); return s && t >= s ? s : 0; };
+/* 저녁 불꽃놀이를 앞두고 있는지, 얼마나 남았는지 */ const eve = t => { const s = E.showAt(t); return s && s !== NY.open && t < s ? s : 0; }, leftSay = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return `${h ? `${h}시간` : ''}${h && m % 60 ? ' ' : ''}${m % 60 ? `${m % 60}분` : ''}`; };
 const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };
 
 /* ---------- 그림 ---------- */
@@ -37,13 +38,13 @@ const rows = t => {
     l.push({ img: bossPic, w: '한 번', t: '부엉 점장에게 세배', s: `세뱃돈 ${NY.bow}점과 새해 덕담을 받아요`, did: net.ny.bow && '세배했어요', go: inn ? ['세배하기', () => bow()] : ['카페로 가기', () => { ui.close(); G.sail(V.town, 'c'); }] });
   }
   if (E.treeOn(t)) l.push({ img: treePic, w: '1월 15일까지', t: '소원 나무', s: net.wishN ? `광장의 나무에 소원 ${net.wishN}장이 걸려 있어요` : '광장의 나무에 첫 번째 소원을 걸어 보세요', go: ['소원 보기', () => MV.wishes()] });
-  if (on && next) { const s = showing(t); l[s ? 'unshift' : 'push']({ pic: PIC.fire, w: s ? '지금 하고 있어요!' : `${dayNo() === 1 ? '오늘' : '1월 1일'} 저녁 8시`, t: '불꽃놀이', s: s ? '밖으로 나가 하늘을 보세요' : '한 번 더 해요. 어느 섬에서든 10분 동안 보여요', now: !!s, go: s && ['보러 가기', () => { ui.close(); watch = true; if (G.me.zone !== V) G.sail(V.town); }] }); }
+  if (on && next) { const s = showing(t); l.unshift({ pic: PIC.fire, w: s ? '지금 하고 있어요!' : `${dayNo() === 1 ? '오늘' : '1월 1일'} 저녁 8시`, t: '불꽃놀이', s: s ? '밖으로 나가 하늘을 보세요' : `시작까지 ${leftSay(next - t)}! 어느 섬에서든 하늘에 10분 동안 보여요`, now: true, go: s && ['보러 가기', () => { ui.close(); watch = true; if (G.me.zone !== V) G.sail(V.town); }] }); }
   return l;
 };
 const draw = () => {
-  if (ui.busy() !== 'party') return; const t = now(), d = E.daysLeft(t), on = E.partyOn(t), soon = E.soonOn(t), n = dayNo();
-  $('pa-pic').src = bagPic(); $('pa-d').textContent = soon ? '2027년 1월 1일 금요일' : on ? `새해 잔치 ${n}일째` : '2027 새해 잔치'; $('pa-h').textContent = soon ? (d > 1 ? `새해 잔치까지 ${d}일!` : '오늘 밤, 새해 잔치가 열려요!') : on ? '새해 복 많이 받아요!' : '함께해 줘서 고마워요!';
-  $('pa-s').textContent = soon ? (d > 1 ? '1월 1일에 수학 마을에서 새해 이벤트를 열어요!' : '밤 11시 50분에 마을에서 만나요. 같이 새해를 맞아요!') : on ? (n === 1 ? '1월 3일까지 함께 즐겨요' : n === 2 ? '오늘의 2027 퀴즈가 새로 나왔어요' : '오늘이 마지막 날이에요. 새 퀴즈도 나왔어요') : '소원 나무는 1월 15일까지 볼 수 있어요';
+  if (ui.busy() !== 'party') return; const t = now(), d = E.daysLeft(t), on = E.partyOn(t), soon = E.soonOn(t), n = dayNo(), e = eve(t);
+  $('pa-pic').src = bagPic(); $('pa-d').textContent = soon ? '2027년 1월 1일 금요일' : on ? `새해 잔치 ${n}일째` : '2027 새해 잔치'; $('pa-h').textContent = soon ? (d > 1 ? `새해 잔치까지 ${d}일!` : '오늘 밤, 새해 잔치가 열려요!') : e ? '오늘\u00a0저녁\u00a08시 불꽃놀이!' : on ? '새해 복 많이 받아요!' : '함께해 줘서 고마워요!';
+  $('pa-s').textContent = soon ? (d > 1 ? '1월 1일에 수학 마을에서 새해 이벤트를 열어요!' : '밤 11시 50분에 마을에서 만나요. 같이 새해를 맞아요!') : e ? '불꽃놀이를 한 번 더 해요. 8시에 마을에서 만나요!' : on ? (n === 1 ? '1월 3일까지 함께 즐겨요' : n === 2 ? '오늘의 2027 퀴즈가 새로 나왔어요' : '오늘이 마지막 날이에요. 새 퀴즈도 나왔어요') : '소원 나무는 1월 15일까지 볼 수 있어요';
   const u = $('pa'); u.className = soon ? 'ahead' : ''; u.textContent = ''; rows(t).forEach(r => {
     const li = el('li', r.did ? 'did' : r.now ? 'now' : ''), p = el('div', 'pic'), x = el('div'); if (r.pic) p.innerHTML = r.pic; else { const i = el('img'); i.alt = ''; i.src = r.img(); p.append(i); } x.append(el('small', '', r.w), el('b', '', r.t), el('p', '', r.s)); li.append(p, x);
     if (r.did) li.append(el('em', '', r.did)); else if (r.go) { const b = el('button', 'main', r.go[0]); b.type = 'button'; b.onclick = r.go[1]; li.append(b); }
@@ -62,8 +63,9 @@ let lab = ''; const label = () => {
 };
 
 /* ---------- 날마다 한 번 알림 ---------- 출석 도장, 놀이 방법, 새 소식 창이 닫히고 조용해지면 띄웁니다 */
-const KEY = 'math-village-ny'; let shown = 0, quiet = 0; try { shown = +localStorage.getItem(KEY) || 0; } catch {}
-const daily = dt => { const t = now(), d = net.today(); if (shown === d || t >= NY.close || !net.att || net.me.lost) return; const s = E.showAt(t); if (ui.busy() || MV.deco.on || G.me.zone.sea || (s && s - t < NY.count)) { quiet = 0; return; } if ((quiet += dt) < 2.7) return; quiet = 0; shown = d; try { localStorage.setItem(KEY, d); } catch {} MV.party(); MV.sfx('ok'); };
+const KEY = 'math-village-ny'; let shown = 0, quiet = 0, hail = false; /* hail: 저녁 불꽃놀이가 있는 날은 들어올 때마다 알립니다(src/newyear.js의 shows) */ try { shown = +localStorage.getItem(KEY) || 0; } catch {}
+const daily = dt => { const t = now(), d = net.today(); if ((shown === d && (hail || !eve(t))) || t >= NY.close || !net.att || net.me.lost) return; const s = E.showAt(t), near = s && s - t < NY.count; if (ui.busy() || MV.deco.on || G.me.zone.sea || (near && (hail || !eve(t) || s - t < 9e4))) { quiet = 0; return; } if ((quiet += dt) < 2.7) return; quiet = 0; hail = true;
+  if (near) { if (!told.has(s + 'a')) { ui.toast(`저녁 8시에 불꽃놀이를 해요! ${leftSay(s - t)} 남았어요`, 7000); MV.sfx('ok'); } return; } shown = d; try { localStorage.setItem(KEY, d); } catch {} MV.party(); MV.sfx('ok'); };
 
 /* ---------- 카운트다운과 불꽃놀이 ---------- */
 const big = $('ny-big'), num = big.querySelector('b'), word = big.querySelector('span'); let bigK = '', bigEnd = 0; const told = new Set(), once = (k, f) => { if (!told.has(k)) { told.add(k); f(); } };
