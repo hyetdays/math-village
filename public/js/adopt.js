@@ -74,7 +74,7 @@ const show = (key, by, o, Z, dt, big) => {
 };
 MV.petPoke = p => poke(p); MV.petWalk = id => walk(id); MV.petHome = (h, id) => place(h, id); const poke = p => { p.poked = clock; const it = MV.item(p.id), P = MV.PETS[p.id]; if (p.tag) p.tag.say(P.cry); p.hush = clock + 3.2; MV.play(it.touch?.snd || []); };
 MV.taps.push(ray => { if (MV.deco.on) return false; let best = null, bd = 1e9; pals.forEach(p => { if (!p.root.visible || !p.root.parent) return; const c = new T.Vector3(p.x, p.y + p.h * .45, p.z), d = ray.ray.distanceToPoint(c), l = c.distanceTo(ray.ray.origin); if (d < Math.max(.34, p.h * .38) && l < bd && l < 40) { bd = l; best = p; } }); if (!best || MV.over > .3) return false; poke(best); return true; });
-const TALL = { catnap: .75, puppy: 1.15, hamster: 1.2, turtle: .75, parrot: 1.75, chicks: .7, hedge: .7, ducks: .85, snail: .8, pengui: 1.15, alpaca: 1.85, piggy: .95, hive: 1.7, jelly: 2.15, fish: 1.5 };
+const TALL = { catnap: .75, puppy: 1.15, hamster: 1.2, rabbit: 1.1, turtle: .75, parrot: 1.75, chicks: .7, hedge: .7, ducks: .85, snail: .8, pengui: 1.15, alpaca: 1.85, piggy: .95, hive: 1.7, jelly: 2.15, fish: 1.5 };
 MV.steps.push((dt, Z, mode) => {
   clock += dt; const own = home(), busyHome = $('b-deco').hidden === false, play = mode === 'play', big = (1 + MV.over * 1.7) * (Z.scale || 1), me = G.me, list = []; $('b-pet').hidden = !busyHome || MV.deco.on; $('b-pal').hidden = !play;
   /* 데리고 다니는 친구 */
