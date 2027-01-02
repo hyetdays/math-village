@@ -69,7 +69,7 @@ const goods = [
     add(MV.panel(MV.canvasTex(320, 300, (g, w, h) => { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#234a86'); d.addColorStop(1, '#6f9fd2'); g.fillStyle = d; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < 34; i++) { g.globalAlpha = .35 + (i % 4) * .16; g.beginPath(); g.arc((i * 83) % w, (i * 59) % h, 1.2 + i % 3, 0, 7); g.fill(); } g.globalAlpha = 1; g.beginPath(); g.moveTo(0, h); g.quadraticCurveTo(w * .3, h * .78, w * .62, h * .9); g.quadraticCurveTo(w * .85, h * .98, w, h * .84); g.lineTo(w, h); g.fill(); }), 1.36, 1.28, { z: .035 }));
     HUNG.forEach(([x, y, s], i) => { k.add(cyl(.006, .006, .62 - y - s * .42, 5), '#ffffff', { x, y: (.62 + y + s * .42) / 2, z: .09 }); const m = new T.Mesh(new T.PlaneGeometry(s, s), mat(SAMPLE[i])); m.position.set(x, y, .1 + i * .004); m.name = 'sn' + i; add(m); }); } },
 ];
-/* 문 여는 날: 1월 3일 0시(찜질방 같은 시설이 막 완성됐으면 하루 뒤, 늦어도 5일). 서버도 같은 규칙으로 막습니다 */
+/* 문 여는 날: 1월 6일 0시(시설이 막 완성됐으면 하루 뒤, 늦어도 8일). 서버도 같은 규칙으로 막습니다 */
 MV.snowTry = (() => { try { return sessionStorage.getItem('snow-try') === '1'; } catch { return false; } })(); MV.snowOpen = () => MV.snowTry || MV.flakeOpen(Date.now() + (MV.clockGap || 0), MV.net?.work?.d || []);
 MV.snowSpot = { snow: 1, at: [-20.4, 13.2], r: 3.2, n: '눈송이 공방', icon: ['눈', blue], front: 1.5, warm: 1, go: '눈송이 공방', say: ['눈송이 공방', '종이를 접어 오리면 나만의 눈송이가 나와요. 모두가 오린 눈송이는 눈송이 나무에 걸려요.'], run: () => MV.snowShop?.(), make: hut };
 /* 열린 다음에야 섬에 나타납니다. 켜 둔 화면에서도 때가 되면 나타납니다(client/snow-ui.js) */
