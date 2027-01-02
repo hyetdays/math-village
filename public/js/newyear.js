@@ -83,7 +83,7 @@ let was = 0, inV = false, up = false, late = 0; const show = (dt, Z) => {
     if (live && live !== was) { was = live; watch = out; inV = out; } if (live && out && !inV) { inV = true; watch = true; } if (live && !out) { inV = false; if (t - live > 5200 && !Z.sea) once(s + 'in', () => ui.toast('지금 불꽃놀이를 하고 있어요! 밖으로 나가면 하늘에 보여요', 7000)); } if (!live) watch = false;
   }
   MV.fireworks(live && out ? (t - live) / 1000 : -9, out ? V.scene : null, G.cam);
-  const aim = live && watch && out && !MV.deco.on && !MV.photo?.on ? 1 : 0; MV.gaze = Math.max(0, Math.min(1, (MV.gaze || 0) + Math.sign(aim - (MV.gaze || 0)) * Math.min(dt / 1.3, Math.abs(aim - (MV.gaze || 0))))); if (up !== (MV.gaze > .5)) { up = !up; document.body.classList.toggle('skyup', up); }
+  const aim = (live && watch || MV.domeWatch) && out && !MV.deco.on && !MV.photo?.on ? 1 : 0; MV.gaze = Math.max(0, Math.min(1, (MV.gaze || 0) + Math.sign(aim - (MV.gaze || 0)) * Math.min(dt / 1.3, Math.abs(aim - (MV.gaze || 0))))); if (up !== (MV.gaze > .5)) { up = !up; document.body.classList.toggle('skyup', up); }
 };
 
 /* ---------- 복주머니 ---------- */

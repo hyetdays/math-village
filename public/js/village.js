@@ -86,14 +86,14 @@ const planted = new Map(), plant = (D, r = MV.seeded(100 + D.id * 13)) => {
     for (const p of D.PLOTS) if (Math.abs(x - p.x) < p.w / 2 + m + .3 && z > p.z - p.d / 2 - m - .3 && z < p.z + p.d / 2 + m + (m > 1 ? 4.8 : 1.6)) return false;
     for (const c of curves) if (segDist(x, z, c) < 1.4 + m) return false; return !solid.some(s => Math.hypot(x - s.x, z - s.z) < s.r + m + .4);
   };
-  const more = MV.MORE[D.id - 1] || [], atMap = (x, z) => MV.inGym(D, x, z) || more.some(q => Math.hypot(x - q.at[0], z - q.at[1]) < q.r + 1.5 || (Math.abs(x - q.at[0]) < q.r + 1.4 && z > q.at[1] && z < q.at[1] + q.r + 7)) || (Math.abs(x - D.gym[0]) < 6.5 && z > D.gym[1] && z < D.gym[1] + 9.5) || more.some(q => q.farm && Math.abs(x - q.at[0]) < q.box[0] + 1.4 && Math.abs(z - q.at[1]) < q.box[1] + 1.8) || Math.hypot(x - 3.5, z - 15.1) < 2.7 || Math.hypot(Math.abs(x) - 5, z - 28.6) < 3 || (Math.abs(x) < 8 && z > 13 && z < 16);   // 섬 지도와 계절 장식 앞은 비워 둡니다
+  const more = MV.MORE[D.id - 1] || [], deckAt = MV.DECKS?.[D.id], atMap = (x, z) => MV.inGym(D, x, z) || !!deckAt && x > deckAt.x0 && x < deckAt.x1 && z > deckAt.z0 && z < deckAt.z1 || more.some(q => Math.hypot(x - q.at[0], z - q.at[1]) < q.r + 1.5 || (Math.abs(x - q.at[0]) < q.r + 1.4 && z > q.at[1] && z < q.at[1] + q.r + 7)) || (Math.abs(x - D.gym[0]) < 6.5 && z > D.gym[1] && z < D.gym[1] + 9.5) || more.some(q => q.farm && Math.abs(x - q.at[0]) < q.box[0] + 1.4 && Math.abs(z - q.at[1]) < q.box[1] + 1.8) || Math.hypot(x - 3.5, z - 15.1) < 2.7 || Math.hypot(Math.abs(x) - 5, z - 28.6) < 3 || (Math.abs(x) < 8 && z > 13 && z < 16);   // 섬 지도와 계절 장식 앞은 비워 둡니다
   const trees = [], bushes = [], flowers = [], FC = ['#ff8fab', '#ffd34f', '#ffffff', '#ff7a5c', '#b795ef'];
   for (let i = 0; i < 5000 && trees.length < most; i++) {
     const th = r() * PI * 2, R = shoreR(th), d = trees.length < edge ? R - 1.7 - r() * 4.4 : r() * R, x = Math.cos(th) * d, z = Math.sin(th) * d; if (!clear(x, z, 1.15) || (z > 24 && Math.abs(x) < 6)) continue;
     const kind = first && z < -26 && r() < .5 ? 'pine' : kinds[Math.floor(r() * 7)], s = .86 + r() * .42, ry = r() * 6, off = atMap(x, z), t = { x, z, s, kind, ry, off, tone: ['pine', 'pink', 'gold'].includes(kind) ? 0 : r() < .5 ? 0 : 1 }; trees.push(t); solid.push({ x, z, r: .5 * s });
   }
   for (let i = 0; i < 1800 && bushes.length < (first ? 56 : 38); i++) { const x = (r() - .5) * (first ? 112 : 84), z = (r() - .5) * (first ? 100 : 80); if (!clear(x, z, .55)) continue; const s = .7 + r() * .4; bushes.push({ x, z, s, ry: r() * 6, off: atMap(x, z) }); solid.push({ x, z, r: .55 * s }); }
-  for (let i = 0; i < 1800 && flowers.length < (first ? 64 : 44); i++) { const x = (r() - .5) * (first ? 108 : 82), z = (r() - .5) * (first ? 96 : 78); if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); flowers.push({ x, z, c, off: MV.inGym(D, x, z, .5) || more.some(e => (e.work || e.farm) && Math.abs(x - e.at[0]) < e.box[0] + .7 && z > e.at[1] - e.box[1] - .6 && z < e.at[1] + e.front + .8), s: Array.from({ length: q }, () => .9 + r() * .5) }); }
+  for (let i = 0; i < 1800 && flowers.length < (first ? 64 : 44); i++) { const x = (r() - .5) * (first ? 108 : 82), z = (r() - .5) * (first ? 96 : 78); if (!clear(x, z, .2)) continue; const c = FC[Math.floor(r() * 5)], q = 3 + Math.floor(r() * 4); flowers.push({ x, z, c, off: MV.inGym(D, x, z, .5) || !!deckAt && x > deckAt.x0 && x < deckAt.x1 && z > deckAt.z0 && z < deckAt.z1 || more.some(e => (e.work || e.farm) && Math.abs(x - e.at[0]) < e.box[0] + .7 && z > e.at[1] - e.box[1] - .6 && z < e.at[1] + e.front + .8), s: Array.from({ length: q }, () => .9 + r() * .5) }); }
   const all = { trees, bushes, flowers }; planted.set(D.id, all); return all;
 };
 MV.plantOf = D => plant(D);
@@ -362,7 +362,7 @@ MV.buildVillage = opt => {
 
   /* ---------- 매 프레임 ---------- */
   const F = new T.Vector3(), DR = new T.Vector3(), HP = new T.Vector3(), RY = new T.Ray();
-  let time = 0, gateFade = 1; const dm = new T.Matrix4(); let glow01 = 0;
+  let clearWas = false; let time = 0, gateFade = 1; const dm = new T.Matrix4(); let glow01 = 0;
   /* 공터에 집 세우기·고치기·치우기. homes: 공터 번호 → { n: 이름, h: 집 } */
   const dropHome = L => { if (L.home) { L.home.objs.forEach(m => { scene.remove(m); m.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); }); L.home.solids.forEach(q => { const i = solids.indexOf(q); if (i >= 0) solids.splice(i, 1); }); L.home = null; } };
   const setHomes = (homes, pop) => {
@@ -424,7 +424,7 @@ MV.buildVillage = opt => {
     get workFront() { const q = MV.WORKS?.[D.id]; return q ? { x: q.at[0], z: q.at[1] + MV.workSize(D.id).front + 1.1, ry: 0 } : null; },
     /* 귤 농장에서 나와 서는 자리 */ get farmFront() { const q = (MV.MORE[D.id - 1] || []).find(q => q.farm); return q ? { x: q.at[0] + q.gate[0], z: q.at[1] + q.gate[1] + 1.9, ry: 0 } : null; },
     doorAt: { x: 0, z: 2.6 },
-    ground: (x, z) => { const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); for (const id in lots) { const B = lots[id].home?.B, s = B?.step; if (s && Math.abs(x - B.x) < s[0] / 2 && z > B.front - .5 && z < B.front + s[2]) return s[1] * clamp((B.front + s[2] - z) / (s[2] * .85), 0, 1); } return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
+    ground: (x, z) => { const q = MV.deckY?.(D.id, x, z); if (q) return q; const o = Math.hypot(x, z) - D.R(Math.atan2(z, x)); if (Math.abs(x) < 1.5 && z > 39.2 + D.dz) return .04; if (Math.abs(x) < 1.5 && z > 2.2 && z < 3.5) return .3 * clamp((3.6 - z) * 4, 0, 1); for (const id in lots) { const B = lots[id].home?.B, s = B?.step; if (s && Math.abs(x - B.x) < s[0] / 2 && z > B.front - .5 && z < B.front + s[2]) return s[1] * clamp((B.front + s[2] - z) / (s[2] * .85), 0, 1); } return o < 0 ? 0 : -.4 * clamp(o / .5, 0, 1) - .1 * clamp((o - 1) / 2, 0, 1); },
     bound: p => { if (Math.abs(p.x) < 1.35 && p.z > 34 + D.dz) { p.z = Math.min(p.z, 47.6 + D.dz); if (p.z > 41 + D.dz) p.x = clamp(p.x, -1.05, 1.05); return; } const th = Math.atan2(p.z, p.x), R = D.R(th) + 2.6, d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } },
     update(dt, focus, cam) {
       time += dt; sky.position.copy(cam.position);
@@ -432,7 +432,7 @@ MV.buildVillage = opt => {
       const far0 = Math.max(0, cam.position.y - 18), ov = MV.over, sx = focus.x * (1 - ov), sz = focus.z * (1 - ov) + 3 * ov, sd = 1 + ov * 1.1; MV.fogNear = scene.fog.near = 46 + far0 * 4; scene.fog.far = 104 + far0 * 7;
       const S = sun.shadow.camera, wide = Math.round(26 + ov * Math.max(30, D.span - 22)); if (S.right !== wide) { S.left = -wide; S.right = wide; S.top = wide - 2; S.bottom = 2 - wide; S.far = 95 + ov * 70; S.updateProjectionMatrix(); }
       sun.target.position.set(sx, 0, sz); sun.position.set(sx - 17 * sd, 34 * sd, sz + 27 * sd);
-      fallen.update(dt, focus, glow01); isle.ticks.forEach(f => f(time, dt)); seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); isle.foam.scale.set(1 + w * .008, 1, 1 + w * .008); foamM.opacity = .55 + w * .2;
+      fallen.update(dt, focus, glow01); /* 천문대 데크에서 별을 볼 때는 눈과 구름이 별을 가리지 않게 */ if (MV.clearSky) fallen.mesh.visible = false; else if (clearWas) fallen.mesh.visible = true; clouds.visible = !(clearWas = !!MV.clearSky); isle.ticks.forEach(f => f(time, dt)); seaTex.offset.set(time * .006, time * .012); const w = Math.sin(time * .8); isle.foam.scale.set(1 + w * .008, 1, 1 + w * .008); foamM.opacity = .55 + w * .2;
       clouds.rotation.y = time * .0035; boat.position.y = -.5 + Math.sin(time * 1.1) * .06; boat.rotation.z = Math.sin(time * .9) * .035; dode.rotation.y = time * .5; dode.position.y = 2.25 + Math.sin(time * 1.4) * .06;
       for (let i = 0; i < 40; i++) { const u = (time * .75 + i * .173) % 1, a = i * 2.4; dm.makeTranslation(8.4 + Math.cos(a) * (.6 + u * .75), 1.62 + u * .5 - u * u * 1.65, 8.6 + Math.sin(a) * (.6 + u * .75)); drops.setMatrixAt(i, dm); } drops.instanceMatrix.needsUpdate = true;
       shop.tick.forEach(f => f(time)); shop.puff.forEach((p, i) => { const u = (time * .16 + i / 4) % 1, q = shop.steam(time, i); p.position.set(q[0] + Math.sin(u * 5 + i) * .35, q[1] + u * 2.9, q[2]); p.scale.setScalar(.35 + u * 1.05); p.material.opacity = .75 * Math.sin(u * PI) * fade; });

@@ -50,6 +50,6 @@ $('sk-in').onclick = () => zoomBy(.72); $('sk-out').onclick = () => zoomBy(1.38)
 [['', '오늘 밤'], ...SE.slice(1).concat('winter').map(k => [k, NM[k]])].forEach(([k, n]) => { const b = el('button', '', n); b.type = 'button'; b.dataset.k = k; b.onclick = () => { setSky(k); start(); }; $('sk-tab').append(b); });
 /* 처음에는 그 계절의 대표 별자리 쪽을 봅니다 */
 const start = () => { const id = { winter: 'Ori', spring: 'Leo', summer: 'Lyr', autumn: 'Peg' }[st.se], v = up(K.middle(id)) > 12 ? K.middle(id) : K.middle('UMa'); fly(v, 62, .06); };
-MV.skyOpen = (id, se) => { st = { az: 180, alt: 25, fov: 100, grow: 1, va: 0, vb: 0, open: 0 }; setSky(se && se !== MV.season() ? se : ''); ui.show('sky'); start(); if (id) pick(id); if (!raf) raf = requestAnimationFrame(frame); };
+MV.skyOpen = (id, se) => { st = { az: 180, alt: 25, fov: 100, grow: 1, va: 0, vb: 0, open: 0 }; setSky(se && se !== MV.season() ? se : ''); ui.show('sky'); start(); if (id === 'moon') spy(things()[0]); else if (id) pick(id); if (!raf) raf = requestAnimationFrame(frame); };
 MV.skyState = () => st;
 })();
