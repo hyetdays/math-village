@@ -17,6 +17,7 @@ const show = ui.show = (id, rect) => {
 ui.close = () => { if (!open) return; $(open).hidden = true; open = null; if (back && back !== document.body && back.isConnected) back.focus?.({ preventScroll: true }); document.activeElement?.blur?.(); quiz = null; };
 ui.busy = () => open || (MV.photo?.on ? 'photo' : null); ui.quizState = () => quiz && !quiz.done ? { id: quiz.id, p: quiz.p, from: quiz.from } : null;
 document.querySelectorAll('.cover').forEach(c => { c.querySelector('.x').onclick = ui.close; c.addEventListener('pointerdown', e => { if (e.target === c && c.id !== 'quiz') ui.close(); }); });
+/* 나중에 만들어지는 창(망원경 등)의 닫기도 잊지 않고 닫히게 합니다. 닫기에 따로 정해 둔 일이 있으면 그것만 합니다 */ document.addEventListener('click', e => { const x = e.target.closest?.('.cover .x'); if (x && !x.onclick) ui.close(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (open) ui.close(); else if (!$('say').hidden) ui.sayPanel(false); } if (e.key === 'Tab' && open) { const f = [...$(open).querySelectorAll('button,input,textarea')].filter(b => !b.disabled && b.offsetParent); if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || !$(open).contains(a))) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (a === f[f.length - 1] || !$(open).contains(a))) { e.preventDefault(); f[0].focus(); } } });
 
 let tT; ui.toast = (t, ms = 3200) => { const n = $('toast'); n.textContent = t; n.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => n.classList.remove('on'), ms); };
